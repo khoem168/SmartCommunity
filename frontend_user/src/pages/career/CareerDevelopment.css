@@ -9,7 +9,8 @@
 .career-hero {
   position: relative;
   overflow: hidden;
-  padding: clamp(58px, 7vw, 86px) 0 clamp(44px, 6vw, 66px);
+  padding: clamp(32px, 4.2vw, 56px) 0 clamp(26px, 3.5vw, 44px);
+  border-bottom: 1px solid var(--line, rgba(226, 232, 240, 0.72));
 }
 
 .career-hero::before {
@@ -757,12 +758,71 @@
   }
 }
 
+@media (max-width: 768px) {
+  .career-hero {
+    padding: 24px 0 22px;
+  }
+
+  .career-hero-inner {
+    gap: 16px;
+  }
+
+  .career-hero h1 {
+    font-size: clamp(1.65rem, 7vw, 2.3rem);
+    margin: 8px 0 10px;
+    line-height: 1.24;
+  }
+
+  .career-hero p {
+    font-size: 0.92rem;
+    line-height: 1.6;
+  }
+
+  .career-hero-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+    gap: 9px;
+  }
+
+  .career-hero-actions > .btn,
+  .career-hero-actions > a {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+    border-radius: 14px;
+  }
+}
+
 @media (max-width: 700px) {
   .career-path-grid,
   .career-article-grid,
-  .career-stats,
   .assessment-form fieldset > div {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .career-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .career-stats article {
+    padding: 14px 12px;
+    border-radius: 16px;
+    gap: 2px 10px;
+  }
+
+  .career-stats svg {
+    font-size: 1.25rem;
+  }
+
+  .career-stats strong {
+    font-size: 1.15rem;
+  }
+
+  .career-stats span {
+    font-size: 0.76rem;
+    line-height: 1.3;
   }
 
   .career-section-header,

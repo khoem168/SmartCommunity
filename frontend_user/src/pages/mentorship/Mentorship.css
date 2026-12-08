@@ -10,8 +10,9 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: clamp(66px, 8vw, 100px) 20px clamp(50px, 6vw, 76px);
+  padding: clamp(32px, 4.2vw, 54px) 20px clamp(26px, 3.5vw, 44px);
   background: transparent;
+  border-bottom: 1px solid var(--line, rgba(226, 232, 240, 0.72));
 }
 
 .mentorship-hero::before {
@@ -241,20 +242,20 @@
 .mentor-search-panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
-  gap: 12px;
-  margin-bottom: 24px;
-  padding: 14px 20px;
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.82);
+  gap: 10px;
+  margin-bottom: 22px;
+  padding: 12px 14px;
+  border: 1px solid rgba(203, 213, 225, 0.78);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.88);
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05);
   backdrop-filter: blur(20px);
 }
 
 [data-theme="dark"] .mentor-search-panel {
-  background: rgba(25, 33, 52, 0.82) !important;
-  border-color: rgba(255, 255, 255, 0.2) !important;
-  box-shadow: 0 16px 42px -6px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 24px -4px rgba(59, 130, 246, 0.2) !important;
+  background: rgba(25, 33, 52, 0.84) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 16px 42px -6px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
 }
 
 .mentor-search-panel label {
@@ -262,10 +263,11 @@
   grid-template-columns: auto 1fr;
   align-items: center;
   gap: 10px;
-  padding: 0 16px;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.9);
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.94);
   transition: all 0.2s ease;
 }
 
@@ -312,14 +314,14 @@
 }
 
 .mentor-search-panel select {
-  padding: 0 16px;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.9);
+  padding: 0 36px 0 14px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.94);
 }
 
 [data-theme="dark"] .mentor-search-panel select {
-  background: rgba(30, 42, 68, 0.9) !important;
+  background-color: rgba(30, 42, 68, 0.9) !important;
   border-color: rgba(255, 255, 255, 0.16) !important;
   color: #ffffff !important;
 }
@@ -647,11 +649,48 @@
   }
 }
 
-/* Phones: the pill shape turns into a lumpy oval once the fields stack. */
+/* Phones: compact hero & sleek stacked search panel. */
 @media (max-width: 760px) {
+  .mentorship-hero {
+    padding: 24px 16px 22px;
+  }
+
+  .mentorship-hero h1 {
+    font-size: clamp(1.65rem, 7vw, 2.3rem);
+    margin: 8px 0 10px;
+    line-height: 1.24;
+  }
+
+  .mentorship-hero p {
+    font-size: 0.92rem;
+  }
+
+  .mentorship-hero-actions {
+    margin-top: 16px;
+  }
+
   .mentor-search-panel {
     grid-template-columns: minmax(0, 1fr);
-    border-radius: 22px;
+    border-radius: 18px;
     padding: 12px;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+}
+
+@media (max-width: 520px) {
+  .mentorship-hero-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .mentorship-hero-actions > .btn,
+  .mentorship-hero-actions > a {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+    border-radius: 14px;
   }
 }

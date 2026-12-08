@@ -28,6 +28,7 @@ import {
   FiPhone,
   FiStar,
   FiLayers,
+  FiDroplet,
 } from "react-icons/fi";
 import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
@@ -1593,14 +1594,14 @@ export default function CvStudioPage() {
               <span className="studio-pill-tag" style={{ marginBottom: 0 }}>
                 <FiAward className="tag-icon" />
                 {isKm
-                  ? "ស្តង់ដារអាជីព ATS & Cambodia Corporate • ឥតគិតថ្លៃ 100%"
-                  : "ATS & Cambodia Corporate Standard • 100% FREE"}
+                  ? "ស្តង់ដារអាជីព ATS & Cambodia Corporate"
+                  : "ATS & Cambodia Corporate Standard"}
               </span>
               <span className="cv-free-forever-pill">
-                ✨{" "}
+                <FiCheckCircle />
                 {isKm
-                  ? "ទាញយក PDF ដោយសេរី មិនគិតប្រាក់ គ្មានគិតពន្ធ"
-                  : "Free Unlimited A4 PDF Export"}
+                  ? "ទាញយក PDF A4 ឥតគិតថ្លៃ 100%"
+                  : "Free Unlimited A4 PDF"}
               </span>
             </div>
             <h1>
@@ -1696,8 +1697,8 @@ export default function CvStudioPage() {
               <FiPrinter className="tab-ico" />
               <span>
                 {isKm
-                  ? "📄 ទម្រង់ CV ស្តង់ដារ (A4 PDF Printable)"
-                  : "📄 Standard A4 CV (Printable PDF)"}
+                  ? "ទម្រង់ CV (A4 PDF)"
+                  : "Standard A4 CV"}
               </span>
               <span className="view-mode-pill-sub">
                 {isKm ? "ATS & Corporate" : "ATS & Corporate"}
@@ -1715,11 +1716,11 @@ export default function CvStudioPage() {
               <FiGlobe className="tab-ico" />
               <span>
                 {isKm
-                  ? "🌐 ទម្រង់ Web Portfolio អាជីព (Interactive Showcase)"
-                  : "🌐 Professional Web Portfolio (Live Showcase)"}
+                  ? "Web Portfolio អាជីព"
+                  : "Web Portfolio"}
               </span>
               <span className="view-mode-pill-sub">
-                {isKm ? "Live Demo & Projects" : "Live Demos & Links"}
+                {isKm ? "Live Showcase" : "Live Showcase"}
               </span>
             </button>
           </div>
@@ -1754,7 +1755,7 @@ export default function CvStudioPage() {
 
             <div className="color-picker-group">
               <span className="picker-group-label">
-                🎨 {isKm ? "ពណ៌ចម្បង:" : "Accent Color:"}
+                <FiDroplet /> {isKm ? "ពណ៌ចម្បង:" : "Accent Color:"}
               </span>
               <div className="color-swatches-row">
                 {ACCENT_COLORS.map((c) => (

@@ -10,8 +10,9 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: clamp(68px, 7.5vw, 100px) 20px clamp(50px, 6vw, 76px);
+  padding: clamp(32px, 4.2vw, 54px) 20px clamp(26px, 3.5vw, 44px);
   background: transparent;
+  border-bottom: 1px solid var(--line, rgba(226, 232, 240, 0.72));
 }
 
 .jobs-hero::before {
@@ -226,20 +227,20 @@
 .internship-search-panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 220px auto;
-  gap: 12px;
-  padding: 14px 20px;
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.82);
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(203, 213, 225, 0.78);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.88);
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05);
   backdrop-filter: blur(20px);
   scroll-margin-top: 104px;
 }
 
 [data-theme="dark"] .internship-search-panel {
-  background: rgba(25, 33, 52, 0.82) !important;
-  border-color: rgba(255, 255, 255, 0.2) !important;
-  box-shadow: 0 16px 42px -6px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 0 24px -4px rgba(59, 130, 246, 0.2) !important;
+  background: rgba(25, 33, 52, 0.84) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 16px 42px -6px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
 }
 
 .internship-search-panel > label:first-child {
@@ -247,10 +248,10 @@
   grid-template-columns: auto 1fr;
   align-items: center;
   gap: 10px;
-  padding: 0 16px;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.9);
+  padding: 0 14px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.94);
   transition: all 0.2s ease;
 }
 
@@ -299,14 +300,14 @@
 }
 
 .internship-search-panel select {
-  padding: 0 16px;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.9);
+  padding: 0 14px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.94);
 }
 
 [data-theme="dark"] .internship-search-panel select {
-  background: rgba(30, 42, 68, 0.9) !important;
+  background-color: rgba(30, 42, 68, 0.9) !important;
   border-color: rgba(255, 255, 255, 0.16) !important;
   color: #ffffff !important;
 }
@@ -316,8 +317,8 @@
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0 16px;
-  border-radius: 999px;
+  padding: 0 14px;
+  border-radius: 12px;
   border: 1px solid rgba(15, 23, 42, 0.08);
   background: rgba(255, 255, 255, 0.9);
   color: #334155;
@@ -1112,12 +1113,40 @@ html[lang="km"] .jobs-hero-feature-copy small {
 }
 
 @media (max-width: 760px) {
+  .jobs-hero {
+    padding: 24px 16px 22px;
+  }
+
+  .jobs-hero h1 {
+    font-size: clamp(1.65rem, 7vw, 2.3rem);
+    margin: 8px auto 10px;
+    line-height: 1.24;
+  }
+
+  .jobs-hero-features {
+    margin-top: 18px;
+    gap: 10px;
+  }
+
+  .jobs-hero-feature {
+    padding: 12px 14px;
+    border-radius: 16px;
+  }
+
+  .jobs-hero-actions {
+    margin-top: 16px;
+  }
+
   .internship-search-panel {
-    border-radius: 22px;
+    border-radius: 18px;
     padding: 12px;
+    gap: 10px;
   }
 
   .remote-filter {
-    justify-content: center;
+    justify-content: flex-start;
+    width: 100%;
+    padding: 0 14px;
+    border-radius: 12px;
   }
 }
