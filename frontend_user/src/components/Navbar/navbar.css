@@ -1902,22 +1902,24 @@
 .drawer-guest-actions,
 .drawer-guest-btns,
 .drawer-footer-auth {
-  display: flex;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
 }
 
 .drawer-btn-login,
 .drawer-auth-btn.outline {
-  flex: 1;
-  height: 38px;
-  border-radius: 10px;
+  width: 100%;
+  height: 42px;
+  border-radius: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   text-decoration: none;
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: #334155;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #1e293b;
   background: #f8fafc;
   border: 1px solid #cbd5e1;
   transition: all 0.18s ease;
@@ -1946,14 +1948,14 @@
 
 .drawer-btn-register,
 .drawer-auth-btn.primary {
-  flex: 1;
-  height: 38px;
-  border-radius: 10px;
+  width: 100%;
+  height: 42px;
+  border-radius: 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   text-decoration: none;
-  font-size: 0.84rem;
+  font-size: 0.86rem;
   font-weight: 700;
   color: #ffffff;
   background: linear-gradient(135deg, #2563eb, #4f46e5);
@@ -1992,6 +1994,24 @@
 .drawer-workspace-btn:hover {
   transform: translateY(-1px);
   box-shadow: 0 6px 18px rgba(37, 99, 235, 0.4);
+}
+
+.drawer-workspace-btn.is-guest {
+  color: #2563eb;
+  background: rgba(37, 99, 235, 0.08);
+  border: 1px solid rgba(37, 99, 235, 0.22);
+  box-shadow: none;
+}
+
+.drawer-workspace-btn.is-guest:hover {
+  background: rgba(37, 99, 235, 0.13);
+  box-shadow: none;
+}
+
+[data-theme="dark"] .drawer-workspace-btn.is-guest {
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.15);
+  border-color: rgba(96, 165, 250, 0.3);
 }
 
 .drawer-workspace-btn .workspace-icon {

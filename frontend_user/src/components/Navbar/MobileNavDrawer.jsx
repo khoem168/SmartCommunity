@@ -128,14 +128,14 @@ export default function MobileNavDrawer({
               <div className="drawer-guest-actions">
                 <Link
                   to="/login"
-                  className="btn btn-primary btn-sm"
+                  className="drawer-auth-btn primary"
                   onClick={onClose}
                 >
                   {isKm ? "ចូលគណនី" : "Sign in"}
                 </Link>
                 <Link
                   to="/register"
-                  className="btn btn-outline btn-sm"
+                  className="drawer-auth-btn outline"
                   onClick={onClose}
                 >
                   {isKm ? "ចុះឈ្មោះ" : "Register"}
@@ -147,7 +147,7 @@ export default function MobileNavDrawer({
           <div className="drawer-quick-shortcuts">
             <Link
               to={workspace.path}
-              className="drawer-workspace-btn"
+              className={`drawer-workspace-btn ${!user ? "is-guest" : ""}`}
               onClick={onClose}
             >
               <FiLayout className="workspace-icon" />

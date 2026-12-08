@@ -250,7 +250,9 @@ const Courses = () => {
                     <p className="ck-card-desc">{displayDesc}</p>
 
                     <div className="ck-instructor-line">
-                      <span className="ck-instructor-avatar-wrap">🎓</span>
+                      <span className="ck-instructor-avatar-wrap" aria-hidden="true">
+                        <FiAward style={{ color: "#2563eb" }} />
+                      </span>
                       <span className="ck-instructor-name">
                         {isKm ? "បណ្ឌិត្យសភា Smart Community" : "Smart Community Academy"}
                       </span>

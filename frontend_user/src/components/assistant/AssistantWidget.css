@@ -283,15 +283,19 @@
   text-align: center;
 }
 
-/* Phones: compact chat FAB cleanly tucked above docked TabBar; hide extra scroll-up FAB to prevent clutter. */
+/* Phones: sleek, unobtrusive compact chat FAB tucked cleanly in corner above TabBar. */
 @media (max-width: 700px) {
   .assistant-fab {
-    right: 14px;
-    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
-    width: 46px;
-    height: 46px;
-    font-size: 1.32rem;
-    box-shadow: 0 8px 22px rgba(37, 99, 235, 0.34);
+    right: 10px;
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+    width: 40px;
+    height: 40px;
+    font-size: 1.15rem;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.92), rgba(79, 70, 229, 0.92));
+    border: 1.5px solid rgba(255, 255, 255, 0.32);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.26);
   }
 
   .scroll-up {
