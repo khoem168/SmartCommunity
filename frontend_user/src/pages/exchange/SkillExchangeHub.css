@@ -11,12 +11,10 @@
 /* 1. Hero Header */
 .hub-hero {
   padding: clamp(28px, 3.8vw, 44px) 0 clamp(30px, 4vw, 48px);
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
   border-bottom: 1px solid #e2e8f0;
 }
 
 [data-theme="dark"] .hub-hero {
-  background: linear-gradient(180deg, #0f172a 0%, #0b0f19 100%);
   border-bottom: 1px solid #1e293b;
 }
 

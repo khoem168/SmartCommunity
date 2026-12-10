@@ -11,7 +11,6 @@
   isolation: isolate;
   overflow: hidden;
   padding: clamp(32px, 4.2vw, 54px) 20px clamp(26px, 3.5vw, 44px);
-  background: transparent;
   border-bottom: 1px solid var(--line, rgba(226, 232, 240, 0.72));
 }
 

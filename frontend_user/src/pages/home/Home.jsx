@@ -582,67 +582,159 @@ export default function Home() {
 
   return (
     <div className="ck-home">
-      {/* 1. CLEAN CENTERED HERO + 3 CORE PILLAR CARDS */}
+      {/* 1. MODERN TECH SAAS SPLIT HERO (Stripe / Linear Style + Interactive Workspace Preview) */}
       <section className="ck-hero" id="top">
         <div className="ck-container ck-hero-inner">
-          <div className="ck-hero-badge">
-            <IoRocketOutline className="ck-hero-rocket" />
-            <span>
-              {isKm
-                ? "វេទិកាផ្លាស់ប្តូរជំនាញ សិក្សាបច្ចេកវិទ្យា និងអភិវឌ្ឍអាជីព"
-                : "Peer Skill Exchange · Tech Academy · Career Ecosystem"}
-            </span>
-          </div>
+          <div className="ck-hero-split">
+            <div className="ck-hero-copy">
+              <div className="ck-hero-badge">
+                <span className="ck-hero-live-dot" aria-hidden="true" />
+                <span>
+                  {isKm
+                    ? "វេទិកាផ្លាស់ប្តូរជំនាញ · សិក្សាបច្ចេកវិទ្យា · អភិវឌ្ឍអាជីព"
+                    : "Peer Skill Swap · Tech Academy · Career Studio"}
+                </span>
+              </div>
 
-          <h1 className="ck-hero-title">
-            {isKm ? (
-              <>
-                ផ្លាស់ប្តូរជំនាញ និងសិក្សាបច្ចេកវិទ្យា
-                <br />
-                ជាមួយ <span className="ck-text-gradient">Smart Community</span>
-              </>
-            ) : (
-              <>
-                Exchange Skills &amp; Master Tech
-                <br />
-                with <span className="ck-text-gradient">Smart Community</span>
-              </>
-            )}
-          </h1>
+              <h1 className="ck-hero-title">
+                {isKm ? (
+                  <>
+                    ផ្លាស់ប្តូរជំនាញ និងសិក្សាបច្ចេកវិទ្យា
+                    <br />
+                    ជាមួយ <span className="ck-text-gradient">Smart Community</span>
+                  </>
+                ) : (
+                  <>
+                    Exchange Skills &amp; Master Tech
+                    <br />
+                    with <span className="ck-text-gradient">Smart Community</span>
+                  </>
+                )}
+              </h1>
 
-          <p className="ck-hero-subtitle">
-            {isKm
-              ? "ផ្លាស់ប្តូរជំនាញដោយឥតគិតថ្លៃ រៀនវគ្គសិក្សាបច្ចេកវិទ្យា ជួបអ្នកណែនាំ 1:1 និងបង្កើត PDF CV ស្តង់ដារក្នុងកន្លែងតែមួយ។"
-              : "Exchange skills for free, master practical tech courses, connect with 1:1 mentors, and export ATS-ready PDF CVs in one calm workspace."}
-          </p>
+              <p className="ck-hero-subtitle">
+                {isKm
+                  ? "ផ្លាស់ប្តូរជំនាញដោយឥតគិតថ្លៃ រៀនវគ្គសិក្សាបច្ចេកវិទ្យា ជួបអ្នកណែនាំ 1:1 និងបង្កើត PDF CV ស្តង់ដារក្នុងកន្លែងតែមួយ។"
+                  : "Exchange skills for free, master practical tech courses, connect with 1:1 mentors, and export ATS-ready PDF CVs in one modern workspace."}
+              </p>
 
-          <div className="ck-hero-actions">
-            <Link to="/skill-exchange" className="ck-btn ck-btn-primary">
-              <FiRepeat />
-              <span>{isKm ? "ផ្លាស់ប្តូរជំនាញ (Skill Swap)" : "Start Skill Swap"}</span>
-              <FiArrowRight />
-            </Link>
-            <Link to="/courses" className="ck-btn ck-btn-outline">
-              <FiBookOpen />
-              <span>{isKm ? "ស្វែងរកវគ្គសិក្សា" : "Explore Courses"}</span>
-            </Link>
-          </div>
+              <div className="ck-hero-actions">
+                <Link to="/skill-exchange" className="ck-btn ck-btn-primary">
+                  <FiRepeat />
+                  <span>{isKm ? "ផ្លាស់ប្តូរជំនាញ (Skill Swap)" : "Start Skill Swap"}</span>
+                  <FiArrowRight />
+                </Link>
+                <Link to="/courses" className="ck-btn ck-btn-outline">
+                  <FiBookOpen />
+                  <span>{isKm ? "ស្វែងរកវគ្គសិក្សា" : "Explore Courses"}</span>
+                </Link>
+              </div>
 
-          {/* Minimal Hairline Trust Metrics Bar */}
-          <div
-            className="ck-trust-metrics"
-            aria-label={isKm ? "សូចនាករវេទិកាសំខាន់ៗ" : "Platform highlights"}
-          >
-            {trustMetrics.map((metric) => (
-              <Link
-                key={metric.id}
-                to={metric.to}
-                className="ck-trust-metric-item"
+              {/* Clean Inline Trust Metrics Strip */}
+              <div
+                className="ck-trust-metrics"
+                aria-label={isKm ? "សូចនាករវេទិកាសំខាន់ៗ" : "Platform highlights"}
               >
-                <strong className="ck-trust-metric-value">{metric.value}</strong>
-                <span className="ck-trust-metric-label">{metric.label}</span>
-              </Link>
-            ))}
+                {trustMetrics.map((metric) => (
+                  <Link
+                    key={metric.id}
+                    to={metric.to}
+                    className="ck-trust-metric-item"
+                  >
+                    <strong className="ck-trust-metric-value">{metric.value}</strong>
+                    <span className="ck-trust-metric-label">{metric.label}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            {/* Interactive Stripe / Linear SaaS Workspace Preview Window */}
+            <div className="ck-hero-stage" aria-label={isKm ? "ទិដ្ឋភាពសាកល្បងវេទិកា" : "Platform preview"}>
+              <div className="ck-saas-glow" aria-hidden="true" />
+              <div className="ck-saas-window">
+                <div className="ck-saas-chrome">
+                  <div className="ck-saas-dots" aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </div>
+                  <div className="ck-saas-address">smartcommunity.app / workspace</div>
+                  <span className="ck-saas-live-pill">
+                    <i aria-hidden="true" /> Live
+                  </span>
+                </div>
+
+                <div className="ck-saas-body">
+                  {/* Module 1: Peer Skill Swap Live Match */}
+                  <Link to="/skill-exchange" className="ck-saas-card ck-saas-swap">
+                    <div className="ck-saas-card-head">
+                      <span className="ck-saas-kicker">
+                        <FiRepeat /> {isKm ? "ផ្គូផ្គងដោះដូរជំនាញ" : "Smart Skill Swap"}
+                      </span>
+                      <span className="ck-saas-match-pill">
+                        {isKm ? "96% ត្រូវគ្នា" : "96% Match"}
+                      </span>
+                    </div>
+                    <div className="ck-saas-swap-row">
+                      <div className="ck-saas-avatar-pair">
+                        <img src={heangChhengKhoemPhoto} alt="" />
+                        <img src={hornPiseyPhoto} alt="" />
+                      </div>
+                      <div className="ck-saas-swap-text">
+                        <strong>React.js ⇄ UI/UX Figma</strong>
+                        <span>
+                          {isKm ? "ផ្លាស់ប្តូរចំណេះដឹង 1:1 ដោយឥតគិតថ្លៃ" : "Free 1:1 peer learning exchange"}
+                        </span>
+                      </div>
+                      <FiArrowRight className="ck-saas-chevron" />
+                    </div>
+                  </Link>
+
+                  {/* Module 2: 2-Column Split (CV Studio + 1:1 Mentor) */}
+                  <div className="ck-saas-duo">
+                    <Link to={cvStudioPath} className="ck-saas-card ck-saas-mini">
+                      <div className="ck-saas-mini-top">
+                        <span className="ck-saas-ring">96%</span>
+                        <span className="ck-saas-tag-emerald">ATS</span>
+                      </div>
+                      <strong>{isKm ? "PDF CV ស្តង់ដារ" : "ATS PDF CV"}</strong>
+                      <span>{isKm ? "ទាញយក A4 ឥតគិតថ្លៃ" : "Free A4 Export"}</span>
+                    </Link>
+
+                    <Link to="/mentorship" className="ck-saas-card ck-saas-mini">
+                      <div className="ck-saas-mini-top">
+                        <img src={muyKalinPhoto} alt="" className="ck-saas-mentor-img" />
+                        <span className="ck-saas-tag-amber">
+                          <FaStar /> 4.9
+                        </span>
+                      </div>
+                      <strong className="ck-saas-mentor-name">
+                        MUY KALIN <MdVerified className="ck-saas-verified" />
+                      </strong>
+                      <span>{isKm ? "អ្នកណែនាំ 1:1 · Jitsi" : "1:1 Mentor · Jitsi"}</span>
+                    </Link>
+                  </div>
+
+                  {/* Module 3: Course Studio Progress Strip */}
+                  <Link to="/courses/react-modern-web" className="ck-saas-card ck-saas-course">
+                    <div className="ck-saas-course-icon">
+                      <FaReact />
+                    </div>
+                    <div className="ck-saas-course-info">
+                      <div className="ck-saas-course-row">
+                        <strong>{isKm ? "React.js & REST API" : "React.js & REST API"}</strong>
+                        <span className="ck-saas-pdf-tag">
+                          {isKm ? "PDF ឥតគិតថ្លៃ" : "Free PDF"}
+                        </span>
+                      </div>
+                      <div className="ck-saas-bar-track">
+                        <span className="ck-saas-bar-fill" style={{ width: "78%" }} />
+                      </div>
+                    </div>
+                  </Link>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* 3 Core Pillar Cards */}

@@ -23,12 +23,10 @@
   overflow: hidden;
   padding: clamp(28px, 3.6vw, 44px) 0 clamp(24px, 3vw, 36px);
   color: var(--text);
-  background: transparent;
   border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 [data-theme="dark"] .courses-hero {
-  background: transparent;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
