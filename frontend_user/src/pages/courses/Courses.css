@@ -1137,46 +1137,7 @@
   color: #60a5fa;
 }
 
-.ck-card-cta-full {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 42px;
-  padding: 9px 18px;
-  border-radius: 12px;
-  background: #2563eb;
-  color: #ffffff !important;
-  font-size: 0.88rem;
-  font-weight: 700;
-  text-decoration: none;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.22);
-  transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
-}
-
-.ck-card-cta-full:hover {
-  background: #1d4ed8;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.32);
-  color: #ffffff !important;
-}
-
-.ck-card-cta-full .cta-arrow {
-  transition: transform 0.2s ease;
-}
-
-.ck-card-cta-full:hover .cta-arrow {
-  transform: translateX(4px);
-}
-
-[data-theme="dark"] .ck-card-cta-full {
-  background: #3b82f6;
-}
-
-[data-theme="dark"] .ck-card-cta-full:hover {
-  background: #2563eb;
-}
+/* .ck-card-cta-full is unified in index.css for consistent Minimal Premium contrast */
 
 /* Empty State */
 .course-empty-state {

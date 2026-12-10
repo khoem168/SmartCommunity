@@ -157,7 +157,7 @@ const countdownValue = (expiresAt) => {
 const CourseDetail = () => {
   const { courseId: courseSlug } = useParams();
   const navigate = useNavigate();
-  const { user, isLoading: userLoading } = useGlobleContext();
+  const { user } = useGlobleContext();
   const { t, language } = useLanguage();
   const isKm = language === "km";
   const [course, setCourse] = useState(null);
@@ -207,10 +207,7 @@ const CourseDetail = () => {
     setLoading(true);
     setError("");
     try {
-      const [response, bridge] = await Promise.all([
-        fetchCourse(courseSlug),
-        fetchCareerBridge().catch(() => null),
-      ]);
+      const response = await fetchCourse(courseSlug);
       const enriched = response.course
         ? {
             ...enrichCourseRecord(response.course),
@@ -223,7 +220,6 @@ const CourseDetail = () => {
           }
         : null;
       setCourse(enriched);
-      setBridgeData(bridge);
       return enriched;
     } catch (err) {
       setError(err.message);
@@ -232,6 +228,19 @@ const CourseDetail = () => {
       setLoading(false);
     }
   }, [courseSlug]);
+
+  // Fetch optional Career Bridge recommendations asynchronously without blocking initial course paint
+  useEffect(() => {
+    let active = true;
+    fetchCareerBridge()
+      .then((bridge) => {
+        if (active && bridge) setBridgeData(bridge);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [courseSlug, user?.id]);
 
   const selectLesson = useCallback(
     async (item) => {
@@ -287,7 +296,6 @@ const CourseDetail = () => {
   }, [course, bridgeData]);
 
   useEffect(() => {
-    if (userLoading) return undefined;
     let active = true;
     Promise.resolve()
       .then(loadCourse)
@@ -298,7 +306,7 @@ const CourseDetail = () => {
     return () => {
       active = false;
     };
-  }, [loadCourse, selectLesson, user, userLoading]);
+  }, [loadCourse, selectLesson, user]);
 
   const selectedMeta = useMemo(
     () => course?.lessons?.find((item) => item.id === selectedLessonId),
@@ -403,7 +411,7 @@ const CourseDetail = () => {
 
   useEffect(() => clearPolling, [clearPolling]);
 
-  if (userLoading || loading) {
+  if (loading && !course) {
     return (
       <main className="course-detail-page">
         <div className="container course-detail-state">

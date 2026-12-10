@@ -1001,6 +1001,12 @@ textarea:focus {
   font-size: 0.72rem;
 }
 
+@media (min-width: 769px) {
+  .site-footer-bottom {
+    padding-right: 76px;
+  }
+}
+
 [data-theme="dark"] .site-footer-bottom {
   border-top-color: rgba(255, 255, 255, 0.08);
   color: #64748b;
@@ -1943,13 +1949,13 @@ html:not([data-theme="dark"]) :where(
 }
 
 .btn.primary {
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
-  box-shadow: 0 12px 26px rgba(37, 99, 235, 0.26);
+  background: #2563eb;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
 .btn.primary:hover {
-  background: linear-gradient(135deg, #1d4ed8, #1e40af);
-  box-shadow: 0 16px 32px rgba(37, 99, 235, 0.34);
+  background: #1d4ed8;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
 }
 
 .btn.outline {
@@ -2942,23 +2948,30 @@ html[data-language="km"]
    MINIMAL PREMIUM CARD ACTION BUTTON (Apple / Linear Restraint)
    ========================================================================== */
 .ck-card-cta-full {
-  display: flex !important;
+  display: inline-flex !important;
   align-items: center !important;
-  justify-content: space-between !important;
+  justify-content: center !important;
+  gap: 8px !important;
   width: 100% !important;
-  min-height: 40px !important;
-  padding: 8px 14px !important;
+  min-height: 42px !important;
+  padding: 9px 16px !important;
   border-radius: 10px !important;
-  background: #f8fafc !important;
+  background: #f1f5f9 !important;
   color: #0f172a !important;
   font-size: 0.86rem !important;
   font-weight: 600 !important;
   text-decoration: none !important;
   margin-top: auto !important;
-  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
   cursor: pointer !important;
   box-shadow: none !important;
   transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease !important;
+}
+
+.ck-card-cta-full .cta-arrow,
+.ck-card-cta-full svg {
+  transition: transform 0.18s ease;
+  flex-shrink: 0;
 }
 
 .ck-card-cta-full:hover {
@@ -2969,10 +2982,15 @@ html[data-language="km"]
   transform: none !important;
 }
 
+.ck-card-cta-full:hover .cta-arrow,
+.ck-card-cta-full:hover svg {
+  transform: translateX(3px);
+}
+
 [data-theme="dark"] .ck-card-cta-full {
-  background: rgba(255, 255, 255, 0.05) !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
-  color: #f1f5f9 !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #f8fafc !important;
 }
 
 [data-theme="dark"] .ck-card-cta-full:hover {
