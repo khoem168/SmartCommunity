@@ -2487,11 +2487,99 @@ html[data-language="km"] .ck-hero-title {
 
   .ck-hero-actions {
     width: 100%;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .ck-hero-actions .ck-btn-primary {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 48px;
+    border-radius: 14px;
+    font-size: 0.92rem;
+  }
+
+  .ck-hero-actions .ck-btn-outline {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 10px;
+    gap: 6px;
+    border-radius: 12px;
+    font-size: 0.81rem;
+    border-color: rgba(203, 213, 225, 0.9);
+  }
+
+  [data-theme="dark"] .ck-hero-actions .ck-btn-outline {
+    border-color: rgba(148, 163, 184, 0.24);
   }
 
   .ck-btn {
     width: 100%;
+  }
+
+  /* Mobile 2x2 Bento Metric Tiles: crisp icon + value top row, full-width single-line Khmer label below */
+  .ck-trust-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 0;
+    margin-bottom: 22px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  [data-theme="dark"] .ck-trust-metrics {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+
+  .ck-trust-metric-item {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 7px;
+    padding: 13px 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(226, 232, 240, 0.95);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.045);
+  }
+
+  [data-theme="dark"] .ck-trust-metric-item {
+    background: rgba(19, 28, 49, 0.86);
+    border-color: rgba(148, 163, 184, 0.16);
+    box-shadow: 0 8px 22px rgba(2, 6, 23, 0.42);
+  }
+
+  .ck-trust-metric-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 1rem;
+  }
+
+  .ck-trust-metric-copy {
+    display: contents;
+  }
+
+  .ck-trust-metric-value {
+    font-size: 1.2rem;
+    line-height: 1.1;
+  }
+
+  .ck-trust-metric-label {
+    grid-column: 1 / -1;
+    font-size: 0.77rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .ck-segmented-tabs {

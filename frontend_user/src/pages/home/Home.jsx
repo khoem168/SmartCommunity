@@ -628,7 +628,7 @@ export default function Home() {
             </Link>
             <Link to={cvStudioPath} className="ck-btn ck-btn-outline">
               <IoSchoolOutline />
-              <span>{isKm ? "បង្កើត PDF CV & រកការងារ" : "Build PDF CV & Find Jobs"}</span>
+              <span>{isKm ? "បង្កើត CV & ការងារ" : "PDF CV & Jobs"}</span>
             </Link>
           </div>
 
