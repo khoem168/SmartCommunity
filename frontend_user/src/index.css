@@ -1949,13 +1949,13 @@ html:not([data-theme="dark"]) :where(
 }
 
 .btn.primary {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12), 0 6px 16px -4px rgba(59, 130, 246, 0.36);
+  background: #2563eb;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
 .btn.primary:hover {
-  background: linear-gradient(135deg, #1d4ed8 0%, #4338ca 100%);
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12), 0 10px 24px -4px rgba(79, 70, 229, 0.44);
+  background: #1d4ed8;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
 }
 
 .btn.outline {
@@ -2945,8 +2945,7 @@ html[data-language="km"]
 }
 
 /* ==========================================================================
-   STRIPE / LINEAR MODERN SAAS CARD ACTION BUTTON
-   Rich indigo-cobalt interactive surface with crisp contrast in Light & Dark
+   MINIMAL PREMIUM CARD ACTION BUTTON (Apple / Linear Restraint)
    ========================================================================== */
 .ck-card-cta-full {
   display: inline-flex !important;
@@ -2956,31 +2955,31 @@ html[data-language="km"]
   width: 100% !important;
   min-height: 42px !important;
   padding: 9px 16px !important;
-  border-radius: 11px !important;
-  background: linear-gradient(180deg, #eff4ff 0%, #e5edff 100%) !important;
-  color: #1d4ed8 !important;
-  font-size: 0.87rem !important;
-  font-weight: 700 !important;
+  border-radius: 10px !important;
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+  font-size: 0.86rem !important;
+  font-weight: 600 !important;
   text-decoration: none !important;
   margin-top: auto !important;
-  border: 1px solid rgba(37, 99, 235, 0.22) !important;
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
   cursor: pointer !important;
-  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.06) !important;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.18s ease !important;
+  box-shadow: none !important;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease !important;
 }
 
 .ck-card-cta-full .cta-arrow,
 .ck-card-cta-full svg {
-  transition: transform 0.2s ease;
+  transition: transform 0.18s ease;
   flex-shrink: 0;
 }
 
 .ck-card-cta-full:hover {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%) !important;
-  border-color: transparent !important;
+  background: #0f172a !important;
+  border-color: #0f172a !important;
   color: #ffffff !important;
-  box-shadow: 0 6px 18px -4px rgba(79, 70, 229, 0.42) !important;
-  transform: translateY(-1px) !important;
+  box-shadow: none !important;
+  transform: none !important;
 }
 
 .ck-card-cta-full:hover .cta-arrow,
@@ -2989,17 +2988,15 @@ html[data-language="km"]
 }
 
 [data-theme="dark"] .ck-card-cta-full {
-  background: rgba(59, 130, 246, 0.14) !important;
-  border-color: rgba(96, 165, 250, 0.28) !important;
-  color: #93c5fd !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #f8fafc !important;
 }
 
 [data-theme="dark"] .ck-card-cta-full:hover {
-  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%) !important;
-  border-color: rgba(129, 140, 248, 0.5) !important;
+  background: #2563eb !important;
+  border-color: #2563eb !important;
   color: #ffffff !important;
-  box-shadow: 0 8px 22px -4px rgba(59, 130, 246, 0.45) !important;
 }
 
 /* ==========================================================================
@@ -3236,91 +3233,23 @@ html {
 }
 
 /* ==========================================================================
-   STRIPE / LINEAR MODERN TECH SAAS ARCHITECTURE & KHMER TYPOGRAPHY POLISH
-   Dot-grid heroes, layered card depth, crisp non-faux-bold Khmer headings
+   APPLE / LINEAR MINIMAL PREMIUM SURFACE & RESTRAINT SYSTEM
+   Calm hairlines, reduced background fog/glows, and crisp breathing room
    ========================================================================== */
-
-/* Prevent Chrome faux-bold synthesis & vowel cramping on Khmer headlines across ALL pages */
-:where(html[lang="km"], html[data-language="km"])
-  :where(
-    h1,
-    .ck-hero-title,
-    .courses-hero h1,
-    .jobs-hero h1,
-    .mentorship-hero h1,
-    .career-hero h1,
-    .sessions-hero h1,
-    .hub-hero h1,
-    .forum-hero h1,
-    .cv-hero-heading h1,
-    .search-hero h1
-  ) {
-  font-weight: 700 !important;
-  line-height: 1.34 !important;
-  letter-spacing: -0.005em !important;
-  font-synthesis-weight: none;
-}
-
-:where(html[lang="km"], html[data-language="km"]) :where(h2, h3, h4) {
-  font-weight: 700;
-  line-height: 1.4;
-  letter-spacing: 0;
-  font-synthesis-weight: none;
-}
-
-/* Architectural Stripe/Linear dot-grid + radial indigo mesh on all section heroes */
-main.courses-page .courses-hero,
-main.hub-page .hub-hero,
-main.mentorship-page .mentorship-hero,
-main.jobs-page .jobs-hero,
-main.sessions-page .sessions-hero,
-main.career-page .career-hero,
-main.forum-page .forum-hero {
-  background-color: #ffffff;
-  background-image:
-    radial-gradient(ellipse 72% 85% at 50% -18%, rgba(79, 70, 229, 0.11) 0%, rgba(37, 99, 235, 0.04) 48%, transparent 74%),
-    radial-gradient(rgba(15, 23, 42, 0.085) 1px, transparent 1px);
-  background-size: 100% 100%, 24px 24px;
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
-}
-
-[data-theme="dark"] main.courses-page .courses-hero,
-[data-theme="dark"] main.hub-page .hub-hero,
-[data-theme="dark"] main.mentorship-page .mentorship-hero,
-[data-theme="dark"] main.jobs-page .jobs-hero,
-[data-theme="dark"] main.sessions-page .sessions-hero,
-[data-theme="dark"] main.career-page .career-hero,
-[data-theme="dark"] main.forum-page .forum-hero {
-  background-color: #0b101d;
-  background-image:
-    radial-gradient(ellipse 72% 85% at 50% -18%, rgba(99, 102, 241, 0.22) 0%, rgba(37, 99, 235, 0.07) 48%, transparent 74%),
-    radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
-  background-size: 100% 100%, 24px 24px;
-  border-bottom-color: rgba(255, 255, 255, 0.08);
-}
-
-/* Studio cover emblem hover zoom across Home & Courses */
-.ck-course-card:hover .ckl-studio-emblem {
-  transform: scale(1.06) translateY(-2px);
-}
-
 :where(.sessions-hero, .career-hero, .jobs-hero, .mentorship-hero, .forum-hero)::before,
 .courses-hero-glow {
-  opacity: 0.35 !important;
+  opacity: 0.28 !important;
 }
 
-/* Layered Stripe / Linear card depth & subtle indigo interactive hover rim */
+/* Calm, cohesive Apple / Linear card & toolbar hairline borders across all pages */
 :where(
     .ck-course-card,
     .ck-pillar-card,
-    .ck-hub-card,
-    .ck-role-card,
-    .ck-timeline-card,
-    .mentor-card,
-    .job-card,
-    .session-card,
+    .sessions-toolbar,
+    .internship-search-panel,
+    .mentor-search-panel,
+    .hub-filters-bar,
     .hub-match-card,
-    .career-path-grid article,
     .social-sidebar-card,
     .social-composer-box,
     .social-post-card,
@@ -3328,52 +3257,19 @@ main.forum-page .forum-hero {
     .cv-completion-box,
     .step-editor-card
   ) {
-  border-color: rgba(15, 23, 42, 0.085);
-  box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.04),
-    0 8px 24px -8px rgba(15, 23, 42, 0.07);
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.22s ease;
-}
-
-:where(
-    .ck-course-card,
-    .ck-pillar-card,
-    .ck-hub-card,
-    .mentor-card,
-    .job-card,
-    .session-card,
-    .hub-match-card,
-    .career-path-grid article
-  ):hover {
-  border-color: rgba(79, 70, 229, 0.28);
-  box-shadow:
-    0 4px 10px rgba(15, 23, 42, 0.05),
-    0 18px 36px -12px rgba(79, 70, 229, 0.14);
-}
-
-:where(.sessions-toolbar, .internship-search-panel, .mentor-search-panel, .hub-filters-bar) {
   border-color: rgba(15, 23, 42, 0.09);
-  box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.04),
-    0 8px 20px -10px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.035);
 }
 
 [data-theme="dark"]
   :where(
     .ck-course-card,
     .ck-pillar-card,
-    .ck-hub-card,
-    .ck-role-card,
-    .ck-timeline-card,
-    .mentor-card,
-    .job-card,
-    .session-card,
-    .hub-match-card,
-    .career-path-grid article,
     .sessions-toolbar,
     .internship-search-panel,
     .mentor-search-panel,
     .hub-filters-bar,
+    .hub-match-card,
     .social-sidebar-card,
     .social-composer-box,
     .social-post-card,
@@ -3382,47 +3278,12 @@ main.forum-page .forum-hero {
     .step-editor-card
   ) {
   border-color: rgba(255, 255, 255, 0.09);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 10px 28px -12px rgba(0, 0, 0, 0.5);
+  box-shadow: none;
 }
 
-[data-theme="dark"]
-  :where(
-    .ck-course-card,
-    .ck-pillar-card,
-    .ck-hub-card,
-    .mentor-card,
-    .job-card,
-    .session-card,
-    .hub-match-card,
-    .career-path-grid article
-  ):hover {
-  border-color: rgba(129, 140, 248, 0.36);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 18px 40px -12px rgba(37, 99, 235, 0.22);
-}
-
-/* Native App-Grade Mobile Rhythm & Clean Safe-Area Clearance (360px - 480px) */
-@media (max-width: 640px) {
+/* Consistent safe edge gutters on compact mobile devices (360px - 430px) */
+@media (max-width: 480px) {
   .container {
     width: min(1180px, calc(100% - 28px));
-  }
-
-  :where(.jobs-hero, .mentorship-hero, .sessions-hero, .career-hero, .hub-hero) {
-    padding-top: 26px !important;
-    padding-bottom: 24px !important;
-  }
-
-  :where(.jobs-hero h1, .mentorship-hero h1, .sessions-hero h1, .career-hero h1, .hub-hero h1) {
-    font-size: clamp(1.52rem, 6.4vw, 1.92rem) !important;
-    line-height: 1.36 !important;
-    margin-bottom: 10px !important;
-  }
-
-  :where(.jobs-hero p, .mentorship-hero p, .sessions-hero p, .career-hero p, .hub-hero p) {
-    font-size: 0.9rem !important;
-    line-height: 1.62 !important;
   }
 }
