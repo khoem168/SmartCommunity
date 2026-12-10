@@ -21,21 +21,30 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: clamp(28px, 3.8vw, 48px) 0 clamp(26px, 3.4vw, 44px);
+  padding: clamp(28px, 3.6vw, 44px) 0 clamp(24px, 3vw, 36px);
   color: var(--text);
-  background:
-    radial-gradient(45% 45% at 12% 20%, rgba(37, 99, 235, 0.12), transparent 70%),
-    radial-gradient(40% 40% at 85% 25%, rgba(99, 102, 241, 0.1), transparent 70%),
-    linear-gradient(180deg, rgba(248, 250, 252, 0.6) 0%, var(--bg) 100%);
-  border-bottom: 1px solid var(--line);
+  background: transparent;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
 }
 
 [data-theme="dark"] .courses-hero {
-  background:
-    radial-gradient(45% 45% at 12% 20%, rgba(59, 107, 255, 0.12), transparent 70%),
-    radial-gradient(40% 40% at 85% 25%, rgba(59, 130, 246, 0.1), transparent 70%),
-    linear-gradient(180deg, rgba(11, 15, 25, 0.7) 0%, var(--bg) 100%);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: transparent;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.courses-hero-summary-line {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: #64748b;
+}
+
+[data-theme="dark"] .courses-hero-summary-line {
+  color: #94a3b8;
 }
 
 .courses-hero-glow {
@@ -209,36 +218,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-bottom: 18px;
+  gap: 16px;
+  margin-bottom: 24px;
 }
 
-.courses-count-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.92rem;
-  font-weight: 700;
-  color: #334155;
-}
-
-[data-theme="dark"] .courses-count-indicator {
-  color: #cbd5e1;
-}
-
-.count-live-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #10b981;
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
-  display: inline-block;
+.courses-toolbar-top .course-category-scroll-track {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+  padding: 2px 0;
 }
 
 .course-search-wrapper {
   position: relative;
-  width: min(100%, 380px);
+  width: min(100%, 300px);
+  flex-shrink: 0;
 }
 
 .course-search-wrapper .search-icon {
@@ -340,82 +334,48 @@
 .category-chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   white-space: nowrap;
-  padding: 8px 18px;
-  border-radius: 999px;
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
   color: #475569;
-  font-size: 0.88rem;
-  font-weight: 700;
+  font-size: 0.86rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.02);
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  box-shadow: none;
   flex-shrink: 0;
 }
 
 .category-chip:hover:not(.active) {
-  border-color: #cbd5e1;
-  color: #2563eb;
-  background: #f8fafc;
-  transform: translateY(-1px);
-}
-
-.category-chip .chip-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1px 7px;
-  min-width: 20px;
-  height: 20px;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 800;
-  background: #f1f5f9;
-  color: #64748b;
-  transition: all 0.2s ease;
+  color: #0f172a;
+  background: rgba(15, 23, 42, 0.05);
 }
 
 .category-chip.active {
-  background: #2563eb;
+  background: #0f172a;
   color: #ffffff !important;
-  border-color: #2563eb;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28);
-}
-
-.category-chip.active .chip-badge {
-  background: rgba(255, 255, 255, 0.24);
-  color: #ffffff;
+  border-color: #0f172a;
+  box-shadow: none;
 }
 
 [data-theme="dark"] .category-chip {
-  background: #1e293b;
-  border-color: #334155;
+  background: transparent;
+  border-color: transparent;
   color: #94a3b8;
 }
 
 [data-theme="dark"] .category-chip:hover:not(.active) {
-  background: #27354a;
-  color: #60a5fa;
-  border-color: #475569;
-}
-
-[data-theme="dark"] .category-chip .chip-badge {
-  background: #0f172a;
-  color: #94a3b8;
+  background: rgba(255, 255, 255, 0.07);
+  color: #f8fafc;
 }
 
 [data-theme="dark"] .category-chip.active {
-  background: #3b82f6;
-  border-color: #3b82f6;
+  background: #2563eb;
+  border-color: #2563eb;
   color: #ffffff !important;
-  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.35);
-}
-
-[data-theme="dark"] .category-chip.active .chip-badge {
-  background: rgba(255, 255, 255, 0.25);
-  color: #ffffff;
 }
 
 /* --------------------------------------------------------------------------
@@ -1059,13 +1019,39 @@
   color: #60a5fa;
 }
 
+.ck-card-quiet-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.ck-quiet-level {
+  color: #64748b;
+}
+
+.ck-quiet-access {
+  color: #2563eb;
+}
+
+[data-theme="dark"] .ck-quiet-level {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .ck-quiet-access {
+  color: #60a5fa;
+}
+
 .ck-card-desc {
-  margin: 0 0 12px;
-  font-size: 0.88rem;
-  line-height: 1.6;
-  color: var(--text-secondary, #475569);
+  margin: 0 0 14px;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--text-secondary, #64748b);
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -1271,6 +1257,19 @@
 /* --------------------------------------------------------------------------
    PHONE: modern compact full-featured course cards & bento hero on mobile
    -------------------------------------------------------------------------- */
+@media (max-width: 820px) {
+  .courses-toolbar-top {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .course-search-wrapper {
+    width: 100%;
+  }
+}
+
 @media (max-width: 640px) {
   .courses-page .container {
     width: calc(100% - 28px);
@@ -1329,7 +1328,7 @@
   }
 
   .courses-toolbar-top {
-    flex-direction: column;
+    flex-direction: column-reverse;
     align-items: stretch;
     gap: 10px;
     margin-bottom: 12px;

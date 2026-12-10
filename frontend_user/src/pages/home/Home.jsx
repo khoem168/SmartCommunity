@@ -612,49 +612,37 @@ export default function Home() {
 
           <p className="ck-hero-subtitle">
             {isKm
-              ? "វេទិកាសហគមន៍ដែលសិស្ស-និស្សិត និងអ្នកជំនាញអាចផ្លាស់ប្តូរជំនាញគ្នាទៅវិញទៅមកដោយឥតគិតថ្លៃ (Peer Skill Swap) សិក្សាមេរៀនបច្ចេកវិទ្យា និងឯកសារជំនួយ PDF ជួបអ្នកណែនាំ 1:1 និងបង្កើត PDF CV ដាក់ពាក្យការងារ!"
-              : "The community platform where students and peers exchange skills for free, study practical tech courses and PDF guides, book 1:1 mentors, and build ATS-ready PDF CVs!"}
+              ? "ផ្លាស់ប្តូរជំនាញដោយឥតគិតថ្លៃ រៀនវគ្គសិក្សាបច្ចេកវិទ្យា ជួបអ្នកណែនាំ 1:1 និងបង្កើត PDF CV ស្តង់ដារក្នុងកន្លែងតែមួយ។"
+              : "Exchange skills for free, master practical tech courses, connect with 1:1 mentors, and export ATS-ready PDF CVs in one calm workspace."}
           </p>
 
           <div className="ck-hero-actions">
             <Link to="/skill-exchange" className="ck-btn ck-btn-primary">
               <FiRepeat />
-              <span>{isKm ? "ផ្លាស់ប្តូរជំនាញគ្នា (Skill Swap)" : "Start Peer Skill Swap"}</span>
+              <span>{isKm ? "ផ្លាស់ប្តូរជំនាញ (Skill Swap)" : "Start Skill Swap"}</span>
               <FiArrowRight />
             </Link>
             <Link to="/courses" className="ck-btn ck-btn-outline">
               <FiBookOpen />
               <span>{isKm ? "ស្វែងរកវគ្គសិក្សា" : "Explore Courses"}</span>
             </Link>
-            <Link to={cvStudioPath} className="ck-btn ck-btn-outline">
-              <IoSchoolOutline />
-              <span>{isKm ? "បង្កើត CV & ការងារ" : "PDF CV & Jobs"}</span>
-            </Link>
           </div>
 
-          {/* Live Platform Trust & Metrics Strip */}
+          {/* Minimal Hairline Trust Metrics Bar */}
           <div
             className="ck-trust-metrics"
             aria-label={isKm ? "សូចនាករវេទិកាសំខាន់ៗ" : "Platform highlights"}
           >
-            {trustMetrics.map((metric) => {
-              const MetricIcon = metric.icon;
-              return (
-                <Link
-                  key={metric.id}
-                  to={metric.to}
-                  className="ck-trust-metric-item"
-                >
-                  <span className={`ck-trust-metric-icon ${metric.accent}`}>
-                    <MetricIcon aria-hidden="true" />
-                  </span>
-                  <div className="ck-trust-metric-copy">
-                    <strong className="ck-trust-metric-value">{metric.value}</strong>
-                    <span className="ck-trust-metric-label">{metric.label}</span>
-                  </div>
-                </Link>
-              );
-            })}
+            {trustMetrics.map((metric) => (
+              <Link
+                key={metric.id}
+                to={metric.to}
+                className="ck-trust-metric-item"
+              >
+                <strong className="ck-trust-metric-value">{metric.value}</strong>
+                <span className="ck-trust-metric-label">{metric.label}</span>
+              </Link>
+            ))}
           </div>
 
           {/* 3 Core Pillar Cards */}
@@ -830,18 +818,11 @@ export default function Home() {
                     </Link>
 
                     <div className="ck-course-body">
-                      <div className="ck-card-access-row">
-                        <div className="ck-card-access-pills">
-                          <span className="ck-free-pill free">
-                            <FiFileText />
-                            <span>{isKm ? "PDF ឥតគិតថ្លៃ" : "Free PDF"}</span>
-                          </span>
-                          <span className="ck-free-pill paid">
-                            <FiVideo />
-                            <span>{isKm ? "វីដេអូ $12.00" : "Video $12.00"}</span>
-                          </span>
-                        </div>
-                        <span className="ck-card-level-tag">{displayLevel}</span>
+                      <div className="ck-card-quiet-meta">
+                        <span className="ck-quiet-level">{displayLevel}</span>
+                        <span className="ck-quiet-access">
+                          {isKm ? "PDF ឥតគិតថ្លៃ · $12" : "Free PDF · $12"}
+                        </span>
                       </div>
 
                       <h3 className="ck-card-title">
@@ -867,7 +848,7 @@ export default function Home() {
 
                       <Link to={courseTarget} className="ck-card-cta-full">
                         <span>
-                          {isKm ? "មើលមេរៀន & អាន PDF" : "View Course & Free PDF"}
+                          {isKm ? "មើលមេរៀន" : "View Course"}
                         </span>
                         <FiArrowRight />
                       </Link>

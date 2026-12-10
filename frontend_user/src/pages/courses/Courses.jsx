@@ -71,60 +71,59 @@ const Courses = () => {
   return (
     <main className="courses-page">
       <section className="courses-hero">
-        <div className="courses-hero-glow" />
         <div className="container courses-hero-inner">
           <div className="courses-hero-content">
-            <div className="courses-hero-badge">
-              <FiAward className="hero-badge-icon" />
-              <span>
-                {isKm
-                  ? "បណ្ណាល័យវគ្គសិក្សាផ្លូវការ • ២០ វគ្គសិក្សាស្តង់ដារ"
-                  : "Official Course Library • 20 Career Tracks"}
-              </span>
-            </div>
             <h1>
               {isKm
-                ? "រៀនជំនាញបច្ចេកវិទ្យា និងកសាងអាជីពឱ្យរីកចម្រើន"
-                : "Master Practical Tech Skills & Build Your Career"}
+                ? "បណ្ណាល័យវគ្គសិក្សាបច្ចេកវិទ្យា"
+                : "Tech Course Library"}
             </h1>
             <p className="courses-hero-desc">
               {isKm
-                ? "សមាជិកដែលបានចុះឈ្មោះគណនី អាចអានឯកសារមេរៀន PDF ដោយឥតគិតថ្លៃគ្រប់មេរៀន និងអាចដោះសោវីដេអូបង្រៀនពេញលេញក្នុងតម្លៃថេរ $12.00 ក្នុងមួយវគ្គសិក្សា។"
-                : "Registered members get free access to all lesson PDF study guides, and can unlock full HD video lessons for a fixed $12.00 per course."}
+                ? "អានឯកសារមេរៀន PDF ដោយឥតគិតថ្លៃគ្រប់វគ្គ និងដោះសោវីដេអូពេញលេញក្នុងតម្លៃ $12 ។"
+                : "Free PDF study guides for every course, with optional full HD video unlock at $12."}
             </p>
-
-            <div className="courses-hero-stats-row">
-              <div className="hero-stat-pill">
-                <strong>២០</strong>
-                <span>{isKm ? "វគ្គសិក្សាជំនាញ" : "Career Courses"}</span>
-              </div>
-              <div className="hero-stat-pill">
-                <strong>៨០+</strong>
-                <span>{isKm ? "មេរៀនអនុវត្តជាក់ស្តែង" : "Structured Lessons"}</span>
-              </div>
-              <div className="hero-stat-pill highlight-free">
-                <strong>100%</strong>
-                <span>{isKm ? "ឯកសារ PDF ឥតគិតថ្លៃ" : "Free Study Guides"}</span>
-              </div>
-              <div className="hero-stat-pill highlight-paid">
-                <strong>$12</strong>
-                <span>{isKm ? "ដោះសោវីដេអូពេញលេញ" : "Video Unlock (KHQR)"}</span>
-              </div>
+            <div className="courses-hero-summary-line">
+              <span>{isKm ? `${courses.length || 20} វគ្គសិក្សា` : `${courses.length || 20} Courses`}</span>
+              <span aria-hidden="true">·</span>
+              <span>{isKm ? "ឯកសារ PDF ឥតគិតថ្លៃ" : "Free PDF Guides"}</span>
+              <span aria-hidden="true">·</span>
+              <span>{isKm ? "វីដេអូ $12 / វគ្គ" : "$12 Video Unlock"}</span>
             </div>
           </div>
         </div>
       </section>
 
       <section className="container courses-library">
-        {/* Top Control Bar: Results count & Search */}
+        {/* Clean Unified Toolbar: Category Pills + Search */}
         <div className="courses-toolbar-top">
-          <div className="courses-count-indicator">
-            <span className="count-live-dot" />
-            <span>
-              {isKm
-                ? `បង្ហាញ ${visibleCourses.length} នៃ ${courses.length} វគ្គសិក្សា`
-                : `Showing ${visibleCourses.length} of ${courses.length} courses`}
-            </span>
+          <div
+            className="course-category-scroll-track"
+            aria-label={t("coursesPage.categoriesLabel")}
+          >
+            {categories.map((item) => {
+              const matchedCourse = courses.find((c) => c.category === item);
+              const label =
+                item === "All"
+                  ? isKm
+                    ? "ទាំងអស់"
+                    : "All"
+                  : isKm && matchedCourse?.catKm
+                    ? matchedCourse.catKm
+                    : item;
+
+              return (
+                <button
+                  type="button"
+                  key={item}
+                  className={`category-chip ${category === item ? "active" : ""}`}
+                  aria-pressed={category === item}
+                  onClick={() => setCategory(item)}
+                >
+                  <span>{label}</span>
+                </button>
+              );
+            })}
           </div>
 
           <div className="course-search-wrapper">
@@ -136,8 +135,8 @@ const Courses = () => {
               onChange={(event) => setQuery(event.target.value)}
               placeholder={
                 isKm
-                  ? "ស្វែងរកតាមឈ្មោះវគ្គសិក្សា បច្ចេកវិទ្យា ឬជំនាញ…"
-                  : "Search courses by title, tech stack, or skill…"
+                  ? "ស្វែងរកវគ្គសិក្សា…"
+                  : "Search courses…"
               }
               className="course-search-input"
             />
@@ -152,41 +151,6 @@ const Courses = () => {
               </button>
             )}
           </div>
-        </div>
-
-        {/* Categories Bar */}
-        <div
-          className="course-category-scroll-track"
-          aria-label={t("coursesPage.categoriesLabel")}
-        >
-          {categories.map((item) => {
-            const matchedCourse = courses.find((c) => c.category === item);
-            const count =
-              item === "All"
-                ? courses.length
-                : courses.filter((c) => c.category === item).length;
-            const label =
-              item === "All"
-                ? isKm
-                  ? "ទាំងអស់"
-                  : "All Courses"
-                : isKm && matchedCourse?.catKm
-                  ? matchedCourse.catKm
-                  : item;
-
-            return (
-              <button
-                type="button"
-                key={item}
-                className={`category-chip ${category === item ? "active" : ""}`}
-                aria-pressed={category === item}
-                onClick={() => setCategory(item)}
-              >
-                <span>{label}</span>
-                <span className="chip-badge">{count}</span>
-              </button>
-            );
-          })}
         </div>
 
         {loading ? (
@@ -225,19 +189,10 @@ const Courses = () => {
                   </Link>
 
                   <div className="ck-course-body">
-                    <div className="ck-card-access-row">
-                      <div className="ck-card-access-pills">
-                        <span className="ck-access-badge badge-free">
-                          <FiFileText />
-                          <span>{isKm ? "PDF ឥតគិតថ្លៃ" : "Free PDF"}</span>
-                        </span>
-                        <span className="ck-access-badge badge-paid">
-                          <FiVideo />
-                          <span>{isKm ? "វីដេអូ $12" : "Video $12"}</span>
-                        </span>
-                      </div>
-                      <span className={`ck-level-tag level-${(course.level || "beginner").toLowerCase()}`}>
-                        {displayLevel}
+                    <div className="ck-card-quiet-meta">
+                      <span className="ck-quiet-level">{displayLevel}</span>
+                      <span className="ck-quiet-access">
+                        {isKm ? "PDF ឥតគិតថ្លៃ · $12" : "Free PDF · $12"}
                       </span>
                     </div>
 
@@ -248,16 +203,6 @@ const Courses = () => {
                     </h3>
 
                     <p className="ck-card-desc">{displayDesc}</p>
-
-                    <div className="ck-instructor-line">
-                      <span className="ck-instructor-avatar-wrap" aria-hidden="true">
-                        <FiAward style={{ color: "#2563eb" }} />
-                      </span>
-                      <span className="ck-instructor-name">
-                        {isKm ? "បណ្ឌិត្យសភា Smart Community" : "Smart Community Academy"}
-                      </span>
-                      <span className="ck-verified-badge" title="Official Verified Course">✓</span>
-                    </div>
 
                     <div className="ck-card-meta-row">
                       <span>
@@ -278,8 +223,8 @@ const Courses = () => {
                             ? "ចូលរៀនបន្ត"
                             : "Continue Learning"
                           : isKm
-                            ? "មើលមេរៀន & អាន PDF"
-                            : "View Course & Free PDF"}
+                            ? "មើលមេរៀន"
+                            : "View Course"}
                       </span>
                       <FiArrowRight className="cta-arrow" />
                     </Link>
