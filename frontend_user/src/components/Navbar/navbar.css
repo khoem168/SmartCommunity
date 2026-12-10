@@ -98,14 +98,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
 }
 
-/* Minimal Apple / Linear aesthetic: clean typography-only top nav links without icon noise */
 .nav-item-link .nav-item-icon {
-  display: none;
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.96rem;
+  opacity: 0.78;
+  flex-shrink: 0;
+  transition: opacity 0.18s ease, color 0.18s ease;
 }
 
+.nav-item-link:hover .nav-item-icon,
 .nav-item-link.on .nav-item-icon {
   opacity: 1;
 }
@@ -851,7 +856,7 @@
     gap: 4px;
   }
   .nav-item-link .nav-item-icon {
-    display: none;
+    font-size: 0.86rem;
   }
   .nav-login-pill,
   .nav-signin-cta {
