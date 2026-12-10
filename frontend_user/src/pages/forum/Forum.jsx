@@ -392,54 +392,54 @@ const Forum = () => {
 
   return (
     <main className="forum-page social-community-page">
-      {/* 1. MINIMAL CLEAN COMMUNITY HEADER + QUICK TOPIC CHIPS */}
+      {/* 1. COMPACT SOCIAL COMMUNITY HEADER + TECH REELS STORIES */}
       <section className="social-community-top-banner">
         <div className="container">
           <div className="social-top-header-row">
             <div>
+              <span className="forum-eyebrow">
+                <IoSparklesOutline />
+                {isKm
+                  ? "បណ្តាញសង្គមចែករំលែកចំណេះដឹង • សំណួរ-ចម្លើយ • គន្លឹះខ្លីៗ"
+                  : "Social Learning Network • Q&A • Quick tips"}
+              </span>
               <h1 className="social-main-title">
-                {isKm ? "សហគមន៍ Smart Community" : "Community Discussions"}
+                {isKm
+                  ? "បណ្តាញសង្គមសហគមន៍ Smart Community"
+                  : "Smart Community Social Feed"}
               </h1>
               <p className="social-main-sub">
                 {isKm
-                  ? "ចែករំលែកចំណេះដឹង សួរសំណួរកូដ និងភ្ជាប់ទំនាក់ទំនងជាមួយមិត្តរួមជំនាញ។"
-                  : "Share practical insights, ask coding questions, and connect with peers and mentors."}
+                  ? "មើលចំណេះដឹងថ្មីៗ ចែករំលែកបទពិសោធន៍កូដ សួរសំណួរ និងទាក់ទងជាមួយមិត្តរួមជំនាញដូចនៅលើ Facebook, LinkedIn និង TikTok!"
+                  : "Discover bite-sized tech tips, share projects, ask coding questions, and connect with peers and mentors."}
               </p>
             </div>
 
-            <div className="social-inline-stats">
-              <span><strong>{stats.posts}</strong> {isKm ? "ការបង្ហោះ" : "Posts"}</span>
-              <span aria-hidden="true">·</span>
-              <span><strong>{stats.interactions}</strong> {isKm ? "សកម្មភាព" : "Replies"}</span>
-              <span aria-hidden="true">·</span>
-              <span><strong>{stats.solved}</strong> {isKm ? "ដំណោះស្រាយ" : "Solved"}</span>
+            <div className="social-mini-kpis">
+              <div className="social-kpi-pill">
+                <strong>{stats.posts}</strong>
+                <span>{isKm ? "ការបង្ហោះ" : "Posts"}</span>
+              </div>
+              <div className="social-kpi-pill">
+                <strong>{stats.interactions}</strong>
+                <span>{isKm ? "សកម្មភាព" : "Interactions"}</span>
+              </div>
+              <div className="social-kpi-pill">
+                <strong>{stats.solved}</strong>
+                <span>{isKm ? "ដំណោះស្រាយ" : "Solved"}</span>
+              </div>
             </div>
           </div>
 
-          <div className="tech-topics-minimal-row">
-            <span className="reels-badge-title">
-              <IoFlameOutline />
-              {isKm ? "ប្រធានបទពេញនិយម៖" : "Topics:"}
-            </span>
-            <div className="tech-topics-chips">
-              {TECH_REELS_STORIES.map((reel) => {
-                const ReelIcon = reel.Icon;
-                const isActive = search.toLowerCase() === reel.searchKeyword.toLowerCase();
-                return (
-                  <button
-                    key={reel.id}
-                    type="button"
-                    className={`tech-topic-chip ${isActive ? "active" : ""}`}
-                    onClick={() => {
-                      setSearchInput(reel.searchKeyword);
-                      setSearch(reel.searchKeyword);
-                    }}
-                  >
-                    {ReelIcon && <ReelIcon />}
-                    <span>{isKm ? reel.tagKm : reel.tagEn}</span>
-                  </button>
-                );
-              })}
+          {/* TIKTOK / STORIES INSPIRED "TECH REELS & QUICK INSIGHTS" BAR */}
+          <div className="tech-reels-strip-wrap">
+            <div className="reels-strip-header">
+              <span className="reels-badge-title">
+                <IoFlameOutline />{" "}
+                {isKm
+                  ? "ប្រធានបទពេញនិយម"
+                  : "Popular topics"}
+              </span>
               {search && (
                 <button
                   type="button"
@@ -449,9 +449,37 @@ const Forum = () => {
                     setSearchInput("");
                   }}
                 >
-                  {isKm ? "បង្ហាញទាំងអស់" : "Clear"}
+                  {isKm ? "បង្ហាញទាំងអស់វិញ ✕" : "Show All Posts ✕"}
                 </button>
               )}
+            </div>
+            <div className="tech-reels-grid">
+              {TECH_REELS_STORIES.map((reel) => {
+                const ReelIcon = reel.Icon;
+                return (
+                  <button
+                    key={reel.id}
+                    type="button"
+                    className="tech-reel-card"
+                    style={{ background: reel.gradient }}
+                    onClick={() => {
+                      setSearchInput(reel.searchKeyword);
+                      setSearch(reel.searchKeyword);
+                    }}
+                  >
+                    <span className="reel-top-tag">
+                      {ReelIcon && <ReelIcon />}
+                      <span>{isKm ? reel.tagKm : reel.tagEn}</span>
+                    </span>
+                    <strong className="reel-card-title">
+                      {isKm ? reel.titleKm : reel.titleEn}
+                    </strong>
+                    <div className="reel-card-footer">
+                      <span>{isKm ? "ចុចដើម្បីស្វែងរកប្រធានបទនេះ" : "Tap to search this topic"}</span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>

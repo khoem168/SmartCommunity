@@ -1582,15 +1582,37 @@ export default function CvStudioPage() {
       <header className="cv-studio-header no-print">
         <div className="cv-studio-header-inner">
           <div className="header-titles">
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "10px",
+                flexWrap: "wrap",
+                marginBottom: "10px",
+              }}
+            >
+              <span className="studio-pill-tag" style={{ marginBottom: 0 }}>
+                <FiAward className="tag-icon" />
+                {isKm
+                  ? "ស្តង់ដារអាជីព ATS & Cambodia Corporate"
+                  : "ATS & Cambodia Corporate Standard"}
+              </span>
+              <span className="cv-free-forever-pill">
+                <FiCheckCircle />
+                {isKm
+                  ? "ទាញយក PDF A4 ឥតគិតថ្លៃ 100%"
+                  : "Free Unlimited A4 PDF"}
+              </span>
+            </div>
             <h1>
               {isKm
-                ? "បង្កើត CV និង Web Portfolio"
-                : "CV & Portfolio Studio"}
+                ? "បង្កើត CV និង Portfolio ស្តង់ដារអាជីព (ឥតគិតថ្លៃ)"
+                : "Free Multi-Template CV & Portfolio Builder"}
             </h1>
             <p>
               {isKm
-                ? "ស្តង់ដារ ATS & ក្រុមហ៊ុនកម្ពុជា · ទាញយក PDF A4 ឥតគិតថ្លៃ 100% រួមជាមួយ Web Portfolio អាជីព។"
-                : "ATS & Cambodia Corporate templates · 100% free A4 PDF export alongside a live Web Portfolio."}
+                ? "រៀបចំ CV តាមស្តង់ដារអន្តរជាតិ ATS និងទម្រង់ក្រុមហ៊ុននៅកម្ពុជា រួមជាមួយ Web Portfolio បង្ហាញគម្រោងស្នាដៃបច្ចេកវិទ្យាផ្ទាល់!"
+                : "Create recruiter-approved ATS and Cambodia Corporate CVs alongside an interactive Web Portfolio showcase."}
             </p>
           </div>
 

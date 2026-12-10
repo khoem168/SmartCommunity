@@ -177,14 +177,20 @@
 .ck-hero {
   position: relative;
   overflow: hidden;
-  padding: clamp(42px, 5vw, 68px) 0 clamp(40px, 4.8vw, 60px);
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+  padding: clamp(56px, 6.5vw, 88px) 0 clamp(48px, 5.5vw, 72px);
+  background:
+    radial-gradient(circle at 18% 18%, rgba(37, 99, 235, 0.1), transparent 36rem),
+    radial-gradient(circle at 82% 22%, rgba(99, 102, 241, 0.1), transparent 36rem),
+    linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border-bottom: 1px solid var(--border-subtle, #e2e8f0);
 }
 
 [data-theme="dark"] .ck-hero {
-  background: linear-gradient(180deg, #090d16 0%, #0d1322 100%);
-  border-bottom-color: rgba(255, 255, 255, 0.07);
+  background:
+    radial-gradient(circle at 18% 18%, rgba(37, 99, 235, 0.22), transparent 36rem),
+    radial-gradient(circle at 82% 22%, rgba(99, 102, 241, 0.18), transparent 36rem),
+    linear-gradient(180deg, #0b1120 0%, #0f172a 100%);
+  border-bottom-color: #1e293b;
 }
 
 .ck-hero-inner {
@@ -197,21 +203,21 @@
 .ck-hero-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
+  gap: 8px;
+  padding: 8px 18px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.04);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  color: #475569;
-  font-size: 0.78rem;
-  font-weight: 600;
-  margin-bottom: 16px;
+  background: rgba(37, 99, 235, 0.08);
+  border: 1px solid rgba(37, 99, 235, 0.22);
+  color: #1d4ed8;
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin-bottom: 22px;
 }
 
 [data-theme="dark"] .ck-hero-badge {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.1);
-  color: #94a3b8;
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(96, 165, 250, 0.3);
+  color: #93c5fd;
 }
 
 .ck-hero-title {
@@ -261,49 +267,48 @@ html[data-language="km"] .ck-hero-title {
   margin-bottom: 28px;
 }
 
-/* Minimal Apple / Linear Hairline Trust Metrics Strip */
+/* Live Platform Trust & Metrics Strip */
 .ck-trust-metrics {
   width: 100%;
-  max-width: 820px;
+  max-width: 980px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  padding: 18px 0;
-  margin-bottom: 36px;
-  border-radius: 0;
-  background: transparent;
-  border-top: 1px solid rgba(15, 23, 42, 0.08);
-  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow: none;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 34px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(226, 232, 240, 0.92);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.05);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 [data-theme="dark"] .ck-trust-metrics {
-  background: transparent;
-  border-color: rgba(255, 255, 255, 0.09);
-  box-shadow: none;
+  background: rgba(19, 28, 49, 0.78);
+  border-color: rgba(51, 65, 85, 0.72);
+  box-shadow: 0 16px 36px rgba(2, 6, 23, 0.45);
 }
 
 .ck-trust-metric-item {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 6px 8px;
-  border-radius: 10px;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
   text-decoration: none;
-  text-align: center;
+  text-align: left;
   color: inherit;
-  transition: background-color 0.18s ease;
+  transition: background-color 0.18s ease, transform 0.18s ease;
 }
 
 .ck-trust-metric-item:hover {
-  background: rgba(15, 23, 42, 0.035);
-  transform: none;
+  background: rgba(37, 99, 235, 0.06);
+  transform: translateY(-2px);
 }
 
 [data-theme="dark"] .ck-trust-metric-item:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(59, 130, 246, 0.14);
 }
 
 .ck-trust-metric-icon {
@@ -404,69 +409,39 @@ html[data-language="km"] .ck-hero-title {
 }
 
 .ck-btn-primary {
-  background: #2563eb;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
   color: #ffffff !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.28);
 }
 
 .ck-btn-primary:hover {
-  background: #1d4ed8;
-  transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.24);
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px rgba(37, 99, 235, 0.38);
   color: #ffffff !important;
 }
 
 .ck-btn-outline {
   background: #ffffff;
   color: var(--text-primary, #0f172a) !important;
-  border: 1px solid rgba(15, 23, 42, 0.14);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  border: 1.5px solid #e2e8f0;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
 }
 
 [data-theme="dark"] .ck-btn-outline {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.14);
+  background: #1e293b;
+  border-color: #334155;
   color: #f8fafc !important;
 }
 
 .ck-btn-outline:hover {
-  border-color: rgba(15, 23, 42, 0.3);
-  background: #f8fafc;
-  color: #0f172a !important;
-  transform: translateY(-1px);
+  border-color: #2563eb;
+  color: #2563eb !important;
+  transform: translateY(-2px);
 }
 
 [data-theme="dark"] .ck-btn-outline:hover {
-  border-color: rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff !important;
-}
-
-/* Minimal Quiet Card Meta Row */
-.ck-card-quiet-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
-  font-size: 0.76rem;
-  font-weight: 600;
-}
-
-.ck-quiet-level {
-  color: #64748b;
-}
-
-.ck-quiet-access {
-  color: #2563eb;
-}
-
-[data-theme="dark"] .ck-quiet-level {
-  color: #94a3b8;
-}
-
-[data-theme="dark"] .ck-quiet-access {
-  color: #60a5fa;
+  border-color: #60a5fa;
+  color: #60a5fa !important;
 }
 
 /* 3 Core Pillar Cards */
@@ -1086,7 +1061,38 @@ html[data-language="km"] .ck-hero-title {
   color: #60a5fa;
 }
 
-/* .ck-card-cta-full is unified in index.css for consistent Minimal Premium contrast */
+.ck-card-cta-full {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 16px;
+  border-radius: 12px;
+  background: #2563eb;
+  color: #ffffff !important;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.22);
+  transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.ck-card-cta-full:hover {
+  background: #1d4ed8;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.32);
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .ck-card-cta-full {
+  background: #3b82f6;
+}
+
+[data-theme="dark"] .ck-card-cta-full:hover {
+  background: #2563eb;
+}
 
 .ck-course-card {
   display: flex;
@@ -2482,68 +2488,98 @@ html[data-language="km"] .ck-hero-title {
   .ck-hero-actions {
     width: 100%;
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
-    margin-bottom: 22px;
+    margin-bottom: 18px;
   }
 
   .ck-hero-actions .ck-btn-primary {
+    grid-column: 1 / -1;
     width: 100%;
-    min-height: 46px;
-    border-radius: 12px;
+    min-height: 48px;
+    border-radius: 14px;
     font-size: 0.92rem;
   }
 
   .ck-hero-actions .ck-btn-outline {
     width: 100%;
     min-height: 44px;
-    padding: 0 14px;
-    gap: 7px;
+    padding: 0 10px;
+    gap: 6px;
     border-radius: 12px;
-    font-size: 0.88rem;
+    font-size: 0.81rem;
+    border-color: rgba(203, 213, 225, 0.9);
+  }
+
+  [data-theme="dark"] .ck-hero-actions .ck-btn-outline {
+    border-color: rgba(148, 163, 184, 0.24);
   }
 
   .ck-btn {
     width: 100%;
   }
 
-  /* Minimal Mobile 2x2 Hairline Metric Strip (calm typography, zero box clutter) */
+  /* Mobile 2x2 Bento Metric Tiles: crisp icon + value top row, full-width single-line Khmer label below */
   .ck-trust-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px 10px;
-    padding: 16px 0;
-    margin-bottom: 26px;
+    gap: 10px;
+    padding: 0;
+    margin-bottom: 22px;
     background: transparent;
-    border-top: 1px solid rgba(15, 23, 42, 0.08);
-    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    border: none;
     box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
   [data-theme="dark"] .ck-trust-metrics {
-    background: transparent;
-    border-color: rgba(255, 255, 255, 0.09);
-  }
-
-  .ck-trust-metric-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    padding: 4px;
     background: transparent;
     border: none;
     box-shadow: none;
   }
 
+  .ck-trust-metric-item {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 7px;
+    padding: 13px 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1px solid rgba(226, 232, 240, 0.95);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.045);
+  }
+
+  [data-theme="dark"] .ck-trust-metric-item {
+    background: rgba(19, 28, 49, 0.86);
+    border-color: rgba(148, 163, 184, 0.16);
+    box-shadow: 0 8px 22px rgba(2, 6, 23, 0.42);
+  }
+
+  .ck-trust-metric-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 1rem;
+  }
+
+  .ck-trust-metric-copy {
+    display: contents;
+  }
+
   .ck-trust-metric-value {
-    font-size: 1.25rem;
-    line-height: 1.15;
+    font-size: 1.2rem;
+    line-height: 1.1;
   }
 
   .ck-trust-metric-label {
-    font-size: 0.78rem;
+    grid-column: 1 / -1;
+    font-size: 0.77rem;
     line-height: 1.3;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .ck-segmented-tabs {

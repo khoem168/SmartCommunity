@@ -118,7 +118,7 @@ export function resolveCourseArtworkKey(course = {}) {
   return "frontend";
 }
 
-export default function CourseArtworkBanner({ course = {}, showDurationBadge = false }) {
+export default function CourseArtworkBanner({ course = {} }) {
   const { language } = useLanguage();
   const isKm = language === "km";
   const key = resolveCourseArtworkKey(course);
@@ -179,17 +179,15 @@ export default function CourseArtworkBanner({ course = {}, showDurationBadge = f
             }}
             className="ckl-yt-thumb-img"
           />
-          {showDurationBadge && (
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                background:
-                  "linear-gradient(180deg, rgba(15,23,42,0) 65%, rgba(15,23,42,0.45) 100%)",
-                pointerEvents: "none",
-              }}
-            />
-          )}
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background:
+                "linear-gradient(180deg, rgba(15,23,42,0) 65%, rgba(15,23,42,0.45) 100%)",
+              pointerEvents: "none",
+            }}
+          />
         </>
       ) : (
         <div
@@ -233,26 +231,24 @@ export default function CourseArtworkBanner({ course = {}, showDurationBadge = f
         </div>
       )}
 
-      {showDurationBadge && (
-        <span
-          className="ckl-yt-duration-badge"
-          style={{
-            position: "absolute",
-            bottom: "10px",
-            right: "10px",
-            zIndex: 3,
-            padding: "3px 8px",
-            borderRadius: "6px",
-            background: "rgba(15, 23, 42, 0.88)",
-            color: "#ffffff",
-            fontSize: "0.72rem",
-            fontWeight: 700,
-            letterSpacing: "0.01em",
-          }}
-        >
-          {durationText}
-        </span>
-      )}
+      {/* Clean YouTube-Style Bottom-Right Duration Timestamp */}
+      <span
+        style={{
+          position: "absolute",
+          bottom: "10px",
+          right: "10px",
+          zIndex: 3,
+          padding: "3px 8px",
+          borderRadius: "6px",
+          background: "rgba(15, 23, 42, 0.88)",
+          color: "#ffffff",
+          fontSize: "0.72rem",
+          fontWeight: 700,
+          letterSpacing: "0.01em",
+        }}
+      >
+        ⏱ {durationText}
+      </span>
     </div>
   );
 }

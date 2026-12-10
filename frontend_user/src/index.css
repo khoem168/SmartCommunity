@@ -1949,13 +1949,13 @@ html:not([data-theme="dark"]) :where(
 }
 
 .btn.primary {
-  background: #2563eb;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  box-shadow: 0 12px 26px rgba(37, 99, 235, 0.26);
 }
 
 .btn.primary:hover {
-  background: #1d4ed8;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+  background: linear-gradient(135deg, #1d4ed8, #1e40af);
+  box-shadow: 0 16px 32px rgba(37, 99, 235, 0.34);
 }
 
 .btn.outline {
@@ -2945,58 +2945,41 @@ html[data-language="km"]
 }
 
 /* ==========================================================================
-   MINIMAL PREMIUM CARD ACTION BUTTON (Apple / Linear Restraint)
+   GLOBAL CODEKHMERLEARNING CTA BUTTON
    ========================================================================== */
 .ck-card-cta-full {
-  display: inline-flex !important;
+  display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 8px !important;
   width: 100% !important;
   min-height: 42px !important;
-  padding: 9px 16px !important;
-  border-radius: 10px !important;
-  background: #f1f5f9 !important;
-  color: #0f172a !important;
-  font-size: 0.86rem !important;
-  font-weight: 600 !important;
+  padding: 10px 16px !important;
+  border-radius: 12px !important;
+  background: #2563eb !important;
+  color: #ffffff !important;
+  font-size: 0.92rem !important;
+  font-weight: 700 !important;
   text-decoration: none !important;
   margin-top: auto !important;
-  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+  border: none !important;
   cursor: pointer !important;
-  box-shadow: none !important;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease !important;
-}
-
-.ck-card-cta-full .cta-arrow,
-.ck-card-cta-full svg {
-  transition: transform 0.18s ease;
-  flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.22) !important;
+  transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease !important;
 }
 
 .ck-card-cta-full:hover {
-  background: #0f172a !important;
-  border-color: #0f172a !important;
+  background: #1d4ed8 !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.32) !important;
   color: #ffffff !important;
-  box-shadow: none !important;
-  transform: none !important;
-}
-
-.ck-card-cta-full:hover .cta-arrow,
-.ck-card-cta-full:hover svg {
-  transform: translateX(3px);
 }
 
 [data-theme="dark"] .ck-card-cta-full {
-  background: rgba(255, 255, 255, 0.08) !important;
-  border-color: rgba(255, 255, 255, 0.14) !important;
-  color: #f8fafc !important;
+  background: #3b82f6 !important;
 }
 
 [data-theme="dark"] .ck-card-cta-full:hover {
   background: #2563eb !important;
-  border-color: #2563eb !important;
-  color: #ffffff !important;
 }
 
 /* ==========================================================================
@@ -3230,55 +3213,6 @@ html {
 
 [data-theme="dark"] :where(.sessions-toolbar > select, .internship-search-panel select, .mentor-search-panel select) {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
-}
-
-/* ==========================================================================
-   APPLE / LINEAR MINIMAL PREMIUM SURFACE & RESTRAINT SYSTEM
-   Calm hairlines, reduced background fog/glows, and crisp breathing room
-   ========================================================================== */
-:where(.sessions-hero, .career-hero, .jobs-hero, .mentorship-hero, .forum-hero)::before,
-.courses-hero-glow {
-  opacity: 0.28 !important;
-}
-
-/* Calm, cohesive Apple / Linear card & toolbar hairline borders across all pages */
-:where(
-    .ck-course-card,
-    .ck-pillar-card,
-    .sessions-toolbar,
-    .internship-search-panel,
-    .mentor-search-panel,
-    .hub-filters-bar,
-    .hub-match-card,
-    .social-sidebar-card,
-    .social-composer-box,
-    .social-post-card,
-    .cv-template-picker-bar,
-    .cv-completion-box,
-    .step-editor-card
-  ) {
-  border-color: rgba(15, 23, 42, 0.09);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.035);
-}
-
-[data-theme="dark"]
-  :where(
-    .ck-course-card,
-    .ck-pillar-card,
-    .sessions-toolbar,
-    .internship-search-panel,
-    .mentor-search-panel,
-    .hub-filters-bar,
-    .hub-match-card,
-    .social-sidebar-card,
-    .social-composer-box,
-    .social-post-card,
-    .cv-template-picker-bar,
-    .cv-completion-box,
-    .step-editor-card
-  ) {
-  border-color: rgba(255, 255, 255, 0.09);
-  box-shadow: none;
 }
 
 /* Consistent safe edge gutters on compact mobile devices (360px - 430px) */
