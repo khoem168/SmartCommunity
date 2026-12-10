@@ -405,5 +405,46 @@
   .mentor-detail-layout,
   .mentor-booking-grid {
     grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .mentor-detail-page .mentor-hero {
+    padding: 24px 0 32px;
+  }
+
+  .mentor-info {
+    margin-top: 16px;
+    gap: 8px;
+  }
+
+  .mentor-info span {
+    padding: 6px 12px;
+    font-size: 0.78rem;
+  }
+
+  .mentor-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .mentor-actions .btn {
+    width: 100%;
+    min-height: 46px;
+    border-radius: 14px;
+  }
+
+  .mentor-profile-card,
+  .mentor-booking-form {
+    padding: 20px;
+    border-radius: 20px;
+  }
+
+  .mentor-review-list {
+    grid-template-columns: 1fr;
   }
 }

@@ -1194,8 +1194,28 @@ textarea:focus {
 }
 
 @media (pointer: coarse) {
-  button,
-  [role="button"],
+  button:not(
+      .auth-clear-step,
+      .cv-color-swatch,
+      .search-clear-btn,
+      .search-bar-clear-btn,
+      .hub-search-clear,
+      .cmd-clear-btn,
+      .chip-btn,
+      .hub-chip,
+      .category-chip,
+      .channel-nav-item,
+      .composer-pill-btn,
+      .template-choice-pill,
+      .stepper-tab-item,
+      .reels-reset-btn,
+      .hub-alert-dismiss,
+      .assistant-fab,
+      .icon-btn,
+      .resume-close-btn,
+      .sc-modal-close-btn
+    ),
+  [role="button"]:not(.chip-btn, .hub-chip, .category-chip),
   input[type="button"],
   input[type="submit"],
   input[type="reset"] {

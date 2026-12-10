@@ -241,7 +241,7 @@ const Login = () => {
 
             {canUsePasskey && (
               <button type="button" className="auth-passkey-btn" onClick={handlePasskey} disabled={loading}>
-                <FiShield /> {isKm ? "ចូលដោយ Passkey (ស្នាមម្រាមដៃ / មុខ)" : "Sign in with a passkey"}
+                <FiShield /> {isKm ? "ចូលដោយ Passkey (ម្រាមដៃ / មុខ)" : "Sign in with Passkey"}
               </button>
             )}
 

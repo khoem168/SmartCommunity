@@ -209,6 +209,40 @@
   color: #bbf7d0;
 }
 
+@media (max-width: 640px) {
+  .certificate-page {
+    padding: 20px 0 48px;
+  }
+
+  .certificate-toolbar {
+    margin-bottom: 14px;
+  }
+
+  .certificate-verified {
+    font-size: 0.86rem;
+    padding: 10px 12px;
+  }
+
+  .certificate-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .certificate-actions > .btn,
+  .certificate-actions > a,
+  .certificate-actions > button {
+    width: 100%;
+    justify-content: center;
+    border-radius: 12px;
+  }
+
+  .certificate-sheet {
+    padding: 10px;
+    border-radius: 10px;
+  }
+}
+
 /* Print: only the certificate, on one A4 landscape page. */
 @media print {
   @page {

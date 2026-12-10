@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { FiChevronDown } from "react-icons/fi";
+import { FiChevronDown, FiFileText } from "react-icons/fi";
 import { fetchSkillExchanges } from "../../services/platformService";
 import { getSocket } from "../../services/realtimeService";
 import { useLanguage } from "../../context/LanguageContext";
@@ -176,7 +176,10 @@ export const NavProfile = ({ user = {}, onLogout }) => {
             onClick={() => setOpen(false)}
             style={{ fontWeight: 700, color: "#2563eb" }}
           >
-            <span>{isKm ? "📄 បង្កើត CV ឥតគិតថ្លៃ (Free PDF)" : "📄 Free CV & PDF Builder"}</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: "7px" }}>
+              <FiFileText />
+              {isKm ? "បង្កើត CV ឥតគិតថ្លៃ (Free PDF)" : "Free CV & PDF Builder"}
+            </span>
           </Link>
           <Link
             to="/settings"

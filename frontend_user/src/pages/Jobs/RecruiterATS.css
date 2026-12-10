@@ -395,3 +395,81 @@ html[lang="en"] .sc-kanban-cards:empty::after {
   background: rgba(24, 32, 50, 0.8);
   border-color: rgba(255, 255, 255, 0.08);
 }
+
+/* Responsive Breakpoints (Tablet & Mobile) */
+@media (max-width: 768px) {
+  .sc-ats-hero {
+    padding: 24px 0 20px;
+  }
+
+  .sc-ats-hero h1 {
+    font-size: clamp(1.6rem, 6.8vw, 2.2rem);
+  }
+
+  .sc-ats-hero p {
+    font-size: 0.92rem;
+  }
+
+  .sc-ats-view-nav {
+    margin: 16px 0 18px;
+    gap: 8px;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sc-ats-view-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sc-ats-view-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 8px 14px;
+    font-size: 0.84rem;
+  }
+
+  .sc-kanban-board {
+    grid-template-columns: repeat(5, minmax(260px, 84vw));
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    gap: 12px;
+    padding-bottom: 16px;
+  }
+
+  .sc-kanban-col {
+    scroll-snap-align: start;
+    padding: 14px;
+    border-radius: 18px;
+    min-height: 260px;
+  }
+
+  .sc-ats-modal-backdrop {
+    padding: 12px;
+    align-items: flex-end;
+  }
+
+  .sc-ats-modal {
+    padding: 20px 18px;
+    border-radius: 22px;
+    max-height: 88dvh;
+  }
+
+  .sc-modal-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .sc-modal-actions > * {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .sc-ats-posting-card {
+    padding: 16px;
+    border-radius: 16px;
+  }
+}

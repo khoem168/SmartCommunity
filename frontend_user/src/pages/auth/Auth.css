@@ -1521,7 +1521,8 @@
 }
 
 .auth-clear-step {
-  height: 6px;
+  height: 6px !important;
+  min-height: 6px !important;
   padding: 0;
   border: none;
   border-radius: 999px;
@@ -2176,19 +2177,21 @@
 /* Passkey sign-in */
 .auth-passkey-btn {
   width: 100%;
-  min-height: 48px;
+  min-height: 46px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   margin-bottom: 12px;
-  padding: 0 16px;
+  padding: 0 14px;
   border: 1px solid #cbd5e1;
   border-radius: 14px;
   background: #ffffff;
   color: #0f172a;
   font: inherit;
+  font-size: 0.9rem;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
 }
 

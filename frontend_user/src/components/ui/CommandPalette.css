@@ -10,14 +10,14 @@
   align-items: flex-start;
   justify-content: center;
   padding: clamp(60px, 12vh, 120px) 16px 24px;
-  background: rgba(15, 23, 42, 0.45);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
   animation: cmd-fade-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 [data-theme="dark"] .cmd-backdrop {
-  background: rgba(0, 0, 0, 0.65);
+  background: rgba(2, 6, 23, 0.72);
 }
 
 @keyframes cmd-fade-in {
@@ -34,26 +34,26 @@
   max-height: 80vh;
   display: flex;
   flex-direction: column;
-  border-radius: 26px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid rgba(203, 213, 225, 0.85);
   box-shadow:
-    0 24px 70px -15px rgba(15, 23, 42, 0.2),
-    0 10px 25px -5px rgba(15, 23, 42, 0.08),
+    0 24px 70px -15px rgba(15, 23, 42, 0.28),
+    0 10px 25px -5px rgba(15, 23, 42, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 1);
-  backdrop-filter: blur(28px) saturate(190%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
   overflow: hidden;
   animation: cmd-slide-down 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 [data-theme="dark"] .cmd-modal-card {
-  background: rgba(18, 24, 38, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 23, 42, 0.97);
+  border: 1px solid rgba(148, 163, 184, 0.22);
   box-shadow:
-    0 30px 80px -15px rgba(0, 0, 0, 0.8),
-    0 12px 30px -5px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    0 30px 80px -15px rgba(0, 0, 0, 0.85),
+    0 12px 30px -5px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 @keyframes cmd-slide-down {

@@ -49,6 +49,36 @@ const MentorDetail = () => {
   const [success, setSuccess] = useState("");
 
   const loadMentor = useCallback(async () => {
+    const buildRosterFallback = (rosterMatch) => {
+      setRawMentor({
+        ...rosterMatch,
+        experienceYears: rosterMatch.experienceYears || 5,
+        availability: isKm
+          ? "ថ្ងៃចន្ទ - សុក្រ (6:00 PM - 9:00 PM ICT)"
+          : "Mon – Fri (6:00 PM – 9:00 PM ICT)",
+      });
+      setReviews([
+        {
+          id: "rev-1",
+          studentName: "Sopheap Chan",
+          rating: 5,
+          review: isKm
+            ? "ការណែនាំច្បាស់លាស់ និងជួយកែលម្អគម្រោង Portfolio របស់ខ្ញុំឱ្យទទួលបានការសម្ភាសន៍ការងារពិតប្រាកដ។"
+            : "Clear, practical guidance that helped me structure my portfolio and land internship interviews.",
+          createdAt: "2026-10-25T10:00:00.000Z",
+        },
+      ]);
+    };
+
+    // Curated roster mentors (101–106) resolve immediately with zero 404 console noise
+    const directRoster = FEATURED_MENTORS_ROSTER.find(
+      (m) => String(m.id) === String(mentorId),
+    );
+    if (directRoster) {
+      buildRosterFallback(directRoster);
+      return;
+    }
+
     try {
       const response = await fetchMentorDetail(mentorId);
       setRawMentor(response.mentor);
@@ -78,33 +108,12 @@ const MentorDetail = () => {
         ]);
       }
     } catch (err) {
-      // Fallback to FEATURED_MENTORS_ROSTER if mentorId is a roster ID or demo ID
       const rosterMatch =
-        FEATURED_MENTORS_ROSTER.find(
-          (m) => String(m.id) === String(mentorId),
-        ) ||
         FEATURED_MENTORS_ROSTER[
           Math.abs(Number(mentorId) || 0) % FEATURED_MENTORS_ROSTER.length
         ];
       if (rosterMatch) {
-        setRawMentor({
-          ...rosterMatch,
-          experienceYears: 5,
-          availability: isKm
-            ? "ថ្ងៃចន្ទ - សុក្រ (6:00 PM - 9:00 PM ICT)"
-            : "Mon – Fri (6:00 PM – 9:00 PM ICT)",
-        });
-        setReviews([
-          {
-            id: "rev-1",
-            studentName: "Sopheap Chan",
-            rating: 5,
-            review: isKm
-              ? "ការណែនាំច្បាស់លាស់ និងជួយកែលម្អគម្រោង Portfolio របស់ខ្ញុំឱ្យទទួលបានការសម្ភាសន៍ការងារពិតប្រាកដ។"
-              : "Clear, practical guidance that helped me structure my portfolio and land internship interviews.",
-            createdAt: "2026-10-25T10:00:00.000Z",
-          },
-        ]);
+        buildRosterFallback(rosterMatch);
       } else {
         throw err;
       }

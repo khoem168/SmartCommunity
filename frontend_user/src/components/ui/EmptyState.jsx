@@ -1,7 +1,8 @@
+import { FiSearch } from "react-icons/fi";
 import "./EmptyState.css";
 
 export default function EmptyState({
-  icon = "🔍",
+  icon = <FiSearch />,
   title,
   description,
   action = null,
