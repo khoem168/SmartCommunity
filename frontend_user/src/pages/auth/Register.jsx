@@ -363,19 +363,19 @@ const Register = () => {
       id: "student",
       icon: FiBookOpen,
       label: t("auth.roleStudent"),
-      desc: isKm ? "រៀនកូដ & ប្តូរជំនាញ" : "Learn & swap skills",
+      desc: isKm ? "រៀន & ប្តូរជំនាញ" : "Learn & swap",
     },
     {
       id: "mentor",
       icon: FiAward,
       label: t("auth.roleMentor"),
-      desc: isKm ? "ណែនាំសិស្ស 1:1" : "Guide mentees 1:1",
+      desc: isKm ? "ណែនាំ 1:1" : "1:1 mentoring",
     },
     {
       id: "recruiter",
       icon: FiBriefcase,
       label: t("auth.roleRecruiter"),
-      desc: isKm ? "ប្រកាសការងារ & ATS" : "Post jobs & hire",
+      desc: isKm ? "ការងារ & ATS" : "Post & hire",
     },
   ];
 

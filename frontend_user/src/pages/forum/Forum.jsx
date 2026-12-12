@@ -475,7 +475,7 @@ const Forum = () => {
                       {isKm ? reel.titleKm : reel.titleEn}
                     </strong>
                     <div className="reel-card-footer">
-                      <span>{isKm ? "ចុចដើម្បីស្វែងរកប្រធានបទនេះ" : "Tap to search this topic"}</span>
+                      <span>{isKm ? "មើលប្រធានបទនេះ →" : "Explore topic →"}</span>
                     </div>
                   </button>
                 );
@@ -639,7 +639,7 @@ const Forum = () => {
               >
                 <IoBulbOutline style={{ color: "#10b981" }} />
                 <span>
-                  {isKm ? "ចែករំលែកចំណេះដឹង" : "Share Tech Insight"}
+                  {isKm ? "ចែករំលែកចំណេះដឹង" : "Share Insight"}
                 </span>
               </button>
               <button
@@ -652,7 +652,7 @@ const Forum = () => {
                 }
               >
                 <IoCodeSlashOutline style={{ color: "#2563eb" }} />
-                <span>{isKm ? "សួរសំណួរកូដ (Q&A)" : "Ask Code Question"}</span>
+                <span>{isKm ? "សួរសំណួរកូដ (Q&A)" : "Ask Code Q&A"}</span>
               </button>
               <button
                 type="button"
@@ -663,7 +663,7 @@ const Forum = () => {
                     : (window.location.href = "/login")
                 }
               >
-                <IoRocketOutline style={{ color: "#8b5cf6" }} />
+                <IoRocketOutline style={{ color: "#4f46e5" }} />
                 <span>{isKm ? "បង្ហាញគម្រោងស្នាដៃ" : "Showcase Project"}</span>
               </button>
             </div>
@@ -927,11 +927,24 @@ const Forum = () => {
                             )}
                           </div>
                           <div className="author-sub-line">
-                            <span>
-                              {translateRoleBadge(post.author?.role, isKm)}
-                            </span>
-                            <span>•</span>
-                            <span>{formatDate(post.createdAt, isKm)}</span>
+                            {(() => {
+                              const authorDisplay = post.author?.fullName || "Community Member";
+                              const roleDisplay = translateRoleBadge(post.author?.role, isKm);
+                              const showRole =
+                                roleDisplay &&
+                                roleDisplay.toLowerCase() !== authorDisplay.toLowerCase();
+                              return (
+                                <>
+                                  {showRole && (
+                                    <>
+                                      <span>{roleDisplay}</span>
+                                      <span>•</span>
+                                    </>
+                                  )}
+                                  <span>{formatDate(post.createdAt, isKm)}</span>
+                                </>
+                              );
+                            })()}
                           </div>
                         </div>
                       </div>

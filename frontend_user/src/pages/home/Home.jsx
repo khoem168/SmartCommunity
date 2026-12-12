@@ -590,7 +590,7 @@ export default function Home() {
             <span>
               {isKm
                 ? "វេទិកាផ្លាស់ប្តូរជំនាញ សិក្សាបច្ចេកវិទ្យា និងអភិវឌ្ឍអាជីព"
-                : "Peer Skill Exchange · Tech Academy · Career Ecosystem"}
+                : "Skill Swap · Tech Academy · Career"}
             </span>
           </div>
 

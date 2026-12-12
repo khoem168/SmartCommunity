@@ -1347,6 +1347,24 @@
   justify-content: center;
 }
 
+.mini-guest-btns .btn.outline {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.mini-guest-btns .btn.outline:hover {
+  border-color: #2563eb;
+  color: #2563eb;
+  background: #f8fbff;
+}
+
+[data-theme="dark"] .mini-guest-btns .btn.outline {
+  border-color: rgba(148, 163, 184, 0.25);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e2e8f0;
+}
+
 .sidebar-box-title {
   display: flex;
   align-items: center;
@@ -1473,10 +1491,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   padding-top: 10px;
   border-top: 1px solid #f1f5f9;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 [data-theme="dark"] .composer-action-pills {
@@ -1488,16 +1506,21 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 8px 12px;
+  gap: 6px;
+  padding: 8px 10px;
   border-radius: 10px;
   border: none;
   background: transparent;
   color: #475569;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.composer-pill-btn svg {
+  flex-shrink: 0;
 }
 
 [data-theme="dark"] .composer-pill-btn {

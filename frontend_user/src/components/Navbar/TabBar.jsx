@@ -92,9 +92,9 @@ export default function TabBar() {
     // Student / Guest
     return [
       {
-        to: user ? "/dashboard" : "/register",
+        to: user ? "/dashboard" : "/",
         Icon: FiLayout,
-        label: isKm ? (user ? "ផ្ទាំងការងារ" : "ចាប់ផ្តើម") : (user ? "Workspace" : "Get Started"),
+        label: isKm ? (user ? "ផ្ទាំងការងារ" : "ទំព័រដើម") : (user ? "Workspace" : "Home"),
       },
       { to: "/courses", Icon: FiBookOpen, label: isKm ? "រៀន" : "Learn" },
       { to: "/jobs", Icon: FiBriefcase, label: isKm ? "ការងារ" : "Jobs" },
@@ -112,7 +112,10 @@ export default function TabBar() {
   return (
     <nav className="tabbar glass" id="tabbar" aria-label="Mobile Navigation">
       {tabs.map((tab) => {
-        const isActive = location.pathname.startsWith(tab.to);
+        const isActive =
+          tab.to === "/"
+            ? location.pathname === "/"
+            : location.pathname.startsWith(tab.to);
         const IconComponent = tab.Icon;
 
         return (
