@@ -612,8 +612,8 @@ export default function Home() {
 
           <p className="ck-hero-subtitle">
             {isKm
-              ? "វេទិកាសហគមន៍ដែលសិស្ស-និស្សិត និងអ្នកជំនាញអាចផ្លាស់ប្តូរជំនាញគ្នាទៅវិញទៅមកដោយឥតគិតថ្លៃ (Peer Skill Swap) សិក្សាមេរៀនបច្ចេកវិទ្យា និងឯកសារជំនួយ PDF ជួបអ្នកណែនាំ 1:1 និងបង្កើត PDF CV ដាក់ពាក្យការងារ!"
-              : "The community platform where students and peers exchange skills for free, study practical tech courses and PDF guides, book 1:1 mentors, and build ATS-ready PDF CVs!"}
+              ? "ផ្លាស់ប្តូរជំនាញគ្នាដោយឥតគិតថ្លៃ (Peer Skill Swap) សិក្សាមេរៀនបច្ចេកវិទ្យា និង PDF ជួបអ្នកណែនាំ 1:1 ព្រមទាំងបង្កើត PDF CV ស្តង់ដារក្នុងកន្លែងតែមួយ។"
+              : "Exchange skills for free (Peer Skill Swap), study practical tech courses & PDF guides, connect with 1:1 mentors, and export ATS-ready PDF CVs in one place."}
           </p>
 
           <div className="ck-hero-actions">

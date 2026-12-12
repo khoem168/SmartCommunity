@@ -1594,14 +1594,8 @@ export default function CvStudioPage() {
               <span className="studio-pill-tag" style={{ marginBottom: 0 }}>
                 <FiAward className="tag-icon" />
                 {isKm
-                  ? "ស្តង់ដារអាជីព ATS & Cambodia Corporate"
-                  : "ATS & Cambodia Corporate Standard"}
-              </span>
-              <span className="cv-free-forever-pill">
-                <FiCheckCircle />
-                {isKm
-                  ? "ទាញយក PDF A4 ឥតគិតថ្លៃ 100%"
-                  : "Free Unlimited A4 PDF"}
+                  ? "ស្តង់ដារ ATS & កម្ពុជា · ទាញយក PDF A4 ឥតគិតថ្លៃ"
+                  : "ATS & Cambodia Standard · Free Unlimited A4 PDF"}
               </span>
             </div>
             <h1>

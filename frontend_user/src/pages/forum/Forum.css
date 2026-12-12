@@ -1027,13 +1027,18 @@
 }
 
 .social-community-top-banner {
-  padding: 28px 0 20px;
-  border-bottom: 1px solid rgba(226, 232, 240, 0.8);
-  background: linear-gradient(180deg, rgba(37, 99, 235, 0.04) 0%, transparent 100%);
+  padding: 28px 0 22px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  background:
+    radial-gradient(65% 80% at 50% -15%, rgba(37, 99, 235, 0.09) 0%, rgba(59, 130, 246, 0.03) 50%, transparent 78%),
+    linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%);
 }
 
 [data-theme="dark"] .social-community-top-banner {
-  border-bottom-color: rgba(51, 65, 85, 0.7);
+  background:
+    radial-gradient(65% 80% at 50% -15%, rgba(59, 130, 246, 0.18) 0%, rgba(37, 99, 235, 0.05) 52%, transparent 78%),
+    linear-gradient(180deg, #0b1120 0%, #0f172a 100%);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
 }
 
 .social-top-header-row {

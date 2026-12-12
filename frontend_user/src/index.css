@@ -3215,9 +3215,198 @@ html {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
 }
 
-/* Consistent safe edge gutters on compact mobile devices (360px - 430px) */
-@media (max-width: 480px) {
+/* ==========================================================================
+   EXECUTIVE ROYAL-BLUE COLOR HARMONY, KHMER TYPOGRAPHY & UNIFIED POLISH
+   Preserves 100% of the familiar layout while elevating clarity & refinement
+   ========================================================================== */
+
+/* 1. Crisp, airy Khmer typography — stops Chrome faux-bold blobbing & vowel cramping */
+:where(html[lang="km"], html[data-language="km"])
+  :where(
+    h1,
+    h2,
+    h3,
+    .ck-hero-title,
+    .courses-hero h1,
+    .jobs-hero h1,
+    .mentorship-hero h1,
+    .career-hero h1,
+    .sessions-hero h1,
+    .hub-hero h1,
+    .forum-hero h1,
+    .cv-hero-heading h1,
+    .sc-dashboard-hero h1,
+    .settings-header h1,
+    .profile-identity h1,
+    .search-hero h1
+  ) {
+  font-weight: 700 !important;
+  font-synthesis-weight: none;
+  letter-spacing: 0 !important;
+}
+
+:where(html[lang="km"], html[data-language="km"])
+  :where(
+    h1,
+    .ck-hero-title,
+    .courses-hero h1,
+    .jobs-hero h1,
+    .mentorship-hero h1,
+    .career-hero h1,
+    .sessions-hero h1,
+    .hub-hero h1,
+    .forum-hero h1,
+    .cv-hero-heading h1,
+    .sc-dashboard-hero h1,
+    .settings-header h1,
+    .profile-identity h1
+  ) {
+  line-height: 1.36 !important;
+}
+
+:where(html[lang="km"], html[data-language="km"]) :where(h2, h3, h4) {
+  line-height: 1.44 !important;
+}
+
+/* 2. Harmonized Luminous Royal-Blue Hero Surface across Public & Logged-In Pages */
+main.courses-page .courses-hero,
+main.hub-page .hub-hero,
+main.mentorship-page .mentorship-hero,
+main.jobs-page .jobs-hero,
+main.sessions-page .sessions-hero,
+main.career-page .career-hero,
+main.sc-dashboard .sc-dashboard-hero,
+main.profile-page .profile-hero,
+main.course-detail-page .course-detail-hero,
+main.notifications-page .notif-top-hero {
+  background:
+    radial-gradient(65% 80% at 50% -15%, rgba(37, 99, 235, 0.095) 0%, rgba(59, 130, 246, 0.03) 50%, transparent 78%),
+    linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.075);
+}
+
+[data-theme="dark"] main.courses-page .courses-hero,
+[data-theme="dark"] main.hub-page .hub-hero,
+[data-theme="dark"] main.mentorship-page .mentorship-hero,
+[data-theme="dark"] main.jobs-page .jobs-hero,
+[data-theme="dark"] main.sessions-page .sessions-hero,
+[data-theme="dark"] main.career-page .career-hero,
+[data-theme="dark"] main.sc-dashboard .sc-dashboard-hero,
+[data-theme="dark"] main.profile-page .profile-hero,
+[data-theme="dark"] main.course-detail-page .course-detail-hero,
+[data-theme="dark"] main.notifications-page .notif-top-hero {
+  background:
+    radial-gradient(65% 80% at 50% -15%, rgba(59, 130, 246, 0.18) 0%, rgba(37, 99, 235, 0.05) 52%, transparent 78%),
+    linear-gradient(180deg, #0b1120 0%, #0f172a 100%);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Soften hazy legacy radial blur blobs so hero text stays razor sharp */
+:where(.jobs-hero, .mentorship-hero, .career-hero, .sessions-hero)::before,
+.courses-hero-glow {
+  opacity: 0.28 !important;
+}
+
+/* 3. Unified Crisp Card Borders, Subtle Multi-Stop Elevation & Hover Polish (Outer + Inner) */
+:where(
+    .ck-course-card,
+    .ck-pillar-card,
+    .ck-hub-card,
+    .ck-role-card,
+    .ck-timeline-card,
+    .mentor-card,
+    .job-card,
+    .session-card,
+    .hub-match-card,
+    .career-path-grid article,
+    .social-sidebar-card,
+    .social-composer-box,
+    .social-post-card,
+    .cv-template-picker-bar,
+    .cv-completion-box,
+    .step-editor-card,
+    .settings-card,
+    .message-sidebar,
+    .message-thread,
+    .profile-quick-actions-bar
+  ) {
+  border-color: rgba(15, 23, 42, 0.085);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 10px 26px -10px rgba(15, 23, 42, 0.07);
+}
+
+:where(
+    .ck-course-card,
+    .ck-pillar-card,
+    .ck-hub-card,
+    .mentor-card,
+    .job-card,
+    .session-card,
+    .hub-match-card,
+    .career-path-grid article
+  ):hover {
+  border-color: rgba(37, 99, 235, 0.28);
+  box-shadow:
+    0 4px 10px rgba(15, 23, 42, 0.04),
+    0 16px 34px -12px rgba(37, 99, 235, 0.14);
+}
+
+[data-theme="dark"]
+  :where(
+    .ck-course-card,
+    .ck-pillar-card,
+    .ck-hub-card,
+    .ck-role-card,
+    .ck-timeline-card,
+    .mentor-card,
+    .job-card,
+    .session-card,
+    .hub-match-card,
+    .career-path-grid article,
+    .social-sidebar-card,
+    .social-composer-box,
+    .social-post-card,
+    .cv-template-picker-bar,
+    .cv-completion-box,
+    .step-editor-card,
+    .settings-card,
+    .message-sidebar,
+    .message-thread,
+    .profile-quick-actions-bar
+  ) {
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.52);
+}
+
+/* 4. Crisp Royal-Blue Primary CTA Rhythm (zero murky oversized glow) */
+.btn.primary {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.1),
+    0 6px 16px -4px rgba(37, 99, 235, 0.3);
+}
+
+.btn.primary:hover {
+  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+  box-shadow:
+    0 4px 10px rgba(15, 23, 42, 0.1),
+    0 10px 22px -6px rgba(37, 99, 235, 0.38);
+}
+
+/* 5. Consistent safe edge gutters & balanced mobile hero rhythm */
+@media (max-width: 640px) {
   .container {
     width: min(1180px, calc(100% - 28px));
+  }
+
+  :where(.jobs-hero, .mentorship-hero, .sessions-hero, .career-hero, .hub-hero) {
+    padding-top: 26px !important;
+    padding-bottom: 24px !important;
+  }
+
+  :where(.jobs-hero h1, .mentorship-hero h1, .sessions-hero h1, .career-hero h1, .hub-hero h1) {
+    font-size: clamp(1.52rem, 6.4vw, 1.9rem) !important;
+    line-height: 1.38 !important;
   }
 }

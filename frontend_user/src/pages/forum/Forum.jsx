@@ -55,7 +55,7 @@ const TECH_REELS_STORIES = [
     tagEn: "60s React Tip",
     titleKm: "ប្រើប្រាស់ useMemo & useCallback ឱ្យត្រឹមត្រូវ",
     titleEn: "Master useMemo & useCallback in React",
-    gradient: "linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%)",
+    gradient: "linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%)",
     searchKeyword: "React",
   },
   {
@@ -65,7 +65,7 @@ const TECH_REELS_STORIES = [
     tagEn: "Career & CV",
     titleKm: "៣ ចំណុចដែល HR មើលមុនគេលើ PDF CV របស់និស្សិត IT",
     titleEn: "3 Things Tech Recruiters Check First on Your CV",
-    gradient: "linear-gradient(135deg, #047857 0%, #10b981 100%)",
+    gradient: "linear-gradient(135deg, #0f766e 0%, #0d9488 100%)",
     searchKeyword: "CV",
   },
   {
@@ -75,7 +75,7 @@ const TECH_REELS_STORIES = [
     tagEn: "Project Reel",
     titleKm: "របៀបរៀបចំ Portfolio GitHub ឱ្យទាក់ទាញក្រុមហ៊ុន",
     titleEn: "How to Structure Your GitHub Portfolio for Internships",
-    gradient: "linear-gradient(135deg, #4338ca 0%, #6366f1 100%)",
+    gradient: "linear-gradient(135deg, #3730a3 0%, #4f46e5 100%)",
     searchKeyword: "Portfolio",
   },
   {
@@ -85,7 +85,7 @@ const TECH_REELS_STORIES = [
     tagEn: "UI/UX Shorts",
     titleKm: "គោលការណ៍រចនា Dark Mode និងពុម្ពអក្សរខ្មែរឱ្យស្អាត",
     titleEn: "Designing Clean Khmer Typography & Dark Mode UI",
-    gradient: "linear-gradient(135deg, #be123c 0%, #f43f5e 100%)",
+    gradient: "linear-gradient(135deg, #1e293b 0%, #334155 100%)",
     searchKeyword: "UI",
   },
 ];
@@ -400,17 +400,17 @@ const Forum = () => {
               <span className="forum-eyebrow">
                 <IoSparklesOutline />
                 {isKm
-                  ? "បណ្តាញសង្គមចែករំលែកចំណេះដឹង • សំណួរ-ចម្លើយ • គន្លឹះខ្លីៗ"
-                  : "Social Learning Network • Q&A • Quick tips"}
+                  ? "សហគមន៍ចែករំលែកចំណេះដឹង • សំណួរ-ចម្លើយ"
+                  : "Community Knowledge Hub • Q&A • Quick Tips"}
               </span>
               <h1 className="social-main-title">
                 {isKm
-                  ? "បណ្តាញសង្គមសហគមន៍ Smart Community"
+                  ? "សហគមន៍ Smart Community"
                   : "Smart Community Social Feed"}
               </h1>
               <p className="social-main-sub">
                 {isKm
-                  ? "មើលចំណេះដឹងថ្មីៗ ចែករំលែកបទពិសោធន៍កូដ សួរសំណួរ និងទាក់ទងជាមួយមិត្តរួមជំនាញដូចនៅលើ Facebook, LinkedIn និង TikTok!"
+                  ? "ចែករំលែកចំណេះដឹងបច្ចេកវិទ្យា សួរសំណួរកូដ បង្ហាញស្នាដៃគម្រោង និងភ្ជាប់ទំនាក់ទំនងជាមួយមិត្តរួមជំនាញ។"
                   : "Discover bite-sized tech tips, share projects, ask coding questions, and connect with peers and mentors."}
               </p>
             </div>

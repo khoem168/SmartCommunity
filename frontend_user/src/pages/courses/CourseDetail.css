@@ -48,12 +48,12 @@
   margin-bottom: 28px;
   padding: 8px 18px;
   border-radius: 999px;
-  color: var(--soft, #64748b);
-  background: rgba(255, 255, 255, 0.65);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  color: var(--soft, #475569);
+  background: #ffffff;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
   font-size: 0.85rem;
   font-weight: 600;
   text-decoration: none;
@@ -102,14 +102,14 @@
   padding: 6px 14px;
   border-radius: 999px;
   color: var(--soft, #475569);
-  background: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: #ffffff;
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(15, 23, 42, 0.1);
   font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: capitalize;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
 }
 
 [data-theme="dark"] .course-detail-tags span {

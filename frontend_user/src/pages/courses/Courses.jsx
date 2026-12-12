@@ -119,7 +119,6 @@ const Courses = () => {
         {/* Top Control Bar: Results count & Search */}
         <div className="courses-toolbar-top">
           <div className="courses-count-indicator">
-            <span className="count-live-dot" />
             <span>
               {isKm
                 ? `បង្ហាញ ${visibleCourses.length} នៃ ${courses.length} វគ្គសិក្សា`
@@ -248,16 +247,6 @@ const Courses = () => {
                     </h3>
 
                     <p className="ck-card-desc">{displayDesc}</p>
-
-                    <div className="ck-instructor-line">
-                      <span className="ck-instructor-avatar-wrap" aria-hidden="true">
-                        <FiAward style={{ color: "#2563eb" }} />
-                      </span>
-                      <span className="ck-instructor-name">
-                        {isKm ? "បណ្ឌិត្យសភា Smart Community" : "Smart Community Academy"}
-                      </span>
-                      <span className="ck-verified-badge" title="Official Verified Course">✓</span>
-                    </div>
 
                     <div className="ck-card-meta-row">
                       <span>
