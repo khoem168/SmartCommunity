@@ -418,9 +418,12 @@
   .course-category-scroll-track {
     flex-wrap: nowrap;
     overflow-x: auto;
+    padding-right: 28px;
     scrollbar-width: none;
     scroll-snap-type: x proximity;
     -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 88%, transparent 100%);
   }
   .course-category-scroll-track::-webkit-scrollbar {
     display: none;

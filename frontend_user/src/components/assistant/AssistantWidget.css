@@ -283,19 +283,19 @@
   text-align: center;
 }
 
-/* Phones: sleek, unobtrusive compact chat FAB tucked cleanly in corner above TabBar. */
-@media (max-width: 700px) {
+/* Phones & small tablets: Apple HIG 44x44px FAB cleanly above mobile TabBar. */
+@media (max-width: 768px) {
   .assistant-fab {
-    right: 10px;
-    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
-    width: 40px;
-    height: 40px;
-    font-size: 1.15rem;
-    background: linear-gradient(135deg, rgba(37, 99, 235, 0.92), rgba(79, 70, 229, 0.92));
-    border: 1.5px solid rgba(255, 255, 255, 0.32);
+    right: 12px;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    width: 44px;
+    height: 44px;
+    font-size: 1.2rem;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.94), rgba(79, 70, 229, 0.94));
+    border: 1.5px solid rgba(255, 255, 255, 0.34);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
-    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.26);
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28);
   }
 
   .scroll-up {

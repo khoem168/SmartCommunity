@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin-console
+Disallow: /settings
+Disallow: /messages
+Disallow: /notifications
+Disallow: /api/
+
+Sitemap: https://smartcommunity-one.vercel.app/sitemap.xml
