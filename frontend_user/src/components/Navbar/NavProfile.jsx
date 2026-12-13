@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { FiChevronDown, FiFileText } from "react-icons/fi";
 import { fetchSkillExchanges } from "../../services/platformService";
 import { getSocket } from "../../services/realtimeService";
@@ -10,6 +11,7 @@ export const NavProfile = ({ user = {}, onLogout }) => {
   const [open, setOpen] = useState(false);
   const [pendingSkillRequests, setPendingSkillRequests] = useState(0);
   const containerRef = useRef(null);
+  const reduceMotion = useReducedMotion();
   const role = user.role || "member";
   const { t, language } = useLanguage();
   const isKm = language === "km";
@@ -130,8 +132,20 @@ export const NavProfile = ({ user = {}, onLogout }) => {
         <FiChevronDown className={`profile-pill-chevron ${open ? "rotated" : ""}`} aria-hidden="true" />
       </button>
 
-      {open && (
-        <div className="profile-menu" role="menu">
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            className="profile-menu"
+            role="menu"
+            initial={reduceMotion ? false : { opacity: 0, y: -8, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
+            transition={
+              reduceMotion
+                ? { duration: 0 }
+                : { duration: 0.18, ease: [0.16, 1, 0.3, 1] }
+            }
+          >
           {/* Full Name & Role Header Card */}
           <div className="profile-menu-header">
             <UserAvatar user={user} size={38} className="profile-menu-header-avatar" />
@@ -304,8 +318,9 @@ export const NavProfile = ({ user = {}, onLogout }) => {
           >
             {t("profile.logout")}
           </button>
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

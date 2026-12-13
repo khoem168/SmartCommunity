@@ -48,7 +48,7 @@ const PostJob = lazy(() => import("./pages/recruiter/PostJob"));
 // Smart backward-compatible dispatcher for legacy /applications URL
 const ApplicationDispatcher = () => {
   const { user } = useGlobleContext();
-  if (user?.role === "recruiter") {
+  if (user?.role === "recruiter" || user?.role === "admin") {
     return <Navigate to="/recruiter/candidates" replace />;
   }
   return <Navigate to="/my-applications" replace />;

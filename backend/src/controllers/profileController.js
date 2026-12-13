@@ -20,6 +20,7 @@ const resourceConfigs = {
       description: "description",
     },
     required: ["institution"],
+    dateFields: ["startDate", "endDate"],
   },
   experiences: {
     table: "profile_experiences",
@@ -34,6 +35,7 @@ const resourceConfigs = {
     },
     required: ["company", "title"],
     booleanFields: ["isCurrent"],
+    dateFields: ["startDate", "endDate"],
   },
   certificates: {
     table: "profile_certificates",
@@ -46,6 +48,7 @@ const resourceConfigs = {
     },
     required: ["name"],
     urlFields: ["credentialUrl", "certificateUrl"],
+    dateFields: ["issueDate"],
   },
   projects: {
     table: "portfolio_projects",
@@ -77,6 +80,22 @@ const cleanUrl = (value) => {
   }
 };
 
+const cleanDate = (value) => {
+  if (value === undefined || value === null || value === "") return null;
+  const raw = String(value).trim();
+  if (!raw) return null;
+  if (/^\d{4}$/.test(raw)) return `${raw}-01-01`;
+  if (/^\d{4}-\d{2}$/.test(raw)) return `${raw}-01`;
+  const match = raw.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (match) {
+    const parsed = new Date(`${match[1]}T00:00:00Z`);
+    return Number.isNaN(parsed.getTime()) ? undefined : match[1];
+  }
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return undefined;
+  return parsed.toISOString().slice(0, 10);
+};
+
 const buildValues = (config, body, isCreate) => {
   for (const field of config.required || []) {
     if (isCreate && !String(body[field] || "").trim()) {
@@ -94,6 +113,13 @@ const buildValues = (config, body, isCreate) => {
         value = cleanUrl(value);
         if (body[field] && !value) {
           const error = new Error(`${field} must be a valid HTTP or HTTPS URL.`);
+          error.statusCode = 400;
+          throw error;
+        }
+      } else if (config.dateFields?.includes(field)) {
+        value = cleanDate(value);
+        if (value === undefined) {
+          const error = new Error(`${field} must be a valid date (YYYY-MM-DD or YYYY-MM).`);
           error.statusCode = 400;
           throw error;
         }

@@ -175,21 +175,44 @@ export default function CourseArtworkBanner({ course = {}, showDurationBadge = f
               height: "100%",
               objectFit: "cover",
               display: "block",
-              transition: "transform 0.35s ease",
+              transition: "transform 0.42s cubic-bezier(0.16, 1, 0.3, 1)",
             }}
             className="ckl-yt-thumb-img"
           />
-          {showDurationBadge && (
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                background:
-                  "linear-gradient(180deg, rgba(15,23,42,0) 65%, rgba(15,23,42,0.45) 100%)",
-                pointerEvents: "none",
-              }}
-            />
-          )}
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background:
+                "linear-gradient(180deg, rgba(15,23,42,0.08) 0%, rgba(15,23,42,0) 35%, rgba(15,23,42,0.46) 100%)",
+              boxShadow: "inset 0 0 0 1px rgba(15,23,42,0.08)",
+              pointerEvents: "none",
+            }}
+          />
+          <span
+            style={{
+              position: "absolute",
+              top: "10px",
+              left: "10px",
+              zIndex: 3,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "5px",
+              padding: "4px 10px",
+              borderRadius: "999px",
+              background: "rgba(15, 23, 42, 0.72)",
+              backdropFilter: "blur(10px)",
+              WebkitBackdropFilter: "blur(10px)",
+              border: "1px solid rgba(255, 255, 255, 0.18)",
+              color: "#f8fafc",
+              fontSize: "0.7rem",
+              fontWeight: 700,
+              letterSpacing: "0.01em",
+            }}
+          >
+            <Icon style={{ fontSize: "0.86rem", color: theme.emblemColor }} />
+            <span>{theme.label}</span>
+          </span>
         </>
       ) : (
         <div
@@ -241,11 +264,14 @@ export default function CourseArtworkBanner({ course = {}, showDurationBadge = f
             bottom: "10px",
             right: "10px",
             zIndex: 3,
-            padding: "3px 8px",
-            borderRadius: "6px",
-            background: "rgba(15, 23, 42, 0.88)",
+            padding: "4px 9px",
+            borderRadius: "999px",
+            background: "rgba(15, 23, 42, 0.78)",
+            backdropFilter: "blur(8px)",
+            WebkitBackdropFilter: "blur(8px)",
+            border: "1px solid rgba(255, 255, 255, 0.16)",
             color: "#ffffff",
-            fontSize: "0.72rem",
+            fontSize: "0.7rem",
             fontWeight: 700,
             letterSpacing: "0.01em",
           }}

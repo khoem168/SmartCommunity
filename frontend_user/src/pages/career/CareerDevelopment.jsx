@@ -31,6 +31,7 @@ import {
   updateCareerRoadmapStepRequest,
 } from "../../services/careerService";
 import { ButtonLoader, SkeletonGrid } from "../../components/ui/LoadingStates";
+import AntigravityField from "../../components/ui/AntigravityField";
 import { useLanguage } from "../../context/LanguageContext";
 import { CAREER_PATH_KM_MAP } from "../../utils/bilingualCatalog";
 import "./CareerDevelopment.css";
@@ -202,6 +203,7 @@ const CareerDevelopment = () => {
   return (
     <main className="career-page">
       <section className="career-hero">
+        <AntigravityField variant="subtle" />
         <div className="container career-hero-inner">
           <div>
             <p className="eyebrow">{t("careerPage.eyebrow")}</p>

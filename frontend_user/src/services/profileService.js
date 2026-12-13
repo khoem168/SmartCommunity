@@ -3,7 +3,7 @@ import { apiFetch } from "./api";
 export const fetchProfileRequest = () => apiFetch("/profile");
 
 export const updateBasicProfileRequest = (payload) =>
-  apiFetch("/auth/profile", {
+  apiFetch("/auth/me", {
     method: "PATCH",
     body: JSON.stringify(payload),
   });

@@ -4,6 +4,15 @@ const TELEGRAM_API_BASE = "https://api.telegram.org";
 
 const getBotToken = () => String(process.env.TELEGRAM_BOT_TOKEN || "").trim();
 
+const getPublicAppUrl = () =>
+  String(
+    process.env.PUBLIC_APP_URL ||
+      process.env.APP_URL ||
+      "https://smartcommunity-one.vercel.app",
+  )
+    .trim()
+    .replace(/\/+$/, "");
+
 const getEnvAdminChatIds = () =>
   String(process.env.TELEGRAM_ADMIN_CHAT_ID || process.env.TELEGRAM_CHAT_ID || "")
     .split(",")
@@ -115,14 +124,32 @@ const setWebhook = (url, secretToken = getWebhookSecret()) =>
     allowed_updates: ["message", "callback_query"],
   });
 
-const setMyCommands = (commands) =>
-  callTelegramApi("setMyCommands", { commands });
+const setMyCommands = (commands, scope = null) =>
+  callTelegramApi("setMyCommands", {
+    commands,
+    ...(scope ? { scope } : {}),
+  });
+
+const setAdminChatCommands = (chatId, adminCommands) => {
+  const numericId = Number(chatId);
+  if (!Number.isFinite(numericId)) return Promise.resolve({ ok: false, skipped: true });
+  return setMyCommands(adminCommands, { type: "chat", chat_id: numericId });
+};
+
+const syncScopedMenus = async ({ publicCommands = [], adminCommands = [], adminChatIds = [] }) => {
+  const defaultRes = await setMyCommands(publicCommands, { type: "default" });
+  const adminResults = await Promise.all(
+    adminChatIds.map((chatId) => setAdminChatCommands(chatId, adminCommands)),
+  );
+  return { defaultRes, adminSynced: adminResults.filter((r) => r?.ok).length };
+};
 
 const getMe = () => callTelegramApi("getMe");
 
 module.exports = {
   isConfigured,
   getBotToken,
+  getPublicAppUrl,
   getEnvAdminChatIds,
   getWebhookSecret,
   getClaimCode,
@@ -135,5 +162,7 @@ module.exports = {
   answerCallbackQuery,
   setWebhook,
   setMyCommands,
+  setAdminChatCommands,
+  syncScopedMenus,
   getMe,
 };

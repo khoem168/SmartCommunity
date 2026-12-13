@@ -101,7 +101,7 @@ const getForumPosts = async (req, res, next) => {
     const params = [];
     const category = String(req.query.category || "").trim();
     const postType = String(req.query.type || "").trim();
-    const query = String(req.query.q || "").trim();
+    const query = String(req.query.q || req.query.search || "").trim();
     const sort = String(req.query.sort || "latest");
     if (category) {
       conditions.push("fc.slug = ?");
@@ -257,9 +257,18 @@ const createForumPost = async (req, res, next) => {
        VALUES (?, ?, ?, ?, ?)`,
       [req.user.id, categoryId, title.slice(0, 250), body.slice(0, 10000), postType],
     );
+    const [createdRows] = await db.query(
+      `${postSelect}
+       WHERE fp.id = ?
+       GROUP BY fp.id, u.id, fc.id`,
+      [result.insertId],
+    );
+    const createdPost = createdRows[0]
+      ? formatPost(createdRows[0], false, req.user)
+      : { id: result.insertId };
     return res.status(201).json({
       message: postType === "question" ? "Question published." : "Discussion published.",
-      post: { id: result.insertId },
+      post: createdPost,
     });
   } catch (err) {
     return next(err);

@@ -237,19 +237,25 @@
    BUTTONS (iOS Spring Pills)
    -------------------------------------------------------------------------- */
 .learning-button {
-  min-height: 48px;
+  min-height: 46px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  padding: 10px 24px;
-  border-radius: 999px;
-  font-weight: 600;
-  font-size: 0.95rem;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  text-align: center;
   text-decoration: none;
   cursor: pointer;
   border: 0;
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, background 0.2s ease;
+}
+
+.learning-button svg {
+  flex-shrink: 0;
 }
 
 .learning-button:active:not(:disabled) {

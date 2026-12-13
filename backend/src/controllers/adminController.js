@@ -255,7 +255,16 @@ const listAdminMentorApplications = async (req, res, next) => {
       ),
     ]);
     return res.json({
-      applications,
+      applications: applications.map((app) => {
+        let parsedExpertise = app.expertise;
+        if (typeof parsedExpertise === "string" && parsedExpertise.trim().startsWith("[")) {
+          try {
+            const arr = JSON.parse(parsedExpertise);
+            if (Array.isArray(arr)) parsedExpertise = arr.join(", ");
+          } catch {}
+        }
+        return { ...app, expertise: parsedExpertise };
+      }),
       stats: Object.fromEntries(
         Object.entries(statsRows[0] || {}).map(([key, value]) => [key, Number(value || 0)]),
       ),
@@ -294,9 +303,10 @@ const reviewAdminMentorApplication = async (req, res, next) => {
       [status, status === "rejected" ? reason : null, req.user.id, application.id],
     );
     if (status === "approved") {
-      await connection.query("UPDATE users SET role = 'mentor' WHERE id = ?", [
-        application.user_id,
-      ]);
+      await connection.query(
+        "UPDATE users SET role = 'mentor' WHERE id = ? AND role <> 'admin'",
+        [application.user_id],
+      );
     }
     await connection.commit();
     await logAdminAction(

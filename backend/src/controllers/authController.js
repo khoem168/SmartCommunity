@@ -193,6 +193,40 @@ const verifyTwoFactorLogin = async (req, res, next) => {
     });
     if (!result.ok) return twoFactorFailure(res, result);
 
+    if (
+      account.role === "admin" &&
+      (await securityAlerts.shouldRequireTelegramApproval())
+    ) {
+      const approval = await securityAlerts.createAdminLoginApproval({
+        req,
+        account,
+        rememberMe: Boolean(challenge.rememberMe),
+        deviceId: req.body?.deviceId,
+      });
+      return res.json({
+        telegramApprovalRequired: true,
+        approvalToken: approval.approvalToken,
+        expiresInSeconds: approval.expiresInSeconds,
+        rememberMe: Boolean(challenge.rememberMe),
+        email: account.email,
+      });
+    }
+
+    if (account.role === "admin") {
+      securityAlerts.triggerSecurityAlert({
+        eventType: "ADMIN_LOGIN_SUCCESS",
+        severity: "info",
+        req,
+        userId: account.id,
+        email: account.email,
+        title: "Super Admin បានចូលប្រព័ន្ធជោគជ័យ (2FA)",
+        details: { verifiedVia: result.usedRecovery ? "Recovery Code" : "TOTP 2FA" },
+        alertSettingKey: "admin_login_notify",
+        cooldownKey: `admin_ok:${account.id}:${securityAlerts.extractClientIp(req)}`,
+        cooldownMs: 5_000,
+      });
+    }
+
     const response = buildAuthResponse(account, Boolean(challenge.rememberMe));
     if (req.body.trustDevice === true) {
       response.trustedDevice = await twoFactor.createTrustedDevice(account.id, req.headers["user-agent"]);
@@ -332,6 +366,7 @@ const register = async (req, res, next) => {
 
     if (requestedRole === "recruiter") {
       const companyName = String(recruiterCompany || `${fullName}'s Company`).trim().slice(0, 150);
+      const companyIndustry = String(req.body.companyIndustry || req.body.industry || "Technology").trim().slice(0, 120) || "Technology";
       await db.query(
         `INSERT INTO company_profiles
          (owner_id, name, description, industry, contact_email, location, is_verified, verification_status)
@@ -341,7 +376,7 @@ const register = async (req, res, next) => {
           result.insertId,
           companyName,
           bio || "Partner company offering internship and career opportunities.",
-          jobTitle || "Technology",
+          companyIndustry,
           email,
           location || "Phnom Penh, Cambodia",
         ],

@@ -475,7 +475,7 @@ const getCareerBridge = async (req, res, next) => {
                 se.skill_offered, se.skill_requested
          FROM skill_exchanges se
          LEFT JOIN users u ON u.id = se.provider_id
-         WHERE se.status IN ('open', 'accepted')
+         WHERE se.status IN ('pending', 'accepted')
          ORDER BY se.created_at DESC LIMIT 50`,
       ),
     ]);

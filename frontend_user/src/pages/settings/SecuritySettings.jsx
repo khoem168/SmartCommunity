@@ -41,6 +41,9 @@ const copy = {
     disableWarn: "បើបិទ គណនីរបស់អ្នកនឹងការពារដោយពាក្យសម្ងាត់តែប៉ុណ្ណោះ។",
     password: "ពាក្យសម្ងាត់",
     code: "លេខកូដ ៦ ខ្ទង់",
+    recoveryCode: "លេខកូដសង្គ្រោះ (៨ តួអក្សរ)",
+    useRecovery: "បាត់ទូរសព្ទ? ប្រើលេខកូដសង្គ្រោះជំនួស",
+    useAppCode: "ប្រើលេខកូដ ៦ ខ្ទង់ពីកម្មវិធីជំនួស",
     confirmDisable: "បិទ 2FA",
     confirmNewCodes: "បង្កើតថ្មី",
     enabledMsg: "បានបើកការផ្ទៀងផ្ទាត់ពីរជំហាន។",
@@ -82,6 +85,9 @@ const copy = {
     disableWarn: "If you turn it off, your account is protected by your password only.",
     password: "Password",
     code: "6-digit code",
+    recoveryCode: "Recovery code (8 characters)",
+    useRecovery: "Lost your phone? Use a recovery code instead",
+    useAppCode: "Use a 6-digit authenticator code instead",
     confirmDisable: "Turn off 2FA",
     confirmNewCodes: "Make new codes",
     enabledMsg: "Two-step verification is on.",
@@ -101,6 +107,8 @@ const SecuritySettings = () => {
   const [mode, setMode] = useState("idle"); // idle | setup | codes | disable | regenerate
   const [setup, setSetup] = useState(null);
   const [code, setCode] = useState("");
+  const [recoveryInput, setRecoveryInput] = useState("");
+  const [useRecovery, setUseRecovery] = useState(false);
   const [password, setPassword] = useState("");
   const [recoveryCodes, setRecoveryCodes] = useState([]);
   const [copied, setCopied] = useState(false);
@@ -127,6 +135,8 @@ const SecuritySettings = () => {
   const reset = (nextMode = "idle") => {
     setMode(nextMode);
     setCode("");
+    setRecoveryInput("");
+    setUseRecovery(false);
     setPassword("");
     setError("");
   };
@@ -165,7 +175,10 @@ const SecuritySettings = () => {
   const disable = (event) => {
     event.preventDefault();
     run(async () => {
-      await twoFactorDisableRequest({ password, code });
+      const payload = useRecovery
+        ? { password, recoveryCode: recoveryInput.trim() }
+        : { password, code };
+      await twoFactorDisableRequest(payload);
       reset();
       setMessage(text.disabledMsg);
       await load();
@@ -303,22 +316,55 @@ const SecuritySettings = () => {
               <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required />
             </label>
           )}
-          <label>{text.code}
-            <input
-              className="security-code-input"
-              value={code}
-              onChange={(event) => setCode(digitsOnly(event.target.value))}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              placeholder="123456"
-              autoFocus
-            />
-          </label>
+          {mode === "disable" && useRecovery ? (
+            <label>{text.recoveryCode}
+              <input
+                className="security-code-input security-recovery-input"
+                value={recoveryInput}
+                onChange={(event) => setRecoveryInput(event.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12))}
+                autoComplete="off"
+                placeholder="ABCD-1234"
+                autoFocus
+              />
+            </label>
+          ) : (
+            <label>{text.code}
+              <input
+                className="security-code-input"
+                value={code}
+                onChange={(event) => setCode(digitsOnly(event.target.value))}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="123456"
+                autoFocus
+              />
+            </label>
+          )}
+          {mode === "disable" && (
+            <button
+              type="button"
+              className="security-toggle-link"
+              onClick={() => {
+                setUseRecovery((prev) => !prev);
+                setCode("");
+                setRecoveryInput("");
+                setError("");
+              }}
+            >
+              {useRecovery ? text.useAppCode : text.useRecovery}
+            </button>
+          )}
           <div className="security-actions">
             <button
               type="submit"
               className={`btn ${mode === "disable" ? "security-danger" : "primary"}`}
-              disabled={busy || code.length !== 6 || (mode === "disable" && needsPassword && !password)}
+              disabled={
+                busy ||
+                (mode === "disable" && useRecovery
+                  ? recoveryInput.replace(/-/g, "").trim().length < 6
+                  : code.length !== 6) ||
+                (mode === "disable" && needsPassword && !password)
+              }
             >
               {mode === "disable" ? text.confirmDisable : text.confirmNewCodes}
             </button>

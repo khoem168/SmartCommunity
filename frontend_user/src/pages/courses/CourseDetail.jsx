@@ -33,6 +33,7 @@ import {
   verifyKhqrCoursePayment,
 } from "../../services/courseService";
 import { fetchCareerBridge } from "../../services/careerService";
+import AntigravityField from "../../components/ui/AntigravityField";
 import { ButtonLoader, CardSkeleton } from "../../components/ui/LoadingStates";
 import { useLanguage } from "../../context/LanguageContext";
 import { enrichCourseRecord } from "../../utils/bilingualCatalog";
@@ -450,6 +451,7 @@ const CourseDetail = () => {
   return (
     <main className="course-detail-page">
       <section className="course-detail-hero">
+        <AntigravityField variant="subtle" />
         <div className="container">
           <Link to="/courses" className="course-back">
             <FiArrowLeft /> {isKm ? "បណ្ណាល័យវគ្គសិក្សា" : "Course library"}
@@ -466,9 +468,13 @@ const CourseDetail = () => {
                   <span className="owned">
                     <FiCheckCircle /> {isKm ? "បានទិញវីដេអូពេញលេញ" : "Video Course Unlocked"}
                   </span>
-                ) : (
+                ) : user ? (
                   <span className="video-price-tag">
                     <FiVideo /> {isKm ? "វីដេអូពេញលេញ $12.00" : "Full Video $12.00"}
+                  </span>
+                ) : (
+                  <span className="video-price-tag">
+                    <FiVideo /> {isKm ? "វីដេអូមេរៀន HD" : "HD Video Lessons"}
                   </span>
                 )}
               </div>
@@ -494,85 +500,127 @@ const CourseDetail = () => {
             </div>
             {!course.isEnrolled && (
               <aside className="course-price-card">
-                <small>
-                  {isKm
-                    ? "គម្រោងសិក្សា · ឯកសារ PDF & វីដេអូ"
-                    : "Course Access · Free PDF & Full Video"}
-                </small>
-                <strong>$12.00 USD</strong>
-                <div className="course-access-breakdown">
-                  <div className="access-row free">
-                    <FiCheckCircle />
-                    <span>
-                      {isKm
-                        ? "ឯកសារមេរៀន PDF: ឥតគិតថ្លៃ (គ្រាន់តែចុះឈ្មោះគណនី)"
-                        : "Lesson PDF Guides: FREE (Registered account)"}
-                    </span>
-                  </div>
-                  <div className="access-row paid">
-                    <FiVideo />
-                    <span>
-                      {isKm
-                        ? "វីដេអូបង្រៀនគ្រប់មេរៀន: $12.00 ថេរ (បង់តែម្តង)"
-                        : "All Course Videos: $12.00 fixed (Lifetime access)"}
-                    </span>
-                  </div>
-                  <div className="access-row cert">
-                    <FiAward />
-                    <span>
-                      {isKm
-                        ? "វិញ្ញាបនបត្រឌីជីថល: ទទួលបានក្រោយបញ្ចប់ការសិក្សា"
-                        : "Digital Certificate: Included upon completion"}
-                    </span>
-                  </div>
-                </div>
                 {user ? (
-                  <button
-                    type="button"
-                    className="learning-button primary full"
-                    onClick={beginPayment}
-                    disabled={paymentState === "creating"}
-                  >
-                    {paymentState === "creating" ? (
-                      <ButtonLoader>{isKm ? "កំពុងបង្កើត KHQR…" : "Creating KHQR…"}</ButtonLoader>
-                    ) : (
-                      <>
-                        <FiUnlock />{" "}
-                        {isKm
-                          ? "ទិញវីដេអូមេរៀនពេញលេញ $12.00 (KHQR)"
-                          : "Unlock All Videos · $12.00 (KHQR)"}
-                      </>
-                    )}
-                  </button>
-                ) : (
-                  <div className="guest-hero-actions">
-                    <Link
-                      to={`/register?redirect=${encodeURIComponent(`/courses/${courseSlug}`)}`}
-                      className="learning-button primary full"
-                    >
-                      <FiUserPlus />{" "}
-                      <span>
-                        {isKm
-                          ? "ចុះឈ្មោះឥតគិតថ្លៃ · អាន PDF"
-                          : "Register Free · Read PDFs"}
-                      </span>
-                    </Link>
-                    <Link
-                      to={`/login?redirect=${encodeURIComponent(`/courses/${courseSlug}`)}`}
-                      className="learning-button secondary full"
-                    >
+                  <>
+                    <small>
                       {isKm
-                        ? "ចូលគណនីដើម្បីមើល PDF ឬទិញវីដេអូ $12"
-                        : "Sign In for Free PDF or $12 Video"}
-                    </Link>
-                  </div>
+                        ? "គម្រោងសិក្សា · ឯកសារ PDF & វីដេអូ"
+                        : "Course Access · Free PDF & Full Video"}
+                    </small>
+                    <strong>$12.00 USD</strong>
+                    <div className="course-access-breakdown">
+                      <div className="access-row free">
+                        <FiCheckCircle />
+                        <span>
+                          {isKm
+                            ? "ឯកសារមេរៀន PDF: ឥតគិតថ្លៃគ្រប់មេរៀន"
+                            : "Lesson PDF Guides: FREE for every lesson"}
+                        </span>
+                      </div>
+                      <div className="access-row paid">
+                        <FiVideo />
+                        <span>
+                          {isKm
+                            ? "វីដេអូបង្រៀនគ្រប់មេរៀន: $12.00 ថេរ (បង់តែម្តង)"
+                            : "All Course Videos: $12.00 fixed (Lifetime access)"}
+                        </span>
+                      </div>
+                      <div className="access-row cert">
+                        <FiAward />
+                        <span>
+                          {isKm
+                            ? "វិញ្ញាបនបត្រឌីជីថល: ទទួលបានក្រោយបញ្ចប់ការសិក្សា"
+                            : "Digital Certificate: Included upon completion"}
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="learning-button primary full"
+                      onClick={beginPayment}
+                      disabled={paymentState === "creating"}
+                    >
+                      {paymentState === "creating" ? (
+                        <ButtonLoader>{isKm ? "កំពុងបង្កើត KHQR…" : "Creating KHQR…"}</ButtonLoader>
+                      ) : (
+                        <>
+                          <FiUnlock />{" "}
+                          {isKm
+                            ? "ទិញវីដេអូមេរៀនពេញលេញ $12.00 (KHQR)"
+                            : "Unlock All Videos · $12.00 (KHQR)"}
+                        </>
+                      )}
+                    </button>
+                    <span>
+                      <FiShield />{" "}
+                      {isKm
+                        ? "ទូទាត់ប្រកបដោយសុវត្ថិភាពតាម Bakong KHQR ($12.00)"
+                        : "Verified $12.00 checkout via Bakong KHQR"}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <small>
+                      {isKm
+                        ? "ចាប់ផ្តើមសិក្សាជាមួយគណនីឥតគិតថ្លៃ"
+                        : "Start Learning · Free Member Access"}
+                    </small>
+                    <strong>{isKm ? "PDF ឥតគិតថ្លៃ" : "Free PDF Access"}</strong>
+                    <div className="course-access-breakdown">
+                      <div className="access-row free">
+                        <FiCheckCircle />
+                        <span>
+                          {isKm
+                            ? "អាន និងទាញយកឯកសារមេរៀន PDF ឥតគិតថ្លៃគ្រប់មេរៀន"
+                            : "Read & download free PDF study guides for every lesson"}
+                        </span>
+                      </div>
+                      <div className="access-row paid">
+                        <FiVideo />
+                        <span>
+                          {isKm
+                            ? "ចូលមើលថ្នាក់រៀនវីដេអូ HD និងមាតិកាអនុវត្តតាមជំហាន"
+                            : "Explore step-by-step curriculum & HD video classroom"}
+                        </span>
+                      </div>
+                      <div className="access-row cert">
+                        <FiAward />
+                        <span>
+                          {isKm
+                            ? "តាមដានវឌ្ឍនភាព និងទទួលវិញ្ញាបនបត្រឌីជីថល"
+                            : "Track your progress & earn a digital certificate"}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="guest-hero-actions">
+                      <Link
+                        to={`/register?redirect=${encodeURIComponent(`/courses/${courseSlug}`)}`}
+                        className="learning-button primary full"
+                      >
+                        <FiUserPlus />{" "}
+                        <span>
+                          {isKm
+                            ? "បង្កើតគណនីឥតគិតថ្លៃ · អាន PDF"
+                            : "Create Free Account · Read PDFs"}
+                        </span>
+                      </Link>
+                      <Link
+                        to={`/login?redirect=${encodeURIComponent(`/courses/${courseSlug}`)}`}
+                        className="learning-button secondary full"
+                      >
+                        {isKm
+                          ? "មានគណនីរួចហើយ? ចូលរៀនឥឡូវ"
+                          : "Already have an account? Sign In"}
+                      </Link>
+                    </div>
+                    <span>
+                      <FiShield />{" "}
+                      {isKm
+                        ? "ចុះឈ្មោះឥតគិតថ្លៃ ១០០% • ចូលមើលមេរៀនភ្លាមៗ"
+                        : "100% free to register • Instant PDF access inside"}
+                    </span>
+                  </>
                 )}
-                <span>
-                  <FiShield />{" "}
-                  {isKm
-                    ? "ទូទាត់ប្រកបដោយសុវត្ថិភាពតាម Bakong KHQR ($12.00)"
-                    : "Verified $12.00 checkout via Bakong KHQR"}
-                </span>
               </aside>
             )}
           </div>
@@ -697,18 +745,18 @@ const CourseDetail = () => {
                       <FiFileText /> {isKm ? "ឯកសារមេរៀន PDF: ឥតគិតថ្លៃ" : "Lesson PDFs: FREE"}
                     </span>
                     <span className="gate-pill paid">
-                      <FiVideo /> {isKm ? "វីដេអូមេរៀនពេញលេញ: $12.00" : "Full Video Course: $12.00"}
+                      <FiVideo /> {isKm ? "វីដេអូមេរៀន HD ពេញលេញ" : "HD Video Lessons"}
                     </span>
                   </div>
                   <h2>
                     {isKm
-                      ? "សូមចុះឈ្មោះគណនី ដើម្បីបើកអានឯកសារ PDF ឥតគិតថ្លៃ!"
-                      : "Register a Free Account to Read All Lesson PDFs!"}
+                      ? "បង្កើតគណនីឥតគិតថ្លៃ ដើម្បីចូលរៀន និងអានឯកសារ PDF!"
+                      : "Create a Free Account to Start Learning & Read PDFs!"}
                   </h2>
                   <p>
                     {isKm
-                      ? "សមាជិកដែលបានចុះឈ្មោះគណនី អាចបើកអាន និងទាញយកឯកសារមេរៀន PDF គ្រប់មេរៀនដោយឥតគិតថ្លៃ។ ចំពោះការទស្សនាវីដេអូបង្រៀនពេញលេញ គឺតម្លៃថេរ $12.00 ក្នុងមួយវគ្គសិក្សា។"
-                      : "Registered members can open and download every lesson's PDF study guide for FREE. Full HD video lessons require a one-time $12.00 course purchase."}
+                      ? "សមាជិកដែលបានចុះឈ្មោះគណនី អាចបើកអាន និងទាញយកឯកសារមេរៀន PDF គ្រប់មេរៀនដោយឥតគិតថ្លៃ ព្រមទាំងចូលមើលថ្នាក់រៀនវីដេអូពេញលេញនៅខាងក្នុង។"
+                      : "Registered members can open and download every lesson's PDF study guide for free, track learning progress, and explore full video lessons inside."}
                   </p>
                   <div className="guest-gate-cta-row">
                     <Link

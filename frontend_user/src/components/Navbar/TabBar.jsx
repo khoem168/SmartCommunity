@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   FiLayout,
   FiBookOpen,
@@ -21,10 +22,14 @@ export default function TabBar() {
   const { language } = useLanguage();
   const location = useLocation();
   const isKm = language === "km";
+  const reduceMotion = useReducedMotion();
   const [unreadMessages, setUnreadMessages] = useState(0);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      setUnreadMessages(0);
+      return;
+    }
     let active = true;
     listConversations()
       .then((conversations) => {
@@ -56,9 +61,15 @@ export default function TabBar() {
         .catch(() => {});
     };
 
+    const handleNotification = (notif) => {
+      if (notif?.type === "message") handleMessage();
+    };
+
     socket.on("message:new", handleMessage);
+    socket.on("notification:new", handleNotification);
     return () => {
       socket.off("message:new", handleMessage);
+      socket.off("notification:new", handleNotification);
     };
   }, [user]);
 
@@ -134,6 +145,18 @@ export default function TabBar() {
               )}
             </div>
             <span className="tabbar-label">{tab.label}</span>
+            {isActive && (
+              <motion.span
+                layoutId="tabbar-active-pill"
+                className="tb-active-indicator"
+                aria-hidden="true"
+                transition={
+                  reduceMotion
+                    ? { duration: 0 }
+                    : { type: "spring", stiffness: 440, damping: 32 }
+                }
+              />
+            )}
           </Link>
         );
       })}

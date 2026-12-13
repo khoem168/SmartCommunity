@@ -2,7 +2,11 @@ const dotenv = require("dotenv");
 dotenv.config();
 
 const telegram = require("../services/telegramService");
-const { BOT_COMMANDS } = require("../controllers/telegramController");
+const security = require("../services/securityAlertService");
+const {
+  PUBLIC_BOT_COMMANDS,
+  ADMIN_BOT_COMMANDS,
+} = require("../controllers/telegramController");
 
 const run = async () => {
   if (!telegram.isConfigured()) {
@@ -14,17 +18,23 @@ const run = async () => {
   ).replace(/\/+$/, "");
   const webhookUrl = `${publicBase}/api/telegram/webhook`;
   const secret = telegram.getWebhookSecret();
+  const adminChatIds = await security.getAdminChatIds().catch(() => telegram.getEnvAdminChatIds());
 
   console.log("Setting Telegram webhook to:", webhookUrl);
-  const [me, wh, cmds] = await Promise.all([
+  const [me, wh, menus] = await Promise.all([
     telegram.getMe(),
     telegram.setWebhook(webhookUrl, secret),
-    telegram.setMyCommands(BOT_COMMANDS),
+    telegram.syncScopedMenus({
+      publicCommands: PUBLIC_BOT_COMMANDS,
+      adminCommands: ADMIN_BOT_COMMANDS,
+      adminChatIds,
+    }),
   ]);
 
   console.log("Bot:", me?.ok ? `@${me.result.username}` : me);
   console.log("Webhook:", wh);
-  console.log("Commands:", cmds);
+  console.log("Public Menu:", menus.defaultRes);
+  console.log("Admin Chat Menus Synced:", menus.adminSynced);
   console.log("Claim Code (send /claim <code> to bot if TELEGRAM_ADMIN_CHAT_ID is not yet set):", telegram.getClaimCode());
 };
 

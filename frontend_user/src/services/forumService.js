@@ -8,7 +8,8 @@ export const fetchForumCategories = async () => {
 export const fetchForumPosts = (filters = {}) => {
   const params = new URLSearchParams();
   Object.entries(filters).forEach(([key, value]) => {
-    if (value) params.set(key, value);
+    if (!value) return;
+    params.set(key === "search" ? "q" : key, value);
   });
   const query = params.toString();
   return apiFetch(`/forum/posts${query ? `?${query}` : ""}`);

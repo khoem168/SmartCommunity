@@ -81,7 +81,7 @@ const definitions = [
 const asText = (value) => (typeof value === "string" ? value.trim() : "");
 
 const handlers = {
-  async search_courses(input) {
+  async search_courses(input, context = {}) {
     const query = asText(input.query);
     const level = ["beginner", "intermediate", "advanced"].includes(input.level) ? input.level : null;
     const where = ["c.is_published = 1"];
@@ -106,7 +106,9 @@ const handlers = {
         title: r.title, level: r.level, category: r.category, lessons: Number(r.lessons),
         duration: r.duration_text, link: `/courses/${r.slug}`,
       })),
-      note: "Lesson PDFs are free for signed-in members; full video access is $12 per course.",
+      note: context?.user
+        ? "Lesson PDFs are free; full video access can be unlocked via Bakong KHQR inside each course."
+        : "Lesson PDFs are free for members. Do not quote a price to guests; invite them to sign in to view full video course details.",
     };
   },
 

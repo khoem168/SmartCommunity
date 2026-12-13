@@ -64,8 +64,8 @@ const TelegramSecuritySettings = () => {
       }
       setNotice(
         isKm
-          ? `Sync Webhook ជោគជ័យទៅកាន់ ${res.webhookUrl} និងបានធ្វើបច្ចុប្បន្នភាពពាក្យបញ្ជាទាំង ១៥ ហើយ!`
-          : `Webhook synced to ${res.webhookUrl} and all 15 commands updated!`,
+          ? `Sync Webhook ជោគជ័យទៅកាន់ ${res.webhookUrl} និងបានរៀបចំ Menu សិស្ស + Admin ស្អាតរួចរាល់!`
+          : `Webhook synced to ${res.webhookUrl} with clean Public & Admin menus!`,
       );
       await loadStatus();
     } catch (err) {
@@ -84,11 +84,19 @@ const TelegramSecuritySettings = () => {
         method: "POST",
         body: JSON.stringify({}),
       });
-      setNotice(
-        isKm
-          ? `បានផ្ញើសារសាកល្បងទៅកាន់ Super Admin (${res.sent}) តាម Telegram ដោយជោគជ័យ!`
-          : `Test security alert delivered to ${res.sent} Super Admin Telegram chat(s)!`,
-      );
+      if (!res?.ok || !res?.sent) {
+        setError(
+          isKm
+            ? "មិនមាន Super Admin Telegram Chat ដែលបានភ្ជាប់ទេ។ សូមផ្ញើ /claim ទៅ Bot ជាមុនសិន។"
+            : "No Super Admin Telegram chat delivered. Please link your Telegram via /claim first.",
+        );
+      } else {
+        setNotice(
+          isKm
+            ? `បានផ្ញើសារសាកល្បងទៅកាន់ Super Admin (${res.sent}) តាម Telegram ដោយជោគជ័យ!`
+            : `Test security alert delivered to ${res.sent} Super Admin Telegram chat(s)!`,
+        );
+      }
     } catch (err) {
       setError(err.message || (isKm ? "មិនអាចផ្ញើសារសាកល្បងបានទេ។" : "Failed to send test alert."));
     } finally {

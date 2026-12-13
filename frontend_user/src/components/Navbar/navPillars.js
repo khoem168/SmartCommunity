@@ -15,6 +15,7 @@ import {
   FiShield,
   FiBarChart2,
   FiCalendar,
+  FiSearch,
 } from "react-icons/fi";
 
 export const getHybridNav = (user) => {
@@ -257,6 +258,120 @@ export const getHybridNav = (user) => {
   }
 
   // 4. STUDENT / GUEST HYBRID NAVIGATION (1-CLICK CORE LINKS + MORE MENU)
+  const studentMoreItems = [
+    {
+      path: "/dashboard",
+      labelEn: "My Workspace",
+      labelKm: "ផ្ទាំងការងាររបស់ខ្ញុំ",
+      descEn: "Your learning progress, sessions, and career overview",
+      descKm: "តាមដានវឌ្ឍនភាពសិក្សា ការប្តូរជំនាញ និងអាជីពរបស់អ្នក",
+      icon: FiCompass,
+      color: "indigo",
+    },
+    {
+      path: "/cv-studio",
+      labelEn: "Free CV Builder (PDF)",
+      labelKm: "បង្កើត CV ឥតគិតថ្លៃ (PDF)",
+      descEn: "Choose templates, preview & download PDF CV for free",
+      descKm: "ជ្រើសរើសគំរូ CV ស្អាតៗ មើលផ្ទាល់ និងទាញយកជា PDF ដោយឥតគិតថ្លៃ",
+      icon: FiFileText,
+      color: "indigo",
+    },
+    {
+      path: "/sessions",
+      labelEn: "Live Classrooms",
+      labelKm: "ថ្នាក់បង្រៀនផ្ទាល់ (Live)",
+      descEn: "Mentor-led real-time workshops and code-alongs",
+      descKm: "សិក្ខាសាលាផ្ទាល់ជាមួយគ្រូជំនាញតាមអនឡាញ",
+      icon: FiVideo,
+      color: "rose",
+    },
+    {
+      path: "/career",
+      labelEn: "Career Roadmap",
+      labelKm: "ផែនទីបង្ហាញផ្លូវអាជីព",
+      descEn: "Step-by-step milestones & skill recommendations",
+      descKm: "ដំណើរឆ្ពោះទៅកាន់ការងារគោលដៅ មួយជំហានម្តងៗ",
+      icon: FiCompass,
+      color: "purple",
+    },
+    {
+      path: "/calendar",
+      labelEn: "Activity Calendar",
+      labelKm: "កាលវិភាគសកម្មភាព",
+      descEn: "Your mentorships, live classes and interviews",
+      descKm: "កាលវិភាគរៀន សម្ភាសន៍ និងជួប Mentor ក្នុងកន្លែងតែមួយ",
+      icon: FiCalendar,
+      color: "blue",
+    },
+    {
+      path: "/my-applications",
+      labelEn: "My Applications",
+      labelKm: "តាមដានពាក្យសុំការងារ",
+      descEn: "Track interview schedules and application status",
+      descKm: "តាមដានដំណាក់កាលសម្ភាសន៍ និងព័ត៌មានពីក្រុមហ៊ុន",
+      icon: FiCheckCircle,
+      color: "blue",
+    },
+    {
+      path: "/profile",
+      labelEn: "My Profile & Portfolio",
+      labelKm: "ប្រវត្តិរូប និងស្នាដៃរបស់ខ្ញុំ",
+      descEn: "Manage your personal profile, skills, and projects",
+      descKm: "គ្រប់គ្រងប្រវត្តិរូប ជំនាញ និងគម្រោងស្នាដៃរបស់អ្នក",
+      icon: FiUsers,
+      color: "emerald",
+    },
+    {
+      path: "/messages",
+      labelEn: "Messages",
+      labelKm: "ប្រអប់សារ",
+      descEn: "Direct messaging for Jobs, Swaps, and Mentorship",
+      descKm: "ផ្ញើសារទាក់ទងគ្នាទៅវិញទៅមកតាមប្រភេទ",
+      icon: FiMail,
+      color: "blue",
+    },
+  ];
+
+  const guestMoreItems = [
+    {
+      path: "/cv-studio",
+      labelEn: "Free CV Builder (PDF)",
+      labelKm: "បង្កើត CV ឥតគិតថ្លៃ (PDF)",
+      descEn: "Choose ATS templates, preview & download PDF CV for free",
+      descKm: "ជ្រើសរើសគំរូ CV ស្អាតៗ មើលផ្ទាល់ និងទាញយកជា PDF ឥតគិតថ្លៃ",
+      icon: FiFileText,
+      color: "indigo",
+    },
+    {
+      path: "/sessions",
+      labelEn: "Live Classrooms",
+      labelKm: "ថ្នាក់បង្រៀនផ្ទាល់ (Live)",
+      descEn: "Mentor-led real-time workshops and code-alongs",
+      descKm: "សិក្ខាសាលាផ្ទាល់ជាមួយគ្រូជំនាញតាមអនឡាញ",
+      icon: FiVideo,
+      color: "rose",
+    },
+    {
+      path: "/career",
+      labelEn: "Career Roadmap",
+      labelKm: "ផែនទីបង្ហាញផ្លូវអាជីព",
+      descEn: "Step-by-step tech milestones & skill paths",
+      descKm: "ដំណើរឆ្ពោះទៅកាន់ការងារគោលដៅ មួយជំហានម្តងៗ",
+      icon: FiCompass,
+      color: "purple",
+    },
+    {
+      path: "/search",
+      labelEn: "Explore Platform",
+      labelKm: "ស្វែងរកទូទាំងវេទិកា",
+      descEn: "Search courses, mentors, skill partners & internships",
+      descKm: "ស្វែងរកវគ្គសិក្សា អ្នកណែនាំ ដៃគូជំនាញ និងកម្មសិក្សា",
+      icon: FiSearch,
+      color: "blue",
+    },
+  ];
+
   return {
     directLinks: [
       { path: "/", labelEn: "Home", labelKm: "ទំព័រដើម", icon: FiHome },
@@ -266,80 +381,7 @@ export const getHybridNav = (user) => {
       { path: "/jobs", labelEn: "Jobs", labelKm: "ការងារ", icon: FiBriefcase },
       { path: "/forum", labelEn: "Community", labelKm: "សហគមន៍", icon: FiMessageSquare },
     ],
-    moreItems: [
-      {
-        path: "/dashboard",
-        labelEn: "My Workspace",
-        labelKm: "ផ្ទាំងការងាររបស់ខ្ញុំ",
-        descEn: "Your learning progress, sessions, and career overview",
-        descKm: "តាមដានវឌ្ឍនភាពសិក្សា ការប្តូរជំនាញ និងអាជីពរបស់អ្នក",
-        icon: FiCompass,
-        color: "indigo",
-      },
-      {
-        path: "/calendar",
-        labelEn: "Activity Calendar",
-        labelKm: "កាលវិភាគសកម្មភាព",
-        descEn: "Your mentorships, live classes and interviews",
-        descKm: "កាលវិភាគរៀន សម្ភាសន៍ និងជួប Mentor ក្នុងកន្លែងតែមួយ",
-        icon: FiCalendar,
-        color: "blue",
-      },
-      {
-        path: "/career",
-        labelEn: "Career Roadmap",
-        labelKm: "ផែនទីបង្ហាញផ្លូវអាជីព",
-        descEn: "Step-by-step milestones & skill recommendations",
-        descKm: "ដំណើរឆ្ពោះទៅកាន់ការងារគោលដៅ មួយជំហានម្តងៗ",
-        icon: FiCompass,
-        color: "purple",
-      },
-      {
-        path: "/my-applications",
-        labelEn: "My Applications",
-        labelKm: "តាមដានពាក្យសុំការងារ",
-        descEn: "Track interview schedules and application status",
-        descKm: "តាមដានដំណាក់កាលសម្ភាសន៍ និងព័ត៌មានពីក្រុមហ៊ុន",
-        icon: FiCheckCircle,
-        color: "blue",
-      },
-      {
-        path: "/sessions",
-        labelEn: "Live Classrooms",
-        labelKm: "ថ្នាក់បង្រៀនផ្ទាល់ (Live)",
-        descEn: "Mentor-led real-time workshops and code-alongs",
-        descKm: "សិក្ខាសាលាផ្ទាល់ជាមួយគ្រូជំនាញតាមអនឡាញ",
-        icon: FiVideo,
-        color: "rose",
-      },
-      {
-        path: "/cv-studio",
-        labelEn: "Free CV Builder (PDF)",
-        labelKm: "បង្កើត CV ឥតគិតថ្លៃ (PDF)",
-        descEn: "Choose templates, preview & download PDF CV for free",
-        descKm: "ជ្រើសរើសគំរូ CV ស្អាតៗ មើលផ្ទាល់ និងទាញយកជា PDF ដោយឥតគិតថ្លៃ",
-        icon: FiFileText,
-        color: "indigo",
-      },
-      {
-        path: "/profile",
-        labelEn: "My Profile & Portfolio",
-        labelKm: "ប្រវត្តិរូប និងស្នាដៃរបស់ខ្ញុំ",
-        descEn: "Manage your personal profile, skills, and projects",
-        descKm: "គ្រប់គ្រងប្រវត្តិរូប ជំនាញ និងគម្រោងស្នាដៃរបស់អ្នក",
-        icon: FiUsers,
-        color: "emerald",
-      },
-      {
-        path: "/messages",
-        labelEn: "Messages",
-        labelKm: "ប្រអប់សារ",
-        descEn: "Direct messaging for Jobs, Swaps, and Mentorship",
-        descKm: "ផ្ញើសារទាក់ទងគ្នាទៅវិញទៅមកតាមប្រភេទ",
-        icon: FiMail,
-        color: "blue",
-      },
-    ],
+    moreItems: user ? studentMoreItems : guestMoreItems,
     workspace: {
       path: user ? "/dashboard" : "/register",
       labelEn: user ? "My Workspace" : "Get Started",
@@ -352,10 +394,10 @@ export const getHybridNav = (user) => {
         labelKm: "រៀនសូត្រ",
         pillarNumber: "01",
         items: [
-          { path: "/courses", labelEn: "Academy Courses", labelKm: "វគ្គសិក្សាអនឡាញ", descEn: "Self-paced video lessons", descKm: "មេរៀនវីដេអូរៀនដោយខ្លួនឯង", icon: FiBookOpen, color: "blue" },
+          { path: "/courses", labelEn: "Academy Courses", labelKm: "វគ្គសិក្សាអនឡាញ", descEn: "Free PDF guides & practical lessons", descKm: "ឯកសារមេរៀន PDF ឥតគិតថ្លៃ និងវីដេអូ", icon: FiBookOpen, color: "blue" },
           { path: "/sessions", labelEn: "Live Classrooms", labelKm: "ថ្នាក់បង្រៀនផ្ទាល់ (Live)", descEn: "Interactive live technical sessions", descKm: "សិក្ខាសាលាផ្ទាល់តាមអនឡាញ", icon: FiVideo, color: "rose" },
-          { path: "/mentorship", labelEn: "Expert Mentorship", labelKm: "ការណែនាំ 1:1", descEn: "Connect with senior engineers", descKm: "ជួបផ្ទាល់ជាមួយអ្នកជំនាញ", icon: FiAward, color: "emerald" },
-          { path: "/skill-exchange", labelEn: "Peer Skill Swap", labelKm: "ដោះដូរជំនាញរវាងមិត្តភក្តិ", descEn: "Free collaborative knowledge swap", descKm: "បង្រៀន និងរៀនជំនាញថ្មី", icon: FiRepeat, color: "purple" },
+          { path: "/mentorship", labelEn: "Expert Mentorship", labelKm: "ការណែនាំ 1:1", descEn: "Connect with verified mentors", descKm: "ជួបផ្ទាល់ជាមួយអ្នកជំនាញ", icon: FiAward, color: "emerald" },
+          { path: "/skill-exchange", labelEn: "Peer Skill Swap", labelKm: "ដោះដូរជំនាញរវាងមិត្តភក្តិ", descEn: "Free collaborative knowledge swap", descKm: "បង្រៀន និងរៀនជំនាញថ្មីដោយឥតគិតថ្លៃ", icon: FiRepeat, color: "purple" },
         ],
       },
       {
@@ -367,19 +409,27 @@ export const getHybridNav = (user) => {
           { path: "/cv-studio", labelEn: "Free CV Builder (PDF)", labelKm: "បង្កើត CV ឥតគិតថ្លៃ (PDF)", descEn: "Multi-template PDF resume builder", descKm: "ជ្រើសរើសគំរូ CV និងទាញយក PDF ឥតគិតថ្លៃ", icon: FiFileText, color: "indigo" },
           { path: "/jobs", labelEn: "Internships & Job Board", labelKm: "កម្មសិក្សា និងការងារ", descEn: "Find matching openings", descKm: "ស្វែងរកការងារជាក់ស្តែង", icon: FiBriefcase, color: "emerald" },
           { path: "/career", labelEn: "Career Roadmap", labelKm: "ផែនទីបង្ហាញផ្លូវអាជីព", descEn: "Step-by-step competencies", descKm: "ដំណើរឆ្ពោះទៅកាន់ការងារ", icon: FiCompass, color: "purple" },
-          { path: "/my-applications", labelEn: "My Application Tracker", labelKm: "តាមដានពាក្យសុំការងារ", descEn: "Monitor recruitment stages", descKm: "តាមដានដំណាក់កាលសម្ភាសន៍", icon: FiCheckCircle, color: "blue" },
-          { path: "/profile", labelEn: "My Profile & Portfolio", labelKm: "ប្រវត្តិរូបរបស់ខ្ញុំ", descEn: "Personal portfolio & records", descKm: "គ្រប់គ្រងប្រវត្តិរូបផ្ទាល់ខ្លួន", icon: FiUsers, color: "blue" },
+          ...(user
+            ? [
+                { path: "/my-applications", labelEn: "My Application Tracker", labelKm: "តាមដានពាក្យសុំការងារ", descEn: "Monitor recruitment stages", descKm: "តាមដានដំណាក់កាលសម្ភាសន៍", icon: FiCheckCircle, color: "blue" },
+                { path: "/profile", labelEn: "My Profile & Portfolio", labelKm: "ប្រវត្តិរូបរបស់ខ្ញុំ", descEn: "Personal portfolio & records", descKm: "គ្រប់គ្រងប្រវត្តិរូបផ្ទាល់ខ្លួន", icon: FiUsers, color: "blue" },
+              ]
+            : []),
         ],
       },
       {
         id: "community",
         labelEn: "Community Social",
-        labelKm: "បណ្តាញសង្គមសហគមន៍",
+        labelKm: "សហគមន៍ & ស្វែងរក",
         pillarNumber: "03",
         items: [
-          { path: "/forum", labelEn: "Community Social Feed", labelKm: "បណ្តាញសង្គមសហគមន៍ (Social)", descEn: "Posts, tech tips & discussions", descKm: "ចែករំលែកចំណេះដឹង និងពិភាក្សាកូដ", icon: FiMessageSquare, color: "purple" },
-          { path: "/skill-exchange", labelEn: "Discover Skill Partners", labelKm: "ស្វែងរកដៃគូប្តូរជំនាញ", descEn: "Find tech collaborators", descKm: "ស្វែងរកមិត្តភក្តិរៀនកូដ", icon: FiRepeat, color: "indigo" },
-          { path: "/messages", labelEn: "Contextual Inbox", labelKm: "ប្រអប់សារសន្ទនា", descEn: "Organized direct chat", descKm: "ផ្ញើសារបែងចែកតាមប្រភេទ", icon: FiMail, color: "blue" },
+          { path: "/forum", labelEn: "Community Social Feed", labelKm: "បណ្តាញសង្គមសហគមន៍", descEn: "Posts, tech tips & discussions", descKm: "ចែករំលែកចំណេះដឹង និងពិភាក្សាកូដ", icon: FiMessageSquare, color: "purple" },
+          { path: "/search", labelEn: "Explore Platform", labelKm: "ស្វែងរកទូទាំងវេទិកា", descEn: "Courses, mentors, jobs & swaps", descKm: "ស្វែងរកវគ្គសិក្សា អ្នកណែនាំ និងការងារ", icon: FiSearch, color: "indigo" },
+          ...(user
+            ? [
+                { path: "/messages", labelEn: "Contextual Inbox", labelKm: "ប្រអប់សារសន្ទនា", descEn: "Organized direct chat", descKm: "ផ្ញើសារបែងចែកតាមប្រភេទ", icon: FiMail, color: "blue" },
+              ]
+            : []),
         ],
       },
     ],

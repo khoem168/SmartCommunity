@@ -14,6 +14,7 @@ import {
   IoTimeOutline,
   IoArrowForwardOutline,
 } from "react-icons/io5";
+import AntigravityField from "../../components/ui/AntigravityField";
 import UserAvatar from "../../components/ui/UserAvatar";
 import {
   fetchMentorships,
@@ -121,6 +122,7 @@ export default function MentorProfileView({
     <div className="mentor-profile-view">
       {/* 1. Mentor Hero */}
       <section className="profile-hero mentor-hero">
+        <AntigravityField variant="subtle" />
         <div className="container profile-hero-inner">
           <div className="profile-identity">
             <div className="profile-avatar-wrap">
@@ -367,22 +369,30 @@ export default function MentorProfileView({
 
           {bookings.length > 0 ? (
             <div className="mentor-bookings-list">
-              {bookings.slice(0, 5).map((booking) => (
+              {bookings.slice(0, 5).map((booking) => {
+                const studentName =
+                  booking.studentName || booking.student_name || "Student Mentee";
+                const studentAvatar =
+                  booking.studentAvatar || booking.student_avatar || "";
+                const requestedTime =
+                  booking.requestedTime || booking.requested_time || booking.scheduledTime;
+                const meetingLink = booking.meetingLink || booking.meeting_link || "";
+                return (
                 <article key={booking.id} className="mentor-booking-card glass">
                   <div className="mb-user">
                     <UserAvatar
-                      user={{ name: booking.student_name, avatarUrl: booking.student_avatar }}
+                      user={{ name: studentName, avatarUrl: studentAvatar }}
                       size={44}
                     />
                     <div>
-                      <h4>{booking.student_name || "Student Mentee"}</h4>
+                      <h4>{studentName}</h4>
                       <small>Topic: <strong>{booking.topic}</strong></small>
                     </div>
                   </div>
 
                   <div className="mb-time">
                     <IoTimeOutline />
-                    <span>{booking.requested_time ? new Date(booking.requested_time).toLocaleString() : "Flexible"}</span>
+                    <span>{requestedTime ? new Date(requestedTime).toLocaleString() : "Flexible"}</span>
                   </div>
 
                   <span className={`hub-status-pill ${booking.status}`}>
@@ -390,9 +400,9 @@ export default function MentorProfileView({
                   </span>
 
                   <div className="mb-actions">
-                    {booking.meeting_link && (
+                    {meetingLink && (
                       <a
-                        href={booking.meeting_link}
+                        href={meetingLink}
                         target="_blank"
                         rel="noreferrer"
                         className="btn primary small"
@@ -402,7 +412,8 @@ export default function MentorProfileView({
                     )}
                   </div>
                 </article>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <div className="hub-empty-subcard">

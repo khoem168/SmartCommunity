@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   FiArrowRight,
   FiBookOpen,
@@ -12,6 +13,8 @@ import {
   FiAward,
   FiLayers,
 } from "react-icons/fi";
+import AntigravityField from "../../components/ui/AntigravityField";
+import ScrollReveal from "../../components/ui/ScrollReveal";
 import CourseArtworkBanner from "../../components/ui/CourseArtworkBanner";
 import { SkeletonGrid } from "../../components/ui/LoadingStates";
 import { useLanguage } from "../../context/LanguageContext";
@@ -22,15 +25,17 @@ import "./Courses.css";
 const Courses = () => {
   const { language, t } = useLanguage();
   const isKm = language === "km";
+  const reduceMotion = useReducedMotion();
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchParams, setSearchParams] = useSearchParams();
-  const query = searchParams.get("search") || "";
+  const query = searchParams.get("search") || searchParams.get("q") || "";
   const setQuery = (value) => {
     setSearchParams(
       (previous) => {
         const next = new URLSearchParams(previous);
+        next.delete("q");
         if (value) next.set("search", value);
         else next.delete("search");
         return next;
@@ -71,6 +76,7 @@ const Courses = () => {
   return (
     <main className="courses-page">
       <section className="courses-hero">
+        <AntigravityField variant="subtle" />
         <div className="courses-hero-glow" />
         <div className="container courses-hero-inner">
           <div className="courses-hero-content">
@@ -89,26 +95,24 @@ const Courses = () => {
             </h1>
             <p className="courses-hero-desc">
               {isKm
-                ? "សមាជិកដែលបានចុះឈ្មោះគណនី អាចអានឯកសារមេរៀន PDF ដោយឥតគិតថ្លៃគ្រប់មេរៀន និងអាចដោះសោវីដេអូបង្រៀនពេញលេញក្នុងតម្លៃថេរ $12.00 ក្នុងមួយវគ្គសិក្សា។"
-                : "Registered members get free access to all lesson PDF study guides, and can unlock full HD video lessons for a fixed $12.00 per course."}
+                ? "រៀនជំនាញបច្ចេកវិទ្យាតាមជំហានងាយយល់ ជាមួយឯកសារមេរៀន PDF ឥតគិតថ្លៃគ្រប់មេរៀន និងវីដេអូបង្រៀនគុណភាពខ្ពស់។"
+                : "Learn practical tech skills step-by-step with free PDF study guides for every lesson and structured HD video courses."}
             </p>
 
-            <div className="courses-hero-stats-row">
-              <div className="hero-stat-pill">
-                <strong>២០</strong>
-                <span>{isKm ? "វគ្គសិក្សាជំនាញ" : "Career Courses"}</span>
+            <div className="courses-steps-strip" aria-label={isKm ? "ជំហានចាប់ផ្តើមរៀន" : "How learning works"}>
+              <div className="course-step-item">
+                <span className="course-step-num">1</span>
+                <span>{isKm ? "ជ្រើសវគ្គសិក្សាដែលចង់រៀន" : "Pick your track"}</span>
               </div>
-              <div className="hero-stat-pill">
-                <strong>៨០+</strong>
-                <span>{isKm ? "មេរៀនអនុវត្តជាក់ស្តែង" : "Structured Lessons"}</span>
+              <span className="course-step-sep" aria-hidden="true">→</span>
+              <div className="course-step-item is-free">
+                <span className="course-step-num">2</span>
+                <span>{isKm ? "បង្កើតគណនី · អាន PDF ឥតគិតថ្លៃ" : "Join free · Read PDF guides"}</span>
               </div>
-              <div className="hero-stat-pill highlight-free">
-                <strong>100%</strong>
-                <span>{isKm ? "ឯកសារ PDF ឥតគិតថ្លៃ" : "Free Study Guides"}</span>
-              </div>
-              <div className="hero-stat-pill highlight-paid">
-                <strong>$12</strong>
-                <span>{isKm ? "ដោះសោវីដេអូពេញលេញ" : "Video Unlock (KHQR)"}</span>
+              <span className="course-step-sep" aria-hidden="true">→</span>
+              <div className="course-step-item">
+                <span className="course-step-num">3</span>
+                <span>{isKm ? "រៀនវីដេអូ & ទទួលវិញ្ញាបនបត្រ" : "Watch lessons & certify"}</span>
               </div>
             </div>
           </div>
@@ -173,15 +177,28 @@ const Courses = () => {
                   ? matchedCourse.catKm
                   : item;
 
+            const isCatActive = category === item;
             return (
               <button
                 type="button"
                 key={item}
-                className={`category-chip ${category === item ? "active" : ""}`}
-                aria-pressed={category === item}
+                className={`category-chip ${isCatActive ? "active" : ""}`}
+                aria-pressed={isCatActive}
                 onClick={() => setCategory(item)}
               >
-                <span>{label}</span>
+                {isCatActive && (
+                  <motion.span
+                    layoutId="courses-cat-pill"
+                    className="sc-gliding-pill-bg"
+                    aria-hidden="true"
+                    transition={
+                      reduceMotion
+                        ? { duration: 0 }
+                        : { type: "spring", stiffness: 420, damping: 32 }
+                    }
+                  />
+                )}
+                <span className="chip-label">{label}</span>
                 <span className="chip-badge">{count}</span>
               </button>
             );
@@ -202,7 +219,7 @@ const Courses = () => {
           </div>
         ) : visibleCourses.length ? (
           <div className="courses-grid">
-            {visibleCourses.map((course) => {
+            {visibleCourses.map((course, idx) => {
               const coursePath = `/courses/${course.slug}`;
               const displayTitle = isKm ? course.titleKm : course.titleEn;
               const displayDesc = isKm ? course.descKm : course.descEn;
@@ -212,7 +229,8 @@ const Courses = () => {
                 : course.durationEn || "6h 15m";
 
               return (
-                <article key={course.id} className="ck-course-card">
+                <ScrollReveal key={course.id} delay={Math.min((idx % 3) * 0.05, 0.14)} y={18}>
+                <article className="ck-course-card">
                   <Link
                     to={coursePath}
                     className="ck-course-media-link"
@@ -220,7 +238,7 @@ const Courses = () => {
                       title: displayTitle,
                     })}
                   >
-                    <CourseArtworkBanner course={course} />
+                    <CourseArtworkBanner course={course} showDurationBadge />
                   </Link>
 
                   <div className="ck-course-body">
@@ -232,7 +250,7 @@ const Courses = () => {
                         </span>
                         <span className="ck-access-badge badge-paid">
                           <FiVideo />
-                          <span>{isKm ? "វីដេអូ $12" : "Video $12"}</span>
+                          <span>{isKm ? "វីដេអូមេរៀន" : "Video"}</span>
                         </span>
                       </div>
                       <span className={`ck-level-tag level-${(course.level || "beginner").toLowerCase()}`}>
@@ -274,6 +292,7 @@ const Courses = () => {
                     </Link>
                   </div>
                 </article>
+                </ScrollReveal>
               );
             })}
           </div>

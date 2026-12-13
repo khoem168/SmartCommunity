@@ -79,11 +79,11 @@ const saveChat = (messages) => {
   }
 };
 
-// Minimal, safe Markdown: [links](/path), **bold**, "- " bullets and line
-// breaks, built as React elements (never raw HTML).
+// Minimal, safe Markdown: [links](/path), **bold**, *italic*, "- " bullets and
+// line breaks, built as React elements (never raw HTML).
 const renderInline = (text, keyPrefix) => {
   const parts = [];
-  const pattern = /\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*/g;
+  const pattern = /\[([^\]]+)\]\(([^)\s]+)\)|\*\*([^*]+)\*\*|\*([^*\n]+)\*/g;
   let last = 0;
   let match;
   while ((match = pattern.exec(text))) {
@@ -98,8 +98,10 @@ const renderInline = (text, keyPrefix) => {
       } else {
         parts.push(match[1]);
       }
-    } else {
+    } else if (match[3]) {
       parts.push(<strong key={key}>{match[3]}</strong>);
+    } else {
+      parts.push(<em key={key}>{match[4]}</em>);
     }
     last = pattern.lastIndex;
   }
@@ -169,6 +171,7 @@ const AssistantWidget = () => {
 
   const updateLast = (fn) =>
     setMessages((prev) => {
+      if (!prev.length) return prev;
       const next = [...prev];
       next[next.length - 1] = fn(next[next.length - 1]);
       return next;

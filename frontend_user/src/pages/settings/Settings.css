@@ -3,14 +3,22 @@
    ========================================================================== */
 
 .settings-page {
-  padding: 48px 24px 90px;
+  padding: 40px 24px 90px;
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--bg, #fafafa);
+  background:
+    radial-gradient(62% 38% at 50% 0%, rgba(37, 99, 235, 0.075), transparent 70%),
+    var(--bg, #f7f9fc);
   color: var(--text, #0f172a);
   transition: background 0.3s ease, color 0.3s ease;
   position: relative;
   overflow-x: hidden;
+}
+
+[data-theme="dark"] .settings-page {
+  background:
+    radial-gradient(62% 38% at 50% 0%, rgba(59, 130, 246, 0.14), transparent 70%),
+    var(--bg, #0b0f19);
 }
 
 .settings-header {
@@ -436,6 +444,30 @@
   font-variant-numeric: tabular-nums;
 }
 
+.security-recovery-input {
+  max-width: 280px;
+  font-size: 1.15rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.security-toggle-link {
+  justify-self: start;
+  background: none;
+  border: none;
+  padding: 0;
+  color: #2563eb;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+[data-theme="dark"] .security-toggle-link {
+  color: #60a5fa;
+}
+
 .security-actions {
   display: flex;
   flex-wrap: wrap;
@@ -644,7 +676,7 @@
 
 .tg-soc-stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: minmax(210px, 1.85fr) repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -655,6 +687,8 @@
   border-radius: 14px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
+  min-width: 0;
+  overflow: hidden;
 }
 
 [data-theme="dark"] .tg-soc-stat {
@@ -692,6 +726,9 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  max-width: 100%;
+  font-size: 0.88rem;
+  word-break: break-word;
   color: #2563eb;
   text-decoration: none;
 }
@@ -858,9 +895,65 @@
   background: rgba(239, 68, 68, 0.06) !important;
 }
 
+.tg-member-connected-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 13px 16px;
+  border-radius: 14px;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.22);
+}
+
+.tg-member-connected-bar > div {
+  display: grid;
+  gap: 2px;
+}
+
+.tg-member-connected-bar strong {
+  font-size: 0.94rem;
+  color: #0f172a;
+}
+
+.tg-member-connected-bar small {
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+[data-theme="dark"] .tg-member-connected-bar {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(52, 211, 153, 0.25);
+}
+
+[data-theme="dark"] .tg-member-connected-bar strong {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .tg-member-connected-bar small {
+  color: #94a3b8;
+}
+
+@media (max-width: 640px) {
+  .settings-page {
+    padding: 24px 14px 96px;
+  }
+
+  .settings-card {
+    padding: 20px 16px;
+    border-radius: 18px;
+    gap: 24px;
+  }
+}
+
 @media (max-width: 720px) {
   .tg-soc-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tg-soc-stat:first-child {
+    grid-column: 1 / -1;
   }
 
   .tg-soc-actions .btn {

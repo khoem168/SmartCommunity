@@ -13,6 +13,7 @@ import {
 import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { ButtonLoader, CardSkeleton } from "../../components/ui/LoadingStates";
+import AntigravityField from "../../components/ui/AntigravityField";
 import UserAvatar from "../../components/ui/UserAvatar";
 import {
   FEATURED_MENTORS_ROSTER,
@@ -70,9 +71,9 @@ const MentorDetail = () => {
       ]);
     };
 
-    // Curated roster mentors (101–106) resolve immediately with zero 404 console noise
+    // Curated roster mentors (slug IDs like "muy-kalin") resolve immediately with zero 404 console noise
     const directRoster = FEATURED_MENTORS_ROSTER.find(
-      (m) => String(m.id) === String(mentorId),
+      (m) => String(m.id).toLowerCase() === String(mentorId).toLowerCase(),
     );
     if (directRoster) {
       buildRosterFallback(directRoster);
@@ -143,6 +144,15 @@ const MentorDetail = () => {
       navigate("/login");
       return;
     }
+    if (!Number.isFinite(Number(mentor.id))) {
+      setSuccess(
+        isKm
+          ? `សំណើណាត់ជួប ${mentor.name} ត្រូវបានកត់ត្រា! អ្នកក៏អាចភ្ជាប់ទំនាក់ទំនងផ្ទាល់តាមសហគមន៍ ឬផ្លាស់ប្តូរជំនាញបានផងដែរ។`
+          : `Your mentorship inquiry for ${mentor.name} has been noted! You can also connect via Community Forum or Skill Exchange.`,
+      );
+      setShowBooking(false);
+      return;
+    }
     try {
       setIsSubmitting(true);
       setError("");
@@ -198,6 +208,7 @@ const MentorDetail = () => {
   return (
     <main className="mentor-detail-page">
       <section className="mentor-hero">
+        <AntigravityField variant="subtle" />
         <div className="container mentor-detail-layout">
           <div className="mentor-summary">
             <p className="eyebrow">

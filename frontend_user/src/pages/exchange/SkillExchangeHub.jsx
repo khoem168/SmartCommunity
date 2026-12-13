@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   IoSwapHorizontalOutline,
   IoSearchOutline,
@@ -22,6 +23,7 @@ import {
 } from "react-icons/io5";
 import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
+import AntigravityField from "../../components/ui/AntigravityField";
 import UserAvatar from "../../components/ui/UserAvatar";
 import { localizePeerHeadline } from "../../utils/bilingualCatalog";
 import { ButtonLoader, SkeletonGrid } from "../../components/ui/LoadingStates";
@@ -53,17 +55,19 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
   const { user } = useGlobleContext();
   const { language } = useLanguage();
   const isKm = language === "km";
+  const reduceMotion = useReducedMotion();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Tab state (URL query takes precedence, then initialTab prop)
+  // Tab state (guests always browse Find Match; signed-in members can switch tabs)
   const tabParam = searchParams.get("tab");
   const [activeTab, setActiveTab] = useState(
     ["match", "swaps", "sessions"].includes(tabParam)
       ? tabParam
       : initialTab,
   );
+  const currentTab = user ? activeTab : "match";
 
   // Data states
   const [matches, setMatches] = useState([]);
@@ -79,8 +83,9 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
   const [requestModalMember, setRequestModalMember] = useState(null);
   const [postOfferOpen, setPostOfferOpen] = useState(false);
 
-  // Tab 1 filters
-  const [searchQuery, setSearchQuery] = useState("");
+  // Tab 1 filters (hydrate from ?learn= or ?q= deep links)
+  const initialLearn = searchParams.get("learn") || searchParams.get("q") || "";
+  const [searchQuery, setSearchQuery] = useState(initialLearn);
   const [selectedSkillFilter, setSelectedSkillFilter] = useState("");
 
   // Tab 2 (Swaps) management states
@@ -253,12 +258,36 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
   }, [matches, allMembers]);
 
   const availableFilterSkills = useMemo(() => {
-    const skillSet = new Set();
+    const labelMap = {
+      php: "PHP",
+      laravel: "Laravel",
+      react: "React.js",
+      "react.js": "React.js",
+      node: "Node.js",
+      "node.js": "Node.js",
+      "node.js & api": "Node.js",
+      javascript: "JavaScript",
+      python: "Python",
+      sql: "SQL",
+      "sql & mysql": "SQL",
+      figma: "Figma",
+      "ux/ui figma": "UX/UI Figma",
+      html: "HTML & CSS",
+      "html & css": "HTML & CSS",
+      java: "Java",
+      canva: "Canva",
+    };
+    const seen = new Map();
     effectiveMatches.forEach((m) => {
-      m.teachSkills?.forEach((s) => skillSet.add(s));
-      m.learnSkills?.forEach((s) => skillSet.add(s));
+      [...(m.teachSkills || []), ...(m.learnSkills || [])].forEach((raw) => {
+        const trimmed = String(raw || "").trim();
+        if (!trimmed) return;
+        const normalized = labelMap[trimmed.toLowerCase()] || trimmed;
+        const key = normalized.toLowerCase();
+        if (!seen.has(key)) seen.set(key, normalized);
+      });
     });
-    return Array.from(skillSet).slice(0, 10);
+    return Array.from(seen.values()).slice(0, 8);
   }, [effectiveMatches]);
 
   const filteredMatches = useMemo(() => {
@@ -411,6 +440,7 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
     <main className="hub-page">
       {/* 1. Hero Banner */}
       <section className="hub-hero">
+        <AntigravityField variant="subtle" />
         <div className="container hub-hero-inner">
           <div className="hub-hero-text">
             <div className="hub-eyebrow">
@@ -445,49 +475,26 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
               {isKm ? "បង្ហោះការប្តូរជំនាញ" : "Post Skill Offer"}
             </button>
           </div>
+
+          {/* Sleek 3-Step Peer Swap Guide inside Hero (Matches Courses Library) */}
+          <div className="hub-steps-strip" aria-label={isKm ? "របៀបផ្លាស់ប្តូរជំនាញ ៣ ជំហាន" : "3-step skill swap flow"}>
+            <div className="hub-step-chip">
+              <span>1</span>
+              <strong>{isKm ? "ជ្រើសដៃគូជំនាញ" : "Pick a skill partner"}</strong>
+            </div>
+            <i className="hub-step-arrow" aria-hidden="true">→</i>
+            <div className="hub-step-chip is-free">
+              <span>2</span>
+              <strong>{isKm ? "ផ្ញើសំណើប្តូរជំនាញ (ឥតគិតថ្លៃ)" : "Send a free swap request"}</strong>
+            </div>
+            <i className="hub-step-arrow" aria-hidden="true">→</i>
+            <div className="hub-step-chip">
+              <span>3</span>
+              <strong>{isKm ? "ណាត់ម៉ោងរៀន 1:1 ជាមួយគ្នា" : "Schedule a 1:1 session"}</strong>
+            </div>
+          </div>
         </div>
       </section>
-
-      {/* 2. Interactive Navigation Tabs */}
-      <nav className="hub-tabs-nav container" aria-label="Skill Exchange Hub Sections">
-        <div className="hub-tabs-bar glass">
-          <button
-            type="button"
-            className={`hub-tab-btn ${activeTab === "match" ? "active" : ""}`}
-            onClick={() => handleTabChange("match")}
-          >
-            <IoSparklesOutline />
-            <span>{isKm ? "ស្វែងរកដៃគូ" : "Find Match"}</span>
-            {matches.length > 0 && <span className="hub-tab-count">{matches.length}</span>}
-          </button>
-
-          <button
-            type="button"
-            className={`hub-tab-btn ${activeTab === "swaps" ? "active" : ""}`}
-            onClick={() => handleTabChange("swaps")}
-          >
-            <IoSwapHorizontalOutline />
-            <span>{isKm ? "សំណើរបស់ខ្ញុំ" : "My Swaps"}</span>
-            {incomingRequests.filter((r) => r.status === "pending").length > 0 && (
-              <span className="hub-tab-badge-alert">
-                {incomingRequests.filter((r) => r.status === "pending").length}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            className={`hub-tab-btn ${activeTab === "sessions" ? "active" : ""}`}
-            onClick={() => handleTabChange("sessions")}
-          >
-            <IoCalendarOutline />
-            <span>{isKm ? "ការណាត់រៀន" : "Sessions"}</span>
-            {activeSessions.length > 0 && (
-              <span className="hub-tab-count">{activeSessions.length}</span>
-            )}
-          </button>
-        </div>
-      </nav>
 
       {/* Global Alerts & Toast */}
       <div className="container">
@@ -520,10 +527,77 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
         )}
       </div>
 
-      {/* 3. Main Content Views */}
+      {/* 2. Main Content Views */}
       <div className="container hub-content">
+        {/* Signed-in Member Workspace Tabs (Cleanly placed in content flow, hidden for guests) */}
+        {user && (
+          <nav className="hub-tabs-nav" aria-label="Skill Exchange Hub Sections">
+            <div className="hub-tabs-bar glass">
+              <button
+                type="button"
+                className={`hub-tab-btn ${currentTab === "match" ? "active" : ""}`}
+                onClick={() => handleTabChange("match")}
+              >
+                {currentTab === "match" && (
+                  <motion.span
+                    layoutId="hub-main-tab-pill"
+                    className="sc-gliding-pill-bg"
+                    aria-hidden="true"
+                    transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 32 }}
+                  />
+                )}
+                <IoSparklesOutline />
+                <span>{isKm ? "ស្វែងរកដៃគូ" : "Find Match"}</span>
+                {matches.length > 0 && <span className="hub-tab-count">{matches.length}</span>}
+              </button>
+
+              <button
+                type="button"
+                className={`hub-tab-btn ${currentTab === "swaps" ? "active" : ""}`}
+                onClick={() => handleTabChange("swaps")}
+              >
+                {currentTab === "swaps" && (
+                  <motion.span
+                    layoutId="hub-main-tab-pill"
+                    className="sc-gliding-pill-bg"
+                    aria-hidden="true"
+                    transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 32 }}
+                  />
+                )}
+                <IoSwapHorizontalOutline />
+                <span>{isKm ? "សំណើរបស់ខ្ញុំ" : "My Swaps"}</span>
+                {incomingRequests.filter((r) => r.status === "pending").length > 0 && (
+                  <span className="hub-tab-badge-alert">
+                    {incomingRequests.filter((r) => r.status === "pending").length}
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                className={`hub-tab-btn ${currentTab === "sessions" ? "active" : ""}`}
+                onClick={() => handleTabChange("sessions")}
+              >
+                {currentTab === "sessions" && (
+                  <motion.span
+                    layoutId="hub-main-tab-pill"
+                    className="sc-gliding-pill-bg"
+                    aria-hidden="true"
+                    transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 32 }}
+                  />
+                )}
+                <IoCalendarOutline />
+                <span>{isKm ? "ការណាត់រៀន" : "Sessions"}</span>
+                {activeSessions.length > 0 && (
+                  <span className="hub-tab-count">{activeSessions.length}</span>
+                )}
+              </button>
+            </div>
+          </nav>
+        )}
+
         {/* ================= TAB 1: FIND MATCH ================= */}
-        {activeTab === "match" && (
+        {currentTab === "match" && (
           <section className="hub-tab-pane">
             {/* Search & Skill Chips */}
             <div className="hub-filters-bar glass">
@@ -557,22 +631,41 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
                     className={`hub-chip ${!selectedSkillFilter ? "active" : ""}`}
                     onClick={() => setSelectedSkillFilter("")}
                   >
-                    {isKm ? "ទាំងអស់" : "All Skills"}
+                    {!selectedSkillFilter && (
+                      <motion.span
+                        layoutId="hub-skill-chip-pill"
+                        className="sc-gliding-pill-bg"
+                        aria-hidden="true"
+                        transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 32 }}
+                      />
+                    )}
+                    <span className="hub-chip-label">{isKm ? "ទាំងអស់" : "All Skills"}</span>
                   </button>
-                  {availableFilterSkills.map((skill) => (
-                    <button
-                      key={skill}
-                      type="button"
-                      className={`hub-chip ${selectedSkillFilter === skill ? "active" : ""}`}
-                      onClick={() =>
-                        setSelectedSkillFilter((cur) =>
-                          cur === skill ? "" : skill,
-                        )
-                      }
-                    >
-                      {skill}
-                    </button>
-                  ))}
+                  {availableFilterSkills.map((skill) => {
+                    const isSkillActive = selectedSkillFilter === skill;
+                    return (
+                      <button
+                        key={skill}
+                        type="button"
+                        className={`hub-chip ${isSkillActive ? "active" : ""}`}
+                        onClick={() =>
+                          setSelectedSkillFilter((cur) =>
+                            cur === skill ? "" : skill,
+                          )
+                        }
+                      >
+                        {isSkillActive && (
+                          <motion.span
+                            layoutId="hub-skill-chip-pill"
+                            className="sc-gliding-pill-bg"
+                            aria-hidden="true"
+                            transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 32 }}
+                          />
+                        )}
+                        <span className="hub-chip-label">{skill}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -599,11 +692,18 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
                             <span>{isKm ? "ភ្នំពេញ, កម្ពុជា" : match.location || "Phnom Penh, Cambodia"}</span>
                           </small>
                         </div>
-                        <div className="hub-card-score">
-                          <IoSparklesOutline />
-                          <strong>{match.matchScore}%</strong>
-                          <span>{isKm ? "ត្រូវគ្នា" : "Match"}</span>
-                        </div>
+                        {Number(match.matchScore) >= 40 ? (
+                          <div className="hub-card-score">
+                            <IoSparklesOutline />
+                            <strong>{match.matchScore}%</strong>
+                            <span>{isKm ? "ត្រូវគ្នា" : "Match"}</span>
+                          </div>
+                        ) : (
+                          <div className="hub-card-score is-active-peer">
+                            <IoSwapHorizontalOutline />
+                            <span>{isKm ? "ឥតគិតថ្លៃ" : "Free Swap"}</span>
+                          </div>
+                        )}
                       </div>
 
                       {/* Compatibility Display */}
@@ -697,32 +797,11 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
                 </button>
               </div>
             )}
-
-            {/* Bridge Banner to Expert Mentorship */}
-            <aside className="hub-mentorship-bridge glass">
-              <div className="hub-bridge-content">
-                <div className="hub-bridge-icon">
-                  <IoRibbonOutline />
-                </div>
-                <div>
-                  <h4>{isKm ? "ត្រូវការការណែនាំកម្រិតវិជ្ជាជីវៈ (1:1 Mentoring)?" : "Need Industry Expert Mentorship?"}</h4>
-                  <p>
-                    {isKm
-                      ? "ជួបជាមួយអ្នកជំនាញបច្ចេកវិទ្យាជាន់ខ្ពស់ ដើម្បីពិគ្រោះយោបល់លើគម្រោង និងការត្រៀមខ្លួនចូលធ្វើការ។"
-                      : "Connect with verified senior professionals for structured 1:1 career guidance and portfolio reviews."}
-                  </p>
-                </div>
-              </div>
-              <Link to="/mentorship" className="btn outline">
-                <span>{isKm ? "ស្វែងរក Mentor" : "Explore Mentors"}</span>
-                <IoArrowForwardOutline />
-              </Link>
-            </aside>
           </section>
         )}
 
         {/* ================= TAB 2: MY SWAPS ================= */}
-        {activeTab === "swaps" && (
+        {currentTab === "swaps" && (
           <section className="hub-tab-pane">
             {/* Top Metrics Row */}
             <div className="hub-metrics-grid">
@@ -1073,12 +1152,77 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
                   )}
                 </div>
               )}
+
+              {/* SECTION C: COMPLETED SWAPS */}
+              {swapsSubTab === "completed" && (
+                <div className="hub-swap-group">
+                  <div className="hub-group-header">
+                    <h3>
+                      <IoCheckmarkCircleOutline />
+                      {isKm ? "ការដោះដូរជំនាញដែលបានបញ្ចប់" : "Completed Skill Exchanges"}
+                    </h3>
+                    <span className="hub-badge-count">{completedSwaps.length}</span>
+                  </div>
+
+                  {completedSwaps.length > 0 ? (
+                    <div className="hub-requests-list">
+                      {completedSwaps.map((req) => {
+                        const isReq = Number(req.requesterId) === Number(user?.id);
+                        const peerName = isReq
+                          ? req.providerName || "Community Peer"
+                          : req.requesterName || req.offeredBy || "Community Peer";
+                        const peerAvatar = isReq
+                          ? req.providerAvatar
+                          : req.requesterAvatar || req.offeredByAvatar;
+                        return (
+                          <article className="hub-request-card glass" key={req.id}>
+                            <div className="hub-req-header">
+                              <div className="hub-req-user">
+                                <UserAvatar
+                                  user={{ name: peerName, avatarUrl: peerAvatar }}
+                                  size={44}
+                                />
+                                <div>
+                                  <h4>{peerName}</h4>
+                                  <small>
+                                    {req.skillOffered} ⇄ {req.skillRequested}
+                                  </small>
+                                </div>
+                              </div>
+                              <span className="hub-status-pill completed">
+                                {isKm ? "បានបញ្ចប់" : "Completed"}
+                              </span>
+                            </div>
+                            <div className="hub-accepted-quickbar">
+                              <Link
+                                to={`/community/skill-exchange/${req.id}`}
+                                className="btn outline small"
+                              >
+                                {isKm ? "មើលព័ត៌មានលម្អិត" : "View Summary"}
+                                <IoArrowForwardOutline />
+                              </Link>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="hub-empty-subcard glass">
+                      <p>
+                        {isKm
+                          ? "មិនទាន់មានការដោះដូរជំនាញដែលបានបញ្ចប់នៅឡើយទេ។"
+                          : "No completed skill exchanges yet."}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </section>
         )}
 
         {/* ================= TAB 3: SESSIONS ================= */}
-        {activeTab === "sessions" && (
+        {currentTab === "sessions" && (
           <section className="hub-tab-pane">
             <div className="hub-sessions-header">
               <div>

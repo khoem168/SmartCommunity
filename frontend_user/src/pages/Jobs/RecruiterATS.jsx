@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   FiBriefcase,
   FiUsers,
@@ -26,6 +26,7 @@ import {
   updateInternshipStatusRequest,
 } from "../../services/platformService";
 import { RouteLoader } from "../../components/ui/LoadingStates";
+import AntigravityField from "../../components/ui/AntigravityField";
 import "./RecruiterATS.css";
 
 const formatDate = (dateStr, language) => {
@@ -43,6 +44,8 @@ export default function RecruiterATS({ initialView = "candidates" }) {
   const { user } = useGlobleContext();
   const { language, t } = useLanguage();
   const isKm = language === "km";
+  const [searchParams] = useSearchParams();
+  const urlJobId = searchParams.get("jobId");
 
   const [activeView, setActiveView] = useState(initialView);
   const [applications, setApplications] = useState([]);
@@ -51,7 +54,14 @@ export default function RecruiterATS({ initialView = "candidates" }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
-  const [filterJobId, setFilterJobId] = useState("all");
+  const [filterJobId, setFilterJobId] = useState(() => urlJobId || "all");
+
+  useEffect(() => {
+    if (urlJobId) {
+      setFilterJobId(urlJobId);
+      setActiveView("candidates");
+    }
+  }, [urlJobId]);
 
   // Candidate Review Modal State
   const [selectedCandidate, setSelectedCandidate] = useState(null);
@@ -90,11 +100,13 @@ export default function RecruiterATS({ initialView = "candidates" }) {
     setSelectedCandidate(candidate);
     setModalNotes(candidate.recruiterNotes || "");
     setModalStatus(candidate.status || "pending");
-    setModalInterviewDate(
-      candidate.interviewScheduledAt
-        ? new Date(candidate.interviewScheduledAt).toISOString().slice(0, 16)
-        : "",
-    );
+    setModalInterviewDate(() => {
+      if (!candidate.interviewScheduledAt) return "";
+      const d = new Date(candidate.interviewScheduledAt);
+      if (Number.isNaN(d.getTime())) return "";
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    });
     setModalInterviewLink(
       candidate.interviewMeetingLink ||
         `https://meet.jit.si/interview-${(company?.name || "sc").toLowerCase().replace(/[^a-z0-9]/g, "")}-${candidate.id}`,
@@ -180,6 +192,7 @@ export default function RecruiterATS({ initialView = "candidates" }) {
     <main className="sc-ats-page">
       {/* Hero */}
       <section className="sc-ats-hero">
+        <AntigravityField variant="subtle" />
         <div className="container sc-ats-hero-inner">
           <div>
             <p className="sc-dash-kicker">

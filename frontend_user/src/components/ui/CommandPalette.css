@@ -13,7 +13,6 @@
   background: rgba(15, 23, 42, 0.56);
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
-  animation: cmd-fade-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 [data-theme="dark"] .cmd-backdrop {
@@ -44,7 +43,6 @@
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   overflow: hidden;
-  animation: cmd-slide-down 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 [data-theme="dark"] .cmd-modal-card {

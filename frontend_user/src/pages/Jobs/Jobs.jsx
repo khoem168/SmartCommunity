@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   IoArrowForwardOutline,
   IoBookOutline,
@@ -23,6 +23,7 @@ import {
   fetchInternships,
 } from "../../services/platformService";
 import { useGlobleContext } from "../../context/GlobleContext";
+import AntigravityField from "../../components/ui/AntigravityField";
 import { ButtonLoader, SkeletonGrid } from "../../components/ui/LoadingStates";
 import { useLanguage } from "../../context/LanguageContext";
 import {
@@ -82,12 +83,14 @@ const formatDate = (value) =>
 
 const Jobs = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const targetJobId = searchParams.get("jobId") || "";
   const { user } = useGlobleContext();
   const { t, language } = useLanguage();
   const isKm = language === "km";
   const [internships, setInternships] = useState([]);
   const [applications, setApplications] = useState([]);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => searchParams.get("q") || "");
   const [type, setType] = useState("");
   const [remoteOnly, setRemoteOnly] = useState(false);
   const [currentTime] = useState(() => Date.now());
@@ -122,6 +125,19 @@ const Jobs = () => {
       setIsLoading(false);
     }
   }, [user]);
+
+  useEffect(() => {
+    const qParam = searchParams.get("q");
+    if (qParam !== null) setQuery(qParam);
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (!targetJobId || isLoading) return;
+    const el = document.getElementById(`job-card-${targetJobId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [targetJobId, isLoading, internships.length]);
 
   useEffect(() => {
     Promise.resolve()
@@ -215,6 +231,7 @@ const Jobs = () => {
   return (
     <main className="jobs-page">
       <section className="page-hero jobs-hero">
+        <AntigravityField variant="subtle" />
         <div className="hero-content">
           <p className="eyebrow">{t("jobsPage.eyebrow")}</p>
           <h1>{t("jobsPage.heroTitle")}</h1>
@@ -245,6 +262,23 @@ const Jobs = () => {
                 )}
               </>
             )}
+          </div>
+
+          <div className="sc-hero-steps" aria-label={isKm ? "ជំហានដាក់ពាក្យកម្មសិក្សា" : "How applying works"}>
+            <div className="sc-hero-step is-accent">
+              <span>1</span>
+              {isKm ? "បង្កើត PDF CV ឥតគិតថ្លៃ" : "Build your free PDF CV"}
+            </div>
+            <i className="sc-hero-step-arrow" aria-hidden="true">→</i>
+            <div className="sc-hero-step">
+              <span>2</span>
+              {isKm ? "ជ្រើសឱកាសកម្មសិក្សា" : "Pick a matching opening"}
+            </div>
+            <i className="sc-hero-step-arrow" aria-hidden="true">→</i>
+            <div className="sc-hero-step">
+              <span>3</span>
+              {isKm ? "ដាក់ពាក្យ & តាមដានលទ្ធផល" : "Apply & track status"}
+            </div>
           </div>
         </div>
       </section>
@@ -349,8 +383,14 @@ const Jobs = () => {
                   `${String(internship.applicationDeadline).slice(0, 10)}T23:59:59`,
                 ).getTime() < currentTime;
               const applied = appliedIds.has(Number(internship.id));
+              const isHighlighted =
+                Boolean(targetJobId) && String(internship.id) === String(targetJobId);
               return (
-                <article className="job-card" key={internship.id}>
+                <article
+                  id={`job-card-${internship.id}`}
+                  className={`job-card${isHighlighted ? " is-highlighted" : ""}`}
+                  key={internship.id}
+                >
                   <div className="internship-company-heading">
                     <div className="job-card-top-bar">
                       <div className="job-card-top-left">

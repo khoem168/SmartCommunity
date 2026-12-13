@@ -15,7 +15,7 @@ const DEFAULT_SETTINGS = {
 
 const SETTING_META = {
   attack_alerts: {
-    labelKm: "ដាស់តឿនការវាយប្រហារ (XSS/SQLi/Upload)",
+    labelKm: "ដាស់តឿនការវាយប្រហារ",
     labelEn: "Attack Detection Alerts",
   },
   rate_limit_alerts: {
@@ -23,15 +23,15 @@ const SETTING_META = {
     labelEn: "Brute-Force & Rate Limit Alerts",
   },
   admin_login_notify: {
-    labelKm: "ដំណឹងពេល Login គណនី Super Admin",
+    labelKm: "ដំណឹងពេល Super Admin ចូលប្រព័ន្ធ",
     labelEn: "Admin Login Notifications",
   },
   admin_login_approval: {
-    labelKm: "ផ្ទៀងផ្ទាត់ 1-Tap Approve ពេល Admin Login",
+    labelKm: "ផ្ទៀងផ្ទាត់ 1-Tap ពេល Admin ចូល",
     labelEn: "1-Tap Admin Login Approval",
   },
   new_user_alerts: {
-    labelKm: "ដំណឹងពេលមានសមាជិកចុះឈ្មោះថ្មី",
+    labelKm: "ដំណឹងសមាជិកចុះឈ្មោះថ្មី",
     labelEn: "New Member Signup Alerts",
   },
   payment_alerts: {
@@ -39,7 +39,7 @@ const SETTING_META = {
     labelEn: "Bakong Payment Alerts",
   },
   maintenance_lockdown: {
-    labelKm: "របៀបបិទបន្ទាន់ (Emergency Lockdown)",
+    labelKm: "របៀបបិទបន្ទាន់ (Lockdown)",
     labelEn: "Emergency Lockdown Mode",
   },
 };
@@ -156,6 +156,32 @@ const ensureSecurityTables = async () => {
           PRIMARY KEY (id),
           UNIQUE KEY uq_admin_approval_hash (token_hash),
           KEY idx_admin_approval_status (status, expires_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+      `);
+
+      await db.query(`
+        CREATE TABLE IF NOT EXISTS telegram_user_links (
+          user_id int(11) NOT NULL,
+          chat_id varchar(64) NOT NULL,
+          username varchar(120) DEFAULT NULL,
+          first_name varchar(120) DEFAULT NULL,
+          notifications_enabled tinyint(1) NOT NULL DEFAULT 1,
+          linked_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          PRIMARY KEY (user_id),
+          UNIQUE KEY uq_tg_user_chat (chat_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+      `);
+
+      await db.query(`
+        CREATE TABLE IF NOT EXISTS telegram_link_tokens (
+          token_hash char(64) NOT NULL,
+          user_id int(11) NOT NULL,
+          expires_at datetime NOT NULL,
+          created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (token_hash),
+          KEY idx_tg_link_user (user_id),
+          KEY idx_tg_link_exp (expires_at)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
       `);
 
@@ -351,10 +377,10 @@ const shouldThrottleCooldown = (cooldownKey, cooldownMs) => {
   return false;
 };
 
-const SEVERITY_BADGE = {
-  critical: "🚨 <b>CRITICAL SECURITY ALERT</b>",
-  warning: "⚠️ <b>SECURITY WARNING</b>",
-  info: "🛡️ <b>SECURITY NOTICE</b>",
+const SEVERITY_DOT = {
+  critical: "🔴",
+  warning: "🟡",
+  info: "🟢",
 };
 
 const recordSecurityEvent = async ({
@@ -410,24 +436,27 @@ const recordSecurityEvent = async ({
       return { eventId, alerted: false, reason: "COOLDOWN" };
     }
 
+    const dot = SEVERITY_DOT[severity] || "🟡";
+    const heading = title ? telegram.escapeHtml(title) : telegram.escapeHtml(eventType);
     const lines = [
-      SEVERITY_BADGE[severity] || SEVERITY_BADGE.warning,
-      title ? `📌 <b>${telegram.escapeHtml(title)}</b>` : `📌 <b>${telegram.escapeHtml(eventType)}</b>`,
+      `${dot} <b>${heading}</b>`,
       ``,
-      `🌐 <b>IP:</b> <code>${telegram.escapeHtml(clientIp)}</code>`,
-      `💻 <b>Device:</b> ${telegram.escapeHtml(deviceLabel)}`,
+      `• IP: <code>${telegram.escapeHtml(clientIp)}</code>`,
     ];
-    if (email) lines.push(`👤 <b>Account:</b> <code>${telegram.escapeHtml(email)}</code>`);
-    if (requestPath) lines.push(`🔗 <b>Path:</b> <code>${telegram.escapeHtml(requestPath)}</code>`);
+    if (email) lines.push(`• គណនី: <code>${telegram.escapeHtml(email)}</code>`);
+    if (requestPath) lines.push(`• ផ្លូវ: <code>${telegram.escapeHtml(requestPath)}</code>`);
+    if (deviceLabel && deviceLabel !== "Unknown client") {
+      lines.push(`• ឧបករណ៍: ${telegram.escapeHtml(deviceLabel)}`);
+    }
     if (details && typeof details === "object") {
       const summaryEntries = Object.entries(details)
         .filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== "")
-        .slice(0, 5);
+        .slice(0, 2);
       for (const [k, v] of summaryEntries) {
-        lines.push(`• <b>${telegram.escapeHtml(k)}:</b> ${telegram.escapeHtml(String(v).slice(0, 180))}`);
+        lines.push(`• ${telegram.escapeHtml(k)}: ${telegram.escapeHtml(String(v).slice(0, 120))}`);
       }
     }
-    lines.push(`🕒 <b>Time (KH):</b> ${formatPhnomPenhTime()}`);
+    lines.push(`• ម៉ោង: ${formatPhnomPenhTime()}`);
 
     const inlineRow = [];
     if (
@@ -438,11 +467,11 @@ const recordSecurityEvent = async ({
       clientIp !== "::1"
     ) {
       inlineRow.push({
-        text: `🚫 Block IP (${clientIp})`,
+        text: `ប្លុក IP (${clientIp})`,
         callback_data: `block_ip:${clientIp}`,
       });
     }
-    inlineRow.push({ text: "📋 Alerts", callback_data: "cmd:alerts" });
+    inlineRow.push({ text: "មើលប្រវត្តិ", callback_data: "cmd:alerts" });
 
     const { sent } = await sendToAllAdmins(lines.join("\n"), {
       reply_markup: { inline_keyboard: [inlineRow] },
@@ -458,12 +487,24 @@ const recordSecurityEvent = async ({
   }
 };
 
-// Fire-and-forget wrapper so security alerts never block or crash user requests
-const triggerSecurityAlert = (payload) => {
-  recordSecurityEvent(payload).catch((err) => {
+// Keep background security alerts alive on Vercel Serverless after res.json() finishes
+const runInBackground = (promise) => {
+  const safe = Promise.resolve(promise).catch((err) => {
     console.error("triggerSecurityAlert error:", err.message);
   });
+  try {
+    const vercelCtx = globalThis[Symbol.for("@vercel/request-context")]?.get?.();
+    if (typeof vercelCtx?.waitUntil === "function") {
+      vercelCtx.waitUntil(safe);
+    }
+  } catch {
+    // Non-Vercel runtime (local Node server)
+  }
+  return safe;
 };
+
+// Fire-and-forget wrapper so security alerts never block or crash user requests
+const triggerSecurityAlert = (payload) => runInBackground(recordSecurityEvent(payload));
 
 // ============================================================================
 // 1-TAP SUPER ADMIN TELEGRAM LOGIN APPROVAL
@@ -504,14 +545,12 @@ const createAdminLoginApproval = async ({ req, account, rememberMe = false, devi
   const approvalId = result.insertId;
 
   const text = [
-    `🔐 <b>សំណើចូលគណនី SUPER ADMIN (1-Tap Verify)</b>`,
-    `មានការព្យាយាម Login ចូលគណនី Admin ដោយប្រើពាក្យសម្ងាត់ត្រឹមត្រូវ៖`,
+    `🔐 <b>ផ្ទៀងផ្ទាត់ការចូល Super Admin</b>`,
     ``,
-    `👤 <b>Admin:</b> ${telegram.escapeHtml(account.full_name || account.email)} (<code>${telegram.escapeHtml(account.email)}</code>)`,
-    `🌐 <b>IP:</b> <code>${telegram.escapeHtml(ip)}</code>`,
-    `💻 <b>Device:</b> ${telegram.escapeHtml(deviceLabel)}`,
-    `🕒 <b>Time (KH):</b> ${formatPhnomPenhTime()}`,
-    `⏳ <b>ផុតកំណត់ក្នុង:</b> 5 នាទី`,
+    `• គណនី: <code>${telegram.escapeHtml(account.email)}</code>`,
+    `• ឧបករណ៍: ${telegram.escapeHtml(deviceLabel)}`,
+    `• IP: <code>${telegram.escapeHtml(ip)}</code>`,
+    `• ម៉ោង: ${formatPhnomPenhTime()} · ផុតកំណត់ 5 នាទី`,
     ``,
     `តើនេះជាបងផ្ទាល់មែនទេ?`,
   ].join("\n");
@@ -520,8 +559,8 @@ const createAdminLoginApproval = async ({ req, account, rememberMe = false, devi
     reply_markup: {
       inline_keyboard: [
         [
-          { text: "✅ ជាខ្ញុំផ្ទាល់ (Approve)", callback_data: `approve_login:${approvalId}` },
-          { text: "🚨 មិនមែនខ្ញុំទេ (Deny & Block)", callback_data: `deny_login:${approvalId}` },
+          { text: "អនុញ្ញាត", callback_data: `approve_login:${approvalId}` },
+          { text: "បដិសេធ & ប្លុក", callback_data: `deny_login:${approvalId}` },
         ],
       ],
     },
@@ -623,44 +662,199 @@ const decideAdminLoginApproval = async (approvalId, decision, actorLabel = "tele
   return { ok: true, status: nextStatus, record: row };
 };
 
-const notifyPaymentSuccess = async ({ userName, userEmail, courseTitle, amount, currency = "USD", orderId }) => {
-  try {
-    const settings = await getSettings();
-    if (!settings.payment_alerts) return;
-    const text = [
-      `💰 <b>ការទូទាត់ Bakong KHQR ជោគជ័យ!</b>`,
-      ``,
-      `👤 <b>សមាជិក:</b> ${telegram.escapeHtml(userName || "Member")} (<code>${telegram.escapeHtml(userEmail || "-")}</code>)`,
-      `📚 <b>វគ្គសិក្សា:</b> ${telegram.escapeHtml(courseTitle || "-")}`,
-      `💵 <b>ចំនួនទឹកប្រាក់:</b> <b>$${telegram.escapeHtml(amount)} ${telegram.escapeHtml(currency)}</b>`,
-      `🧾 <b>Order ID:</b> <code>${telegram.escapeHtml(orderId)}</code>`,
-      `🕒 <b>Time (KH):</b> ${formatPhnomPenhTime()}`,
-    ].join("\n");
-    await sendToAllAdmins(text);
-  } catch (err) {
-    console.error("notifyPaymentSuccess error:", err.message);
-  }
+const notifyPaymentSuccess = (payload) =>
+  runInBackground(
+    (async () => {
+      const { userName, userEmail, courseTitle, amount, currency = "USD", orderId } = payload || {};
+      const settings = await getSettings();
+      if (!settings.payment_alerts) return;
+      const text = [
+        `🟢 <b>ការទូទាត់ Bakong KHQR ជោគជ័យ</b>`,
+        ``,
+        `• សមាជិក: ${telegram.escapeHtml(userName || "Member")} (<code>${telegram.escapeHtml(userEmail || "-")}</code>)`,
+        `• វគ្គសិក្សា: ${telegram.escapeHtml(courseTitle || "-")}`,
+        `• ចំនួន: <b>$${telegram.escapeHtml(amount)} ${telegram.escapeHtml(currency)}</b> · #${telegram.escapeHtml(orderId)}`,
+        `• ម៉ោង: ${formatPhnomPenhTime()}`,
+      ].join("\n");
+      await sendToAllAdmins(text);
+    })(),
+  );
+
+const notifyNewUserSignup = (payload) =>
+  runInBackground(
+    (async () => {
+      const { fullName, email, role, req } = payload || {};
+      const settings = await getSettings();
+      if (!settings.new_user_alerts) return;
+      const ip = extractClientIp(req);
+      const text = [
+        `● <b>សមាជិកថ្មីទើបចុះឈ្មោះ</b>`,
+        ``,
+        `• ឈ្មោះ: ${telegram.escapeHtml(fullName)} (${telegram.escapeHtml(role)})`,
+        `• Email: <code>${telegram.escapeHtml(email)}</code>`,
+        `• IP: <code>${telegram.escapeHtml(ip)}</code> · ${formatPhnomPenhTime()}`,
+      ].join("\n");
+      await sendToAllAdmins(text);
+    })(),
+  );
+
+// ============================================================================
+// MEMBER 1-CLICK TELEGRAM LINKING & PERSONAL NOTIFICATIONS
+// ============================================================================
+
+const LINK_TOKEN_TTL_SECONDS = 900; // 15 minutes
+
+const createUserLinkToken = async (userId) => {
+  await ensureSecurityTables();
+  const rawToken = crypto.randomBytes(18).toString("base64url");
+  const tokenHash = sha256(rawToken);
+  await db.query(
+    "DELETE FROM telegram_link_tokens WHERE user_id = ? OR expires_at <= NOW()",
+    [Number(userId)],
+  );
+  await db.query(
+    `INSERT INTO telegram_link_tokens (token_hash, user_id, expires_at)
+     VALUES (?, ?, DATE_ADD(NOW(), INTERVAL ? SECOND))`,
+    [tokenHash, Number(userId), LINK_TOKEN_TTL_SECONDS],
+  );
+  return { token: rawToken, expiresInSeconds: LINK_TOKEN_TTL_SECONDS };
 };
 
-const notifyNewUserSignup = async ({ fullName, email, role, req }) => {
-  try {
-    const settings = await getSettings();
-    if (!settings.new_user_alerts) return;
-    const ip = extractClientIp(req);
-    const text = [
-      `🎉 <b>សមាជិកថ្មីទើបចុះឈ្មោះ!</b>`,
-      ``,
-      `👤 <b>ឈ្មោះ:</b> ${telegram.escapeHtml(fullName)}`,
-      `📧 <b>Email:</b> <code>${telegram.escapeHtml(email)}</code>`,
-      `🏷️ <b>Role:</b> <code>${telegram.escapeHtml(role)}</code>`,
-      `🌐 <b>IP:</b> <code>${telegram.escapeHtml(ip)}</code>`,
-      `🕒 <b>Time (KH):</b> ${formatPhnomPenhTime()}`,
-    ].join("\n");
-    await sendToAllAdmins(text);
-  } catch (err) {
-    console.error("notifyNewUserSignup error:", err.message);
-  }
+const consumeUserLinkToken = async ({ token, chatId, username, firstName }) => {
+  const clean = String(token || "").trim();
+  if (!clean || clean.length < 16) return { ok: false, reason: "INVALID" };
+  await ensureSecurityTables();
+  const tokenHash = sha256(clean);
+  const [rows] = await db.query(
+    `SELECT user_id, (expires_at <= NOW()) AS is_expired
+     FROM telegram_link_tokens
+     WHERE token_hash = ?
+     LIMIT 1`,
+    [tokenHash],
+  );
+  const row = rows[0];
+  if (!row) return { ok: false, reason: "NOT_FOUND" };
+  await db.query("DELETE FROM telegram_link_tokens WHERE token_hash = ?", [tokenHash]);
+  if (Number(row.is_expired) === 1) return { ok: false, reason: "EXPIRED" };
+
+  const cleanChatId = String(chatId).trim();
+  await db.query(
+    "DELETE FROM telegram_user_links WHERE chat_id = ? AND user_id != ?",
+    [cleanChatId, row.user_id],
+  );
+  await db.query(
+    `INSERT INTO telegram_user_links (user_id, chat_id, username, first_name, notifications_enabled)
+     VALUES (?, ?, ?, ?, 1)
+     ON DUPLICATE KEY UPDATE
+       chat_id = VALUES(chat_id),
+       username = VALUES(username),
+       first_name = VALUES(first_name),
+       notifications_enabled = 1`,
+    [
+      row.user_id,
+      cleanChatId,
+      username ? String(username).slice(0, 120) : null,
+      firstName ? String(firstName).slice(0, 120) : null,
+    ],
+  );
+  const [[user]] = await db.query(
+    "SELECT id, full_name, email, role FROM users WHERE id = ? LIMIT 1",
+    [row.user_id],
+  );
+  return { ok: true, user: user || { id: row.user_id } };
 };
+
+const getUserTelegramLink = async (userId) => {
+  await ensureSecurityTables();
+  const [rows] = await db.query(
+    `SELECT user_id, chat_id, username, first_name, notifications_enabled, linked_at
+     FROM telegram_user_links
+     WHERE user_id = ?
+     LIMIT 1`,
+    [Number(userId)],
+  );
+  return rows[0] || null;
+};
+
+const getUserLinkByChatId = async (chatId) => {
+  if (chatId === undefined || chatId === null) return null;
+  await ensureSecurityTables();
+  const [rows] = await db.query(
+    `SELECT l.user_id, l.chat_id, l.username, l.first_name, l.notifications_enabled, l.linked_at,
+            u.full_name, u.email, u.role
+     FROM telegram_user_links l
+     JOIN users u ON u.id = l.user_id
+     WHERE l.chat_id = ?
+     LIMIT 1`,
+    [String(chatId).trim()],
+  );
+  return rows[0] || null;
+};
+
+const setUserTelegramNotifications = async (userId, enabled) => {
+  await ensureSecurityTables();
+  const [result] = await db.query(
+    "UPDATE telegram_user_links SET notifications_enabled = ? WHERE user_id = ?",
+    [enabled ? 1 : 0, Number(userId)],
+  );
+  return result.affectedRows > 0;
+};
+
+const unlinkUserTelegram = async (userId) => {
+  await ensureSecurityTables();
+  const [result] = await db.query(
+    "DELETE FROM telegram_user_links WHERE user_id = ?",
+    [Number(userId)],
+  );
+  return result.affectedRows > 0;
+};
+
+const unlinkChatTelegram = async (chatId) => {
+  await ensureSecurityTables();
+  const [result] = await db.query(
+    "DELETE FROM telegram_user_links WHERE chat_id = ?",
+    [String(chatId).trim()],
+  );
+  return result.affectedRows > 0;
+};
+
+const MEMBER_NOTIF_LABELS = {
+  mentorship: "អ្នកណែនាំ 1:1",
+  skill_exchange: "ប្តូរជំនាញ (Skill Swap)",
+  session: "ថ្នាក់រៀនផ្ទាល់",
+  internship: "កម្មសិក្សា & ការងារ",
+  forum: "សហគមន៍",
+  system: "Smart Community",
+};
+
+const notifyLinkedUser = ({ userId, type = "system", title, message = "", link = "/notifications" }) =>
+  runInBackground(
+    (async () => {
+      if (!telegram.isConfigured() || !userId || type === "message") return;
+      const record = await getUserTelegramLink(userId);
+      if (!record || !Number(record.notifications_enabled)) return;
+
+      const label = MEMBER_NOTIF_LABELS[type] || "Smart Community";
+      const safeTitle = telegram.escapeHtml(String(title || label).slice(0, 140));
+      const safeMsg = message ? telegram.escapeHtml(String(message).slice(0, 260)) : "";
+      const targetUrl = /^https?:\/\//i.test(String(link || ""))
+        ? link
+        : `${telegram.getPublicAppUrl()}${String(link || "/notifications").startsWith("/") ? link : `/${link}`}`;
+
+      const lines = [
+        `● <b>${telegram.escapeHtml(label)}</b>`,
+        ``,
+        `<b>${safeTitle}</b>`,
+      ];
+      if (safeMsg) lines.push(safeMsg);
+
+      await telegram.sendMessage(record.chat_id, lines.join("\n"), {
+        reply_markup: {
+          inline_keyboard: [[{ text: "បើកមើលលើវេបសាយ", url: targetUrl }]],
+        },
+      });
+    })(),
+  );
 
 module.exports = {
   DEFAULT_SETTINGS,
@@ -687,4 +881,12 @@ module.exports = {
   decideAdminLoginApproval,
   notifyPaymentSuccess,
   notifyNewUserSignup,
+  createUserLinkToken,
+  consumeUserLinkToken,
+  getUserTelegramLink,
+  getUserLinkByChatId,
+  setUserTelegramNotifications,
+  unlinkUserTelegram,
+  unlinkChatTelegram,
+  notifyLinkedUser,
 };

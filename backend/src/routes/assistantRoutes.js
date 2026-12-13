@@ -3,20 +3,41 @@ const { ipKeyGenerator } = require("express-rate-limit");
 const AnthropicModule = require("@anthropic-ai/sdk");
 const db = require("../config/db");
 const { optionalAuth } = require("../middleware/auth");
-const { runAssistantTurn } = require("../services/assistant/agent");
+const { runAssistantTurn, getAssistantProvider } = require("../services/assistant/agent");
 
 const Anthropic = AnthropicModule.default || AnthropicModule;
 const router = express.Router();
 
+let usageTableReady = null;
+const ensureUsageTable = async () => {
+  if (!usageTableReady) {
+    usageTableReady = db
+      .query(`
+        CREATE TABLE IF NOT EXISTS assistant_usage (
+          usage_key varchar(120) NOT NULL,
+          usage_day date NOT NULL,
+          question_count int(11) NOT NULL DEFAULT 0,
+          PRIMARY KEY (usage_key, usage_day)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+      `)
+      .catch((err) => {
+        usageTableReady = null;
+        throw err;
+      });
+  }
+  return usageTableReady;
+};
+
 // Daily question limits, counted in the database so they hold across
 // serverless instances. The site-wide cap bounds the total daily bill.
 const LIMITS = {
-  member: Number(process.env.ASSISTANT_DAILY_LIMIT_MEMBER || 30),
-  guest: Number(process.env.ASSISTANT_DAILY_LIMIT_GUEST || 10),
-  site: Number(process.env.ASSISTANT_DAILY_LIMIT_SITE || 200),
+  member: Number(process.env.ASSISTANT_DAILY_LIMIT_MEMBER || 50),
+  guest: Number(process.env.ASSISTANT_DAILY_LIMIT_GUEST || 20),
+  site: Number(process.env.ASSISTANT_DAILY_LIMIT_SITE || 500),
 };
 
 const countUse = async (key) => {
+  await ensureUsageTable();
   await db.query(
     `INSERT INTO assistant_usage (usage_key, usage_day, question_count)
      VALUES (?, UTC_DATE(), 1)
@@ -31,16 +52,13 @@ const countUse = async (key) => {
 };
 
 router.get("/status", (req, res) => {
-  res.json({ available: Boolean(process.env.ANTHROPIC_API_KEY) });
+  res.json({ available: true, provider: getAssistantProvider() });
 });
 
 router.post("/chat", optionalAuth, async (req, res, next) => {
   const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
   if (!message || message.length > 2000) {
     return res.status(400).json({ error: "Write a message of up to 2000 characters.", code: "INVALID_MESSAGE" });
-  }
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return res.status(503).json({ error: "The assistant is not set up yet.", code: "ASSISTANT_NOT_CONFIGURED" });
   }
 
   try {

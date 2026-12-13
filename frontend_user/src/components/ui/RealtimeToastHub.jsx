@@ -46,8 +46,10 @@ const RealtimeToastHub = () => {
       );
       timers.current.push(timer);
     };
+    let lastMessageToastAt = 0;
     const handleMessage = (payload = {}) => {
       if (Number(payload.senderId) === Number(user.id)) return;
+      lastMessageToastAt = Date.now();
       pushToast({
         id: `message-${payload.id || Date.now()}`,
         type: "message",
@@ -56,6 +58,9 @@ const RealtimeToastHub = () => {
       });
     };
     const handleNotification = (payload = {}) => {
+      if (payload.type === "message" && Date.now() - lastMessageToastAt < 2500) {
+        return;
+      }
       pushToast({
         id: `notification-${payload.id || Date.now()}`,
         type: payload.type || "notification",

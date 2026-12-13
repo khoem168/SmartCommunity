@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   IoAddCircleOutline,
   IoChatbubbleEllipsesOutline,
@@ -28,6 +29,7 @@ import {
 } from "react-icons/io5";
 import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
+import AntigravityField from "../../components/ui/AntigravityField";
 import UserAvatar from "../../components/ui/UserAvatar";
 import { SkeletonGrid } from "../../components/ui/LoadingStates";
 import {
@@ -129,6 +131,7 @@ const Forum = () => {
   const { user } = useGlobleContext();
   const { language } = useLanguage();
   const isKm = language === "km";
+  const reduceMotion = useReducedMotion();
 
   const [categories, setCategories] = useState([]);
   const [posts, setPosts] = useState([]);
@@ -176,11 +179,42 @@ const Forum = () => {
       const categoryList = Array.isArray(categoryData)
         ? categoryData
         : categoryData?.categories || [];
-      const postList = Array.isArray(postData)
+      const rawPosts = Array.isArray(postData)
         ? postData
         : postData?.posts || [];
+      const postList = rawPosts.map((p) => {
+        const likeCount = Number(p.likeCount ?? p.likesCount ?? 0);
+        const answerCount = Number(p.answerCount ?? p.answersCount ?? 0);
+        const commentCount = Number(p.commentCount ?? p.commentsCount ?? 0);
+        const isSolved = Boolean(p.hasAcceptedAnswer ?? p.isSolved ?? false);
+        const author = p.author || {
+          id: p.authorId,
+          fullName: p.authorName || "Community Member",
+          avatarUrl: p.authorAvatar || "",
+          role: p.authorRole || "student",
+        };
+        return {
+          ...p,
+          author,
+          likesCount: likeCount,
+          likeCount,
+          answersCount: answerCount,
+          answerCount,
+          commentsCount: commentCount,
+          commentCount,
+          isSolved,
+          hasAcceptedAnswer: isSolved,
+        };
+      });
       setCategories(categoryList);
       setPosts(postList);
+      setLikedMap((prev) => {
+        const next = { ...prev };
+        postList.forEach((p) => {
+          if (typeof p.liked === "boolean") next[p.id] = p.liked;
+        });
+        return next;
+      });
       setForm((current) => ({
         ...current,
         categoryId: current.categoryId || categoryList[0]?.id || "",
@@ -248,8 +282,26 @@ const Forum = () => {
     setError("");
     setMessage("");
     try {
-      const created = await createForumPostRequest(form);
-      setPosts((current) => [created, ...current]);
+      const createdRes = await createForumPostRequest(form);
+      const rawCreated = createdRes?.post || createdRes;
+      if (rawCreated?.id && rawCreated?.title) {
+        const normalized = {
+          ...rawCreated,
+          author: rawCreated.author || {
+            id: rawCreated.authorId || user?.id,
+            fullName: rawCreated.authorName || user?.fullName || "Community Member",
+            avatarUrl: rawCreated.authorAvatar || user?.avatarUrl || "",
+            role: rawCreated.authorRole || user?.role || "student",
+          },
+          likesCount: Number(rawCreated.likeCount ?? rawCreated.likesCount ?? 0),
+          answersCount: Number(rawCreated.answerCount ?? rawCreated.answersCount ?? 0),
+          commentsCount: Number(rawCreated.commentCount ?? rawCreated.commentsCount ?? 0),
+          isSolved: Boolean(rawCreated.hasAcceptedAnswer ?? rawCreated.isSolved ?? false),
+        };
+        setPosts((current) => [normalized, ...current]);
+      } else {
+        await loadForum();
+      }
       setForm((current) => ({
         ...initialForm,
         categoryId: current.categoryId || categories[0]?.id || "",
@@ -288,13 +340,23 @@ const Forum = () => {
     if (user) {
       try {
         const res = await toggleForumPostLikeRequest(post.id);
-        if (typeof res?.likesCount === "number") {
+        const serverLikes =
+          typeof res?.likeCount === "number"
+            ? res.likeCount
+            : typeof res?.likesCount === "number"
+              ? res.likesCount
+              : null;
+        if (serverLikes !== null) {
           setPosts((prev) =>
             prev.map((p) =>
-              p.id === post.id ? { ...p, likesCount: res.likesCount } : p
+              p.id === post.id
+                ? { ...p, likesCount: serverLikes, likeCount: serverLikes }
+                : p
             )
           );
-          setLikedMap((prev) => ({ ...prev, [post.id]: Boolean(res.liked) }));
+          if (typeof res?.liked === "boolean") {
+            setLikedMap((prev) => ({ ...prev, [post.id]: res.liked }));
+          }
         }
       } catch {
         // Keep optimistic UI state
@@ -392,8 +454,9 @@ const Forum = () => {
 
   return (
     <main className="forum-page social-community-page">
-      {/* 1. COMPACT SOCIAL COMMUNITY HEADER + TECH REELS STORIES */}
+      {/* 1. CLEAN COMPACT COMMUNITY HEADER + QUICK TOPIC FILTER BAR */}
       <section className="social-community-top-banner">
+        <AntigravityField variant="subtle" />
         <div className="container">
           <div className="social-top-header-row">
             <div>
@@ -401,205 +464,129 @@ const Forum = () => {
                 <IoSparklesOutline />
                 {isKm
                   ? "សហគមន៍ចែករំលែកចំណេះដឹង • សំណួរ-ចម្លើយ"
-                  : "Community Knowledge Hub • Q&A • Quick Tips"}
+                  : "Community Knowledge Hub • Q&A"}
               </span>
               <h1 className="social-main-title">
                 {isKm
                   ? "សហគមន៍ Smart Community"
-                  : "Smart Community Social Feed"}
+                  : "Smart Community"}
               </h1>
               <p className="social-main-sub">
                 {isKm
-                  ? "ចែករំលែកចំណេះដឹងបច្ចេកវិទ្យា សួរសំណួរកូដ បង្ហាញស្នាដៃគម្រោង និងភ្ជាប់ទំនាក់ទំនងជាមួយមិត្តរួមជំនាញ។"
-                  : "Discover bite-sized tech tips, share projects, ask coding questions, and connect with peers and mentors."}
+                  ? "សួរសំណួរកូដ ចែករំលែកបទពិសោធន៍ និងពិភាក្សាជាមួយសិស្ស-និស្សិត និងអ្នកណែនាំក្នុងកន្លែងតែមួយ។"
+                  : "Ask coding questions, share insights, and connect with peers and mentors in one clean space."}
               </p>
             </div>
 
-            <div className="social-mini-kpis">
-              <div className="social-kpi-pill">
-                <strong>{stats.posts}</strong>
-                <span>{isKm ? "ការបង្ហោះ" : "Posts"}</span>
-              </div>
-              <div className="social-kpi-pill">
-                <strong>{stats.interactions}</strong>
-                <span>{isKm ? "សកម្មភាព" : "Interactions"}</span>
-              </div>
-              <div className="social-kpi-pill">
-                <strong>{stats.solved}</strong>
-                <span>{isKm ? "ដំណោះស្រាយ" : "Solved"}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* TIKTOK / STORIES INSPIRED "TECH REELS & QUICK INSIGHTS" BAR */}
-          <div className="tech-reels-strip-wrap">
-            <div className="reels-strip-header">
-              <span className="reels-badge-title">
-                <IoFlameOutline />{" "}
-                {isKm
-                  ? "ប្រធានបទពេញនិយម"
-                  : "Popular topics"}
-              </span>
-              {search && (
-                <button
-                  type="button"
-                  className="reels-reset-btn"
-                  onClick={() => {
-                    setSearch("");
-                    setSearchInput("");
-                  }}
-                >
-                  {isKm ? "បង្ហាញទាំងអស់វិញ ✕" : "Show All Posts ✕"}
-                </button>
-              )}
-            </div>
-            <div className="tech-reels-grid">
-              {TECH_REELS_STORIES.map((reel) => {
-                const ReelIcon = reel.Icon;
-                return (
-                  <button
-                    key={reel.id}
-                    type="button"
-                    className="tech-reel-card"
-                    style={{ background: reel.gradient }}
-                    onClick={() => {
-                      setSearchInput(reel.searchKeyword);
-                      setSearch(reel.searchKeyword);
-                    }}
-                  >
-                    <span className="reel-top-tag">
-                      {ReelIcon && <ReelIcon />}
-                      <span>{isKm ? reel.tagKm : reel.tagEn}</span>
-                    </span>
-                    <strong className="reel-card-title">
-                      {isKm ? reel.titleKm : reel.titleEn}
-                    </strong>
-                    <div className="reel-card-footer">
-                      <span>{isKm ? "មើលប្រធានបទនេះ →" : "Explore topic →"}</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. THREE-COLUMN SOCIAL MEDIA WORKSPACE */}
-      <section className="container social-three-col-layout">
-        {/* LEFT SIDEBAR: PROFILE CARD + CHANNEL FILTER + QUICK LINKS */}
-        <aside className="social-left-sidebar">
-          <div className="social-sidebar-card profile-mini-card glass">
-            {user ? (
-              <>
-                <div className="mini-profile-top">
-                  <UserAvatar user={user} size={54} />
-                  <div>
-                    <strong>{user.fullName}</strong>
-                    <span>{translateRoleBadge(user.role, isKm)}</span>
-                  </div>
-                </div>
-                <div className="mini-profile-links">
-                  <Link to="/profile" className="mini-Quick-link">
-                    <IoPeopleOutline />{" "}
-                    {isKm ? "ប្រវត្តិរូបរបស់ខ្ញុំ" : "My Profile"}
-                  </Link>
-                  <Link to="/cv-studio" className="mini-Quick-link highlight">
-                    <IoDocumentTextOutline />{" "}
-                    {isKm
-                      ? "បង្កើត CV ឥតគិតថ្លៃ (PDF)"
-                      : "Free CV Builder (PDF)"}
-                  </Link>
-                  <Link to="/skill-exchange" className="mini-Quick-link">
-                    <IoRepeatOutline />{" "}
-                    {isKm ? "ផ្លាស់ប្តូរជំនាញគ្នា" : "Peer Skill Swap"}
-                  </Link>
-                </div>
-              </>
-            ) : (
-              <div className="mini-guest-box">
-                <h3>
-                  {isKm ? "ចូលរួមសហគមន៍របស់យើង!" : "Join Smart Community!"}
-                </h3>
-                <p>
-                  {isKm
-                    ? "បង្កើតគណនីឥតគិតថ្លៃ ដើម្បីបង្ហោះសំណួរ ចែករំលែកចំណេះដឹង និងបង្កើត PDF CV។"
-                    : "Sign in to share posts, comment, and build your free PDF CV."}
-                </p>
-                <div className="mini-guest-btns">
-                  <Link to="/login" className="btn primary btn-full">
-                    {isKm ? "ចូលគណនី" : "Sign In"}
-                  </Link>
-                  <Link to="/cv-studio" className="btn outline btn-full">
-                    <IoDocumentTextOutline />{" "}
-                    <span>{isKm ? "សាកល្បងបង្កើត CV ឥតគិតថ្លៃ" : "Try Free CV Builder"}</span>
-                  </Link>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Topic Channels */}
-          <div className="social-sidebar-card channels-card glass">
-            <h3 className="sidebar-box-title">
-              <IoPricetagsOutline />{" "}
-              {isKm ? "ប្រធានបទសហគមន៍" : "Topic Channels"}
-            </h3>
-            <div className="channel-nav-list">
+            <div className="social-hero-cta">
               <button
                 type="button"
-                className={`channel-nav-item ${
-                  !selectedCategory && !showSavedOnly ? "active" : ""
-                }`}
+                className="btn primary social-new-post-btn"
                 onClick={() => {
-                  setSelectedCategory("");
-                  setShowSavedOnly(false);
+                  if (!user) {
+                    window.location.href = "/login?redirect=%2Fforum";
+                    return;
+                  }
+                  setShowComposer(true);
+                  document
+                    .getElementById("forum-composer-anchor")
+                    ?.scrollIntoView({ behavior: "smooth", block: "center" });
                 }}
               >
-                <span className="channel-hash">#</span>
-                <span>
-                  {isKm ? "មើលទាំងអស់" : "All Community Feed"}
-                </span>
+                <IoAddCircleOutline />
+                <span>{isKm ? "បង្កើតការបង្ហោះថ្មី" : "New Post"}</span>
               </button>
+            </div>
+          </div>
 
-              {categories.map((category) => (
+          {/* Clean single-row Topic Channel Rail (Replaces noisy KPIs & giant gradient reel cards) */}
+          <div className="forum-topic-rail" role="tablist" aria-label={isKm ? "ប្រធានបទសហគមន៍" : "Community topics"}>
+            <button
+              type="button"
+              className={`forum-topic-pill ${!selectedCategory && !showSavedOnly ? "active" : ""}`}
+              onClick={() => {
+                setSelectedCategory("");
+                setShowSavedOnly(false);
+              }}
+            >
+              {!selectedCategory && !showSavedOnly && (
+                <motion.span
+                  layoutId="forum-topic-pill"
+                  className="sc-gliding-pill-bg"
+                  aria-hidden="true"
+                  transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 32 }}
+                />
+              )}
+              <span># {isKm ? "ទាំងអស់" : "All Topics"}</span>
+            </button>
+            {categories.map((category) => {
+              const isCatActive = selectedCategory === category.slug && !showSavedOnly;
+              return (
                 <button
                   key={category.id}
                   type="button"
-                  className={`channel-nav-item ${
-                    selectedCategory === category.slug ? "active" : ""
-                  }`}
+                  className={`forum-topic-pill ${isCatActive ? "active" : ""}`}
                   onClick={() => {
                     setSelectedCategory(category.slug);
                     setShowSavedOnly(false);
                   }}
                 >
+                  {isCatActive && (
+                    <motion.span
+                      layoutId="forum-topic-pill"
+                      className="sc-gliding-pill-bg"
+                      aria-hidden="true"
+                      transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 32 }}
+                    />
+                  )}
                   <span
                     className="channel-dot"
-                    style={{ background: category.color || "#2563eb" }}
+                    style={{ background: isCatActive ? "#ffffff" : (category.color || "#2563eb") }}
                   />
                   <span>{translateCategoryName(category.name, isKm)}</span>
                 </button>
-              ))}
-
+              );
+            })}
+            <button
+              type="button"
+              className={`forum-topic-pill ${showSavedOnly ? "active" : ""}`}
+              onClick={() => setShowSavedOnly((prev) => !prev)}
+            >
+              {showSavedOnly && (
+                <motion.span
+                  layoutId="forum-topic-pill"
+                  className="sc-gliding-pill-bg"
+                  aria-hidden="true"
+                  transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 32 }}
+                />
+              )}
+              <IoBookmarkOutline />
+              <span>
+                {isKm
+                  ? `បានរក្សាទុក (${savedPosts.length})`
+                  : `Saved (${savedPosts.length})`}
+              </span>
+            </button>
+            {search && (
               <button
                 type="button"
-                className={`channel-nav-item ${showSavedOnly ? "active" : ""}`}
-                onClick={() => setShowSavedOnly((prev) => !prev)}
+                className="reels-reset-btn"
+                onClick={() => {
+                  setSearch("");
+                  setSearchInput("");
+                }}
               >
-                <IoBookmarkOutline />
-                <span>
-                  {isKm
-                    ? `បានរក្សាទុក (${savedPosts.length})`
-                    : `Saved Posts (${savedPosts.length})`}
-                </span>
+                {isKm ? "សម្អាតការស្វែងរក ✕" : "Clear search ✕"}
               </button>
-            </div>
+            )}
           </div>
-        </aside>
+        </div>
+      </section>
 
-        {/* CENTER COLUMN: INLINE COMPOSER + INTERACTIVE SOCIAL FEED */}
-        <div className="social-center-feed">
+      {/* 2. FOCUSED TWO-COLUMN COMMUNITY LAYOUT */}
+      <section className="container social-two-col-layout">
+        {/* MAIN COLUMN: INLINE COMPOSER + INTERACTIVE SOCIAL FEED */}
+        <div className="social-center-feed" id="forum-composer-anchor">
           {error && <div className="forum-alert error">{error}</div>}
           {message && <div className="forum-alert success">{message}</div>}
 
@@ -807,56 +794,72 @@ const Forum = () => {
             </form>
 
             <div className="social-filter-pills">
-              <button
-                type="button"
-                className={`feed-tab-pill ${
-                  sort === "popular" && !postType ? "active" : ""
-                }`}
-                onClick={() => {
-                  setSort("popular");
-                  setPostType("");
-                  setShowSavedOnly(false);
-                }}
-              >
-                <IoFlameOutline /> {isKm ? "ពេញនិយម" : "Trending"}
-              </button>
-              <button
-                type="button"
-                className={`feed-tab-pill ${
-                  sort === "latest" && !postType ? "active" : ""
-                }`}
-                onClick={() => {
-                  setSort("latest");
-                  setPostType("");
-                  setShowSavedOnly(false);
-                }}
-              >
-                <IoSparklesOutline /> {isKm ? "ថ្មីៗបំផុត" : "Latest"}
-              </button>
-              <button
-                type="button"
-                className={`feed-tab-pill ${
-                  postType === "question" ? "active" : ""
-                }`}
-                onClick={() => {
-                  setPostType(postType === "question" ? "" : "question");
-                  setShowSavedOnly(false);
-                }}
-              >
-                <IoHelpBuoyOutline /> {isKm ? "សំណួរកូដ" : "Questions"}
-              </button>
-              <button
-                type="button"
-                className={`feed-tab-pill ${
-                  sort === "unanswered" ? "active" : ""
-                }`}
-                onClick={() => {
-                  setSort("unanswered");
-                  setShowSavedOnly(false);
-                }}
-              >
-                <IoChatbubbleEllipsesOutline /> {isKm ? "រង់ចាំចម្លើយ" : "Unanswered"}
-              </button>
+              {[
+                {
+                  id: "popular",
+                  active: sort === "popular" && !postType,
+                  Icon: IoFlameOutline,
+                  label: isKm ? "ពេញនិយម" : "Trending",
+                  onClick: () => {
+                    setSort("popular");
+                    setPostType("");
+                    setShowSavedOnly(false);
+                  },
+                },
+                {
+                  id: "latest",
+                  active: sort === "latest" && !postType,
+                  Icon: IoSparklesOutline,
+                  label: isKm ? "ថ្មីៗបំផុត" : "Latest",
+                  onClick: () => {
+                    setSort("latest");
+                    setPostType("");
+                    setShowSavedOnly(false);
+                  },
+                },
+                {
+                  id: "question",
+                  active: postType === "question",
+                  Icon: IoHelpBuoyOutline,
+                  label: isKm ? "សំណួរកូដ" : "Questions",
+                  onClick: () => {
+                    setPostType(postType === "question" ? "" : "question");
+                    setShowSavedOnly(false);
+                  },
+                },
+                {
+                  id: "unanswered",
+                  active: sort === "unanswered" && !postType,
+                  Icon: IoChatbubbleEllipsesOutline,
+                  label: isKm ? "រង់ចាំចម្លើយ" : "Unanswered",
+                  onClick: () => {
+                    setSort("unanswered");
+                    setPostType("");
+                    setShowSavedOnly(false);
+                  },
+                },
+              ].map((pill) => {
+                const PillIcon = pill.Icon;
+                return (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    className={`feed-tab-pill ${pill.active ? "active" : ""}`}
+                    onClick={pill.onClick}
+                  >
+                    {pill.active && (
+                      <motion.span
+                        layoutId="forum-sort-pill"
+                        className="sc-gliding-pill-bg"
+                        aria-hidden="true"
+                        transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 32 }}
+                      />
+                    )}
+                    <PillIcon />
+                    <span>{pill.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -1102,17 +1105,23 @@ const Forum = () => {
 
                         {answersList.length > 0 ? (
                           <div className="inline-answers-list">
-                            {answersList.slice(0, 3).map((ans) => (
+                            {answersList.slice(0, 3).map((ans) => {
+                              const ansAuthorName =
+                                ans.authorName || ans.author?.fullName || "Member";
+                              const ansAuthorAvatar =
+                                ans.authorAvatar || ans.author?.avatarUrl || "";
+                              return (
                               <div key={ans.id} className="inline-answer-item">
                                 <UserAvatar
-                                  user={ans.author || { fullName: "Member" }}
+                                  user={{
+                                    fullName: ansAuthorName,
+                                    avatarUrl: ansAuthorAvatar,
+                                  }}
                                   size={32}
                                 />
                                 <div className="inline-answer-bubble">
                                   <div className="inline-ans-top">
-                                    <strong>
-                                      {ans.author?.fullName || "Member"}
-                                    </strong>
+                                    <strong>{ansAuthorName}</strong>
                                     {ans.isAccepted && (
                                       <span className="ans-accepted-pill">
                                         ✓ {isKm ? "ចម្លើយត្រឹមត្រូវ" : "Accepted"}
@@ -1122,7 +1131,8 @@ const Forum = () => {
                                   <p>{ans.body}</p>
                                 </div>
                               </div>
-                            ))}
+                              );
+                            })}
                             <Link
                               to={`/forum/${post.id}`}
                               className="view-full-thread-link"
@@ -1181,12 +1191,35 @@ const Forum = () => {
           </div>
         </div>
 
-        {/* RIGHT SIDEBAR: TRENDING DISCUSSIONS & ECOSYSTEM SHORTCUTS */}
+        {/* RIGHT SIDEBAR: CLEAN TRENDING & JOIN PROMPT */}
         <aside className="social-right-sidebar">
+          {!user && (
+            <div className="social-sidebar-card glass">
+              <div className="mini-guest-box">
+                <h3>
+                  {isKm ? "ចូលរួមសហគមន៍ដោយឥតគិតថ្លៃ" : "Join Smart Community Free"}
+                </h3>
+                <p>
+                  {isKm
+                    ? "បង្កើតគណនី ដើម្បីសួរសំណួរកូដ បញ្ចេញមតិ និងរក្សាទុកអត្ថបទសំខាន់ៗ។"
+                    : "Create a free account to ask coding questions, reply to peers, and save threads."}
+                </p>
+                <div className="mini-guest-btns">
+                  <Link to="/register?redirect=%2Fforum" className="btn primary btn-full">
+                    {isKm ? "បង្កើតគណនីឥតគិតថ្លៃ" : "Create Free Account"}
+                  </Link>
+                  <Link to="/login?redirect=%2Fforum" className="btn outline btn-full">
+                    {isKm ? "ចូលគណនី" : "Sign In"}
+                  </Link>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="social-sidebar-card trending-card glass">
             <h3 className="sidebar-box-title">
               <IoFlameOutline style={{ color: "#f97316" }} />{" "}
-              {isKm ? "កំពុងពេញនិយម" : "Trending Discussions"}
+              {isKm ? "ប្រធានបទកំពុងពេញនិយម" : "Trending Discussions"}
             </h3>
             <div className="trending-list">
               {trendingPosts.map((tp, idx) => (
@@ -1212,53 +1245,6 @@ const Forum = () => {
                   </div>
                 </Link>
               ))}
-            </div>
-          </div>
-
-          <div className="social-sidebar-card ecosystem-promo-card glass">
-            <h3 className="sidebar-box-title">
-              <IoSchoolOutline style={{ color: "#2563eb" }} />{" "}
-              {isKm ? "ភ្ជាប់ទំនាក់ទំនងក្នុងសហគមន៍" : "Community Ecosystem"}
-            </h3>
-            <p className="promo-desc">
-              {isKm
-                ? "ក្រៅពីការពិភាក្សាលើ Feed អ្នកអាចផ្លាស់ប្តូរជំនាញ 1:1 ឬបង្កើត PDF CV ដោយឥតគិតថ្លៃ!"
-                : "Beyond the feed, swap skills with peers 1:1 or generate your free ATS PDF CV!"}
-            </p>
-            <div className="promo-links-stack">
-              <Link to="/cv-studio" className="promo-action-card">
-                <IoDocumentTextOutline className="promo-ico" />
-                <div>
-                  <strong>
-                    {isKm ? "បង្កើត PDF CV ឥតគិតថ្លៃ" : "Free PDF CV Builder"}
-                  </strong>
-                  <small>
-                    {isKm ? "4 ទម្រង់ស្អាតៗ • ទាញយកភ្លាម" : "4 Templates • Instant PDF"}
-                  </small>
-                </div>
-              </Link>
-              <Link to="/skill-exchange" className="promo-action-card">
-                <IoRepeatOutline className="promo-ico" />
-                <div>
-                  <strong>
-                    {isKm ? "ផ្លាស់ប្តូរជំនាញ (Skill Swap)" : "Peer Skill Exchange"}
-                  </strong>
-                  <small>
-                    {isKm ? "រៀន និងបង្រៀនគ្នាដោយឥតគិតថ្លៃ" : "Learn & teach peers for free"}
-                  </small>
-                </div>
-              </Link>
-              <Link to="/mentorship" className="promo-action-card">
-                <IoPeopleOutline className="promo-ico" />
-                <div>
-                  <strong>
-                    {isKm ? "ជួបអ្នកណែនាំជំនាញ 1:1" : "1:1 Expert Mentors"}
-                  </strong>
-                  <small>
-                    {isKm ? "ប្រឹក្សាអាជីព និងកូដផ្ទាល់" : "Book career & code reviews"}
-                  </small>
-                </div>
-              </Link>
             </div>
           </div>
         </aside>

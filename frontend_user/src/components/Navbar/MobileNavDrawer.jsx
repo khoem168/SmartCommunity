@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   FiX,
   FiChevronDown,
@@ -10,6 +11,7 @@ import {
   FiUser,
   FiArrowRight,
   FiBell,
+  FiGlobe,
 } from "react-icons/fi";
 import logo from "../../assets/logo/logo-mark.png";
 import UserAvatar from "../ui/UserAvatar";
@@ -29,6 +31,7 @@ export default function MobileNavDrawer({
 }) {
   const location = useLocation();
   const isKm = language === "km";
+  const reduceMotion = useReducedMotion();
   // Open the first pillar by default on mobile
   const [expandedPillarId, setExpandedPillarId] = useState(
     pillars[0]?.id || "learning",
@@ -61,20 +64,32 @@ export default function MobileNavDrawer({
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
-
   return (
-    <div
-      className="mobile-drawer-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Navigation menu"
-      onClick={onClose}
-    >
-      <div
-        className="mobile-drawer-content"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          className="mobile-drawer-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation menu"
+          onClick={onClose}
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={reduceMotion ? { opacity: 0 } : { opacity: 0 }}
+          transition={reduceMotion ? { duration: 0 } : { duration: 0.2 }}
+        >
+          <motion.div
+            className="mobile-drawer-content"
+            onClick={(e) => e.stopPropagation()}
+            initial={reduceMotion ? false : { x: "100%" }}
+            animate={{ x: 0 }}
+            exit={reduceMotion ? { opacity: 0 } : { x: "100%" }}
+            transition={
+              reduceMotion
+                ? { duration: 0 }
+                : { type: "spring", stiffness: 360, damping: 34 }
+            }
+          >
         {/* Drawer Header */}
         <div className="mobile-drawer-header">
           <Link to="/" className="nav-glass-logo" onClick={onClose}>
@@ -128,34 +143,34 @@ export default function MobileNavDrawer({
               <div className="drawer-guest-actions">
                 <Link
                   to="/login"
-                  className="drawer-auth-btn primary"
+                  className="drawer-auth-btn outline"
                   onClick={onClose}
                 >
                   {isKm ? "ចូលគណនី" : "Sign in"}
                 </Link>
                 <Link
                   to="/register"
-                  className="drawer-auth-btn outline"
+                  className="drawer-auth-btn primary"
                   onClick={onClose}
                 >
-                  {isKm ? "ចុះឈ្មោះ" : "Register"}
+                  {isKm ? "ចុះឈ្មោះ" : "Get Started"}
                 </Link>
               </div>
             </div>
           )}
 
-          <div className="drawer-quick-shortcuts">
-            <Link
-              to={workspace.path}
-              className={`drawer-workspace-btn ${!user ? "is-guest" : ""}`}
-              onClick={onClose}
-            >
-              <FiLayout className="workspace-icon" />
-              <span>{isKm ? workspace.labelKm : workspace.labelEn}</span>
-              <FiArrowRight className="workspace-arrow" />
-            </Link>
+          {user && (
+            <div className="drawer-quick-shortcuts">
+              <Link
+                to={workspace.path}
+                className="drawer-workspace-btn"
+                onClick={onClose}
+              >
+                <FiLayout className="workspace-icon" />
+                <span>{isKm ? workspace.labelKm : workspace.labelEn}</span>
+                <FiArrowRight className="workspace-arrow" />
+              </Link>
 
-            {user && (
               <Link
                 to="/notifications"
                 className="drawer-notif-btn"
@@ -178,8 +193,8 @@ export default function MobileNavDrawer({
                   <FiArrowRight className="workspace-arrow" />
                 )}
               </Link>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         {/* Accordion Pillars */}
@@ -213,45 +228,58 @@ export default function MobileNavDrawer({
                   />
                 </button>
 
-                {isExpanded && (
-                  <div className="drawer-pillar-links">
-                    {pillar.items.map((item) => {
-                      const Icon = item.icon;
-                      const isActive =
-                        item.path === "/"
-                          ? location.pathname === "/"
-                          : location.pathname.startsWith(item.path);
+                <AnimatePresence initial={false}>
+                  {isExpanded && (
+                    <motion.div
+                      className="drawer-pillar-links"
+                      initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                      transition={
+                        reduceMotion
+                          ? { duration: 0 }
+                          : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }
+                      }
+                      style={{ overflow: "hidden" }}
+                    >
+                      {pillar.items.map((item) => {
+                        const Icon = item.icon;
+                        const isActive =
+                          item.path === "/"
+                            ? location.pathname === "/"
+                            : location.pathname.startsWith(item.path);
 
-                      return (
-                        <Link
-                          key={item.path}
-                          to={item.path}
-                          className={`drawer-item-link ${
-                            isActive ? "active" : ""
-                          }`}
-                          onClick={onClose}
-                        >
-                          <div
-                            className={`drawer-item-icon ${
-                              item.color || "blue"
+                        return (
+                          <Link
+                            key={item.path}
+                            to={item.path}
+                            className={`drawer-item-link ${
+                              isActive ? "active" : ""
                             }`}
+                            onClick={onClose}
                           >
-                            <Icon />
-                          </div>
-                          <div className="drawer-item-text">
-                            <span className="drawer-item-title">
-                              {isKm ? item.labelKm : item.labelEn}
-                            </span>
-                            <small className="drawer-item-desc">
-                              {isKm ? item.descKm : item.descEn}
-                            </small>
-                          </div>
-                          {isActive && <span className="drawer-active-dot" />}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
+                            <div
+                              className={`drawer-item-icon ${
+                                item.color || "blue"
+                              }`}
+                            >
+                              <Icon />
+                            </div>
+                            <div className="drawer-item-text">
+                              <span className="drawer-item-title">
+                                {isKm ? item.labelKm : item.labelEn}
+                              </span>
+                              <small className="drawer-item-desc">
+                                {isKm ? item.descKm : item.descEn}
+                              </small>
+                            </div>
+                            {isActive && <span className="drawer-active-dot" />}
+                          </Link>
+                        );
+                      })}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             );
           })}
@@ -265,7 +293,8 @@ export default function MobileNavDrawer({
               className="drawer-action-btn"
               onClick={onToggleLanguage}
             >
-              <span>{language === "km" ? "🇰🇭 ភាសាខ្មែរ" : "🇬🇧 English"}</span>
+              <FiGlobe className="lang-globe-icon" aria-hidden="true" />
+              <span>{language === "km" ? "English" : "ភាសាខ្មែរ"}</span>
             </button>
 
             <button
@@ -274,7 +303,15 @@ export default function MobileNavDrawer({
               onClick={onToggleTheme}
             >
               {isDark ? <FiSun /> : <FiMoon />}
-              <span>{isDark ? "Light Mode" : "Dark Mode"}</span>
+              <span>
+                {isDark
+                  ? isKm
+                    ? "ផ្ទៃភ្លឺ"
+                    : "Light Mode"
+                  : isKm
+                    ? "ផ្ទៃងងឹត"
+                    : "Dark Mode"}
+              </span>
             </button>
           </div>
 
@@ -300,7 +337,9 @@ export default function MobileNavDrawer({
             </div>
           )}
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

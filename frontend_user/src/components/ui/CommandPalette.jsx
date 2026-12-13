@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   FiSearch,
   FiX,
@@ -36,6 +37,7 @@ export default function CommandPalette() {
   const { language, setLanguage } = useLanguage();
   const { isDark, toggleTheme } = useTheme();
   const { user, logout } = useGlobleContext();
+  const reduceMotion = useReducedMotion();
 
   const isKm = language === "km";
 
@@ -100,8 +102,8 @@ export default function CommandPalette() {
         category: isKm ? "ទំព័រ" : "Navigation",
         title: isKm ? "វគ្គសិក្សាទាំងអស់" : "Browse Courses",
         subtitle: isKm
-          ? "ស្វែងរកវគ្គសិក្សា ២០+ ជាមួយឯកសារមេរៀន PDF ឥតគិតថ្លៃ និងវីដេអូពេញលេញ $12"
-          : "Explore 20+ courses with Free PDF guides & $12 Full Access",
+          ? "ស្វែងរកវគ្គសិក្សា ២០+ ជាមួយឯកសារមេរៀន PDF ឥតគិតថ្លៃ និងវីដេអូមេរៀន"
+          : "Explore 20+ courses with Free PDF guides & HD video lessons",
         keywords: "courses learn study video pdf react node python",
         icon: FiBookOpen,
         action: () => navigate("/courses"),
@@ -209,7 +211,7 @@ export default function CommandPalette() {
         id: "course-web",
         category: isKm ? "វគ្គសិក្សាពេញនិយម" : "Featured Courses",
         title: isKm ? "ការអភិវឌ្ឍគេហទំព័រ Full-Stack" : "Full-Stack Web Development",
-        subtitle: "React 19, Node.js, Express & MongoDB · Free PDF / $12.00",
+        subtitle: "React, Node.js, Express & MySQL · Free PDF & Video",
         keywords: "web react node fullstack javascript",
         icon: FiBookOpen,
         action: () => navigate("/courses?search=Web"),
@@ -218,7 +220,7 @@ export default function CommandPalette() {
         id: "course-uiux",
         category: isKm ? "វគ្គសិក្សាពេញនិយម" : "Featured Courses",
         title: isKm ? "ការរចនា UX/UI Design" : "UX/UI Design Essentials",
-        subtitle: "Figma, Design Systems & Prototyping · Free PDF / $12.00",
+        subtitle: "Figma, Design Systems & Prototyping · Free PDF & Video",
         keywords: "design figma ui ux prototype",
         icon: FiBookOpen,
         action: () => navigate("/courses?search=Design"),
@@ -227,39 +229,39 @@ export default function CommandPalette() {
         id: "course-python",
         category: isKm ? "វគ្គសិក្សាពេញនិយម" : "Featured Courses",
         title: "Python & AI Engineering",
-        subtitle: "Machine Learning, LLM APIs & Automation · Free PDF / $12.00",
+        subtitle: "Machine Learning, LLM APIs & Automation · Free PDF & Video",
         keywords: "python ai ml data science",
         icon: FiBookOpen,
         action: () => navigate("/courses?search=Python"),
       },
 
-      // Mentors
+      // Mentors (Harmonized with CMU Research & Mentorship Team)
       {
         id: "mentor-muy",
         category: isKm ? "អ្នកណែនាំ" : "Verified Mentors",
         title: "Muy Kalin",
-        subtitle: isKm ? "អ្នកណែនាំ Full-Stack & Cloud Architecture" : "Full-Stack & Cloud Architecture Mentor",
-        keywords: "mentor muy kalin fullstack cloud",
+        subtitle: isKm ? "ប្រធានគម្រោង • Lead Software Developer" : "Project Leader • Lead Software Developer",
+        keywords: "mentor muy kalin fullstack architecture project leader",
         icon: FiUsers,
-        action: () => navigate("/mentorship?search=Muy"),
+        action: () => navigate("/mentorship/muy-kalin"),
       },
       {
-        id: "mentor-sophea",
+        id: "mentor-pisey",
         category: isKm ? "អ្នកណែនាំ" : "Verified Mentors",
-        title: "Sophea Chan",
-        subtitle: isKm ? "អ្នកណែនាំ UI/UX & Design Thinking" : "UI/UX & Design Thinking Mentor",
-        keywords: "mentor sophea chan ui ux design",
+        title: "Horn Pisey",
+        subtitle: isKm ? "អ្នកដឹកនាំការរចនា UX/UI & Frontend" : "Senior Frontend Architect • UX/UI Lead",
+        keywords: "mentor horn pisey ui ux design figma frontend",
         icon: FiUsers,
-        action: () => navigate("/mentorship?search=Sophea"),
+        action: () => navigate("/mentorship/horn-pisey"),
       },
       {
         id: "mentor-heang",
         category: isKm ? "អ្នកណែនាំ" : "Verified Mentors",
         title: "Heang Chheng Khoem",
-        subtitle: isKm ? "អ្នកណែនាំ Backend & System Scalability" : "Backend & System Scalability Mentor",
-        keywords: "mentor heang chheng khoem backend architecture",
+        subtitle: isKm ? "ប្រព័ន្ធ AI និង Backend Architecture" : "AI Systems & Backend Lead",
+        keywords: "mentor heang chheng khoem backend ai architecture",
         icon: FiUsers,
-        action: () => navigate("/mentorship?search=Heang"),
+        action: () => navigate("/mentorship/heang-chheng-khoem"),
       },
 
       // Quick Actions
@@ -346,19 +348,33 @@ export default function CommandPalette() {
     }
   }, [selectedIndex]);
 
-  if (!isOpen) return null;
-
   return (
-    <div
-      className="cmd-backdrop glass"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Command Palette"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) setIsOpen(false);
-      }}
-    >
-      <div className="cmd-modal-card ios-glass-card">
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          className="cmd-backdrop glass"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Command Palette"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsOpen(false);
+          }}
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={reduceMotion ? { duration: 0 } : { duration: 0.16 }}
+        >
+          <motion.div
+            className="cmd-modal-card ios-glass-card"
+            initial={reduceMotion ? false : { opacity: 0, y: -14, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -10, scale: 0.97 }}
+            transition={
+              reduceMotion
+                ? { duration: 0 }
+                : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }
+            }
+          >
         {/* Search Input Bar */}
         <div className="cmd-search-bar">
           <FiSearch className="cmd-search-icon" aria-hidden="true" />
@@ -456,7 +472,9 @@ export default function CommandPalette() {
           </div>
           <span className="cmd-brand-tag">Smart Community Spotlight</span>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

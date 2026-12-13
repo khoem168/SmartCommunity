@@ -905,7 +905,7 @@ export const translations = {
       fullNamePlaceholder: "Enter your name",
       role: "Role",
       createPassword: "Create a password",
-      repeatPassword: "Repeat your password",
+      repeatPassword: "Confirm password",
       student: "Student",
       mentor: "Mentor",
       recruiter: "Recruiter",
@@ -1575,7 +1575,7 @@ export const translations = {
     },
     mentorshipPage: {
       eyebrow: "ការណែនាំដែលបានផ្ទៀងផ្ទាត់",
-      heroTitle: "ស្វែងរកអ្នកណែនាំដែលមានបទពិសោធន៍សម្រាប់ជំហានអាជីពបន្ទាប់",
+      heroTitle: "ស្វែងរកអ្នកណែនាំជំនាញ សម្រាប់ជំហានអាជីពបន្ទាប់",
       heroDescription:
         "ស្វែងរកអ្នកណែនាំដែលបានផ្ទៀងផ្ទាត់ ស្នើសុំវគ្គណែនាំ ជួបតាម Jitsi និងផ្តល់មតិយោបល់បន្ទាប់ពីបញ្ចប់ការណាត់ជួប។",
       applyAgain: "ដាក់ពាក្យម្ដងទៀត",
@@ -1675,7 +1675,7 @@ export const translations = {
     },
     jobsPage: {
       eyebrow: "ឱកាសហាត់ការ",
-      heroTitle: "កសាងបទពិសោធន៍ជាមួយក្រុមហ៊ុនដែលសមនឹងជំនាញរបស់អ្នក",
+      heroTitle: "កសាងបទពិសោធន៍ការងារ ជាមួយក្រុមហ៊ុនឈានមុខ",
       heroDescription:
         "ស្វែងរកឱកាសហាត់ការ ផ្ទុក CV ដោយសុវត្ថិភាព និងតាមដានការដាក់ពាក្យពីស្ថានភាពរង់ចាំដល់អនុម័ត។",
       heroFeaturesLabel: "របៀបស្វែងរកឱកាសហាត់ការ",

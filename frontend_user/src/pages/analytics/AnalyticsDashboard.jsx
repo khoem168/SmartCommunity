@@ -22,12 +22,14 @@ import {
   IoPeopleOutline,
   IoPersonAddOutline,
   IoRibbonOutline,
+  IoShieldCheckmarkOutline,
   IoStatsChartOutline,
   IoSwapHorizontalOutline,
   IoTrendingUpOutline,
 } from "react-icons/io5";
 import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
+import AntigravityField from "../../components/ui/AntigravityField";
 import { fetchAdminAnalytics } from "../../services/analyticsService";
 import "./AnalyticsDashboard.css";
 
@@ -75,15 +77,22 @@ const AnalyticsDashboard = () => {
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [twoFactorRequired, setTwoFactorRequired] = useState(false);
 
   const loadAnalytics = useCallback(async () => {
     if (user?.role !== "admin") return;
     try {
       setLoading(true);
+      setTwoFactorRequired(false);
       setAnalytics(await fetchAdminAnalytics(range));
       setError("");
     } catch (err) {
-      setError(err.message || "Unable to load platform analytics.");
+      if (err?.code === "TWO_FACTOR_SETUP_REQUIRED" || err?.status === 403) {
+        setTwoFactorRequired(true);
+        setError("");
+      } else {
+        setError(err.message || "Unable to load platform analytics.");
+      }
     } finally {
       setLoading(false);
     }
@@ -218,6 +227,7 @@ const AnalyticsDashboard = () => {
   return (
     <main className="analytics-page">
       <section className="analytics-hero">
+        <AntigravityField variant="subtle" />
         <div className="container analytics-hero-inner">
           <div>
             <p className="eyebrow">
@@ -261,7 +271,31 @@ const AnalyticsDashboard = () => {
 
       <section className="section container analytics-content">
         {error && <div className="analytics-error">{error}</div>}
-        {loading && !analytics ? (
+        {twoFactorRequired ? (
+          <div className="analytics-2fa-gate">
+            <span className="analytics-2fa-icon">
+              <IoShieldCheckmarkOutline />
+            </span>
+            <h2>
+              {isKm
+                ? "ត្រូវការបើកការផ្ទៀងផ្ទាត់ពីរជំហាន (2FA)"
+                : "Two-Step Verification (2FA) Required"}
+            </h2>
+            <p>
+              {isKm
+                ? "ដើម្បីការពារទិន្នន័យសំខាន់របស់ប្រព័ន្ធ គណនីអ្នកគ្រប់គ្រងត្រូវបើក 2FA ជាមុនសិនមុនពេលចូលមើលរបាយការណ៍វិភាគ។"
+                : "To protect platform analytics and member data, administrator accounts must enable two-step verification (2FA) before accessing live reporting."}
+            </p>
+            <div className="analytics-2fa-actions">
+              <Link className="btn primary" to="/settings">
+                {isKm ? "ទៅកាន់ការកំណត់ដើម្បីបើក 2FA →" : "Open Settings & Enable 2FA →"}
+              </Link>
+              <button type="button" className="btn outline" onClick={loadAnalytics}>
+                {isKm ? "ពិនិត្យម្តងទៀត" : "Check Again"}
+              </button>
+            </div>
+          </div>
+        ) : loading && !analytics ? (
           <div className="analytics-loading">
             {isKm ? "កំពុងគណនាទិន្នន័យវិភាគប្រព័ន្ធ…" : "Calculating platform analytics…"}
           </div>

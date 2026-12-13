@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   FaChartBar,
   FaCode,
@@ -47,6 +48,9 @@ import {
 import { IoRocketOutline, IoSchoolOutline } from "react-icons/io5";
 import { MdVerified } from "react-icons/md";
 
+import AntigravityField from "../../components/ui/AntigravityField";
+import AnimatedNumber from "../../components/ui/AnimatedNumber";
+import ScrollReveal from "../../components/ui/ScrollReveal";
 import CourseArtworkBanner from "../../components/ui/CourseArtworkBanner";
 import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
@@ -283,8 +287,8 @@ const TEAM_MENTORS = [
   {
     slug: "muy-kalin",
     name: "MUY KALIN",
-    badgeKm: "ស្ថាបនិក & ក្រុមស្រាវជ្រាវ CMU",
-    badgeEn: "CMU Research Team",
+    badgeKm: "អ្នកដឹកនាំគម្រោង · Full-Stack",
+    badgeEn: "Project Lead · Full-Stack",
     roleKm: "អ្នកអភិវឌ្ឍ Full-Stack & Frontend · សាកលវិទ្យាល័យមេគង្គកម្ពុជា",
     roleEn: "Full-Stack & Frontend Developer · Cambodian Mekong University",
     bioKm:
@@ -299,8 +303,8 @@ const TEAM_MENTORS = [
   {
     slug: "horn-pisey",
     name: "HORN PISEY",
-    badgeKm: "ក្រុមស្រាវជ្រាវ CMU",
-    badgeEn: "CMU Research Team",
+    badgeKm: "សវនកម្ម IT & សន្តិសុខ",
+    badgeEn: "IT Audit & Cyber Risk",
     roleKm: "សវនកម្ម IT និងហានិភ័យប្រព័ន្ធ · Camma Microfinance Limited",
     roleEn: "IT Audit & Cyber Risk Specialist · Camma Microfinance Limited",
     bioKm:
@@ -315,8 +319,8 @@ const TEAM_MENTORS = [
   {
     slug: "kry-soranuth",
     name: "KRY SORANUTH",
-    badgeKm: "ក្រុមស្រាវជ្រាវ CMU",
-    badgeEn: "CMU Research Team",
+    badgeKm: "បណ្តាញ & សន្តិសុខសាយប័រ",
+    badgeEn: "Cybersecurity & Network",
     roleKm: "សន្តិសុខបណ្តាញ និងមូលដ្ឋាន Network · សាកលវិទ្យាល័យមេគង្គកម្ពុជា",
     roleEn: "Cybersecurity & Network Specialist · Cambodian Mekong University",
     bioKm:
@@ -331,12 +335,12 @@ const TEAM_MENTORS = [
   {
     slug: "samrith-ratana",
     name: "SAMRITH RATANA",
-    badgeKm: "ក្រុមស្រាវជ្រាវ CMU",
-    badgeEn: "CMU Research Team",
+    badgeKm: "គាំទ្របច្ចេកទេស & អាជីព",
+    badgeEn: "B2B Tech & Career Support",
     roleKm: "គាំទ្របច្ចេកទេស និងគណនី B2B · Viettel (Cambodia) PTE. LTD.",
     roleEn: "B2B Account & Technical Support · Viettel (Cambodia) PTE. LTD.",
     bioKm:
-      "ជួយតម្រង់ទិសនិស្សិតលើជំនាញទំនាក់ទំនងអាជីព ការដោះស្រាយបញ្ហាបច្ចេកទេសជូនអតិថិជនស្ថាប័ន និងការត្រៀមខ្លួនសម្ភាសន៍ការងារក្នុងក្រុមហ៊ុនទូរគមនាគមន៍។",
+      "ជួយតម្រង់ទិសនិស្សិតលើជំនាញទំនាក់ទំនងអាជីព ការដោះស្រាយបញ្ហាបច្ចេកទេសជូនអតិថិជនស្ថាប័ន និងការត្រៀមខ្លួនសម្ភាសន៍ក្នុងវិស័យទូរគមនាគមន៍។",
     bioEn:
       "Mentors learners on enterprise technical support, B2B client communication, and workplace readiness in telecom environments.",
     org: "Viettel (Cambodia) PTE. LTD.",
@@ -346,9 +350,9 @@ const TEAM_MENTORS = [
   },
   {
     slug: "heang-chheng-khoem",
-    name: "HEANG CHHENGKHOEM",
-    badgeKm: "ក្រុមស្រាវជ្រាវ CMU",
-    badgeEn: "CMU Research Team",
+    name: "HEANG CHHENG KHOEM",
+    badgeKm: "ទីផ្សារឌីជីថល & គាំទ្រ IT",
+    badgeEn: "Digital Growth & IT Support",
     roleKm: "ទីផ្សារឌីជីថល និងគាំទ្រប្រព័ន្ធ IT · 888 UP FAST CASH",
     roleEn: "Digital Marketing & IT Support · 888 UP FAST CASH",
     bioKm:
@@ -433,10 +437,10 @@ const FAQ_ITEMS = [
     aEn: "We offer structured courses and career roadmaps starting from complete beginner fundamentals up to portfolio projects and internship readiness.",
   },
   {
-    qKm: "តើមុខងារប្តូរជំនាញ (Skill Swap) ឯកសារ PDF និងវីដេអូមេរៀនគិតថ្លៃដូចម្តេច?",
-    qEn: "How do Peer Skill Swap, Free PDFs, and $12 Video Courses work?",
-    aKm: "មុខងារផ្លាស់ប្តូរជំនាញគ្នាទៅវិញទៅមក (Skill Swap) វេទិកាសហគមន៍ និងការបង្កើត PDF CV គឺឥតគិតថ្លៃទាំងស្រុង។ សម្រាប់វគ្គសិក្សា គ្រាន់តែចុះឈ្មោះគណនី (Register) អ្នកអាចបើកអានឯកសារមេរៀន PDF ទាំងអស់ដោយឥតគិតថ្លៃ ចំណែកការទស្សនាវីដេអូបង្រៀនពេញលេញគឺតម្លៃថេរ $12.00 USD ក្នុងមួយវគ្គសិក្សា (ទូទាត់តាម Bakong KHQR)។",
-    aEn: "Peer Skill Swap, Community Forum, and PDF CV Studio are 100% free. Once you register an account, you can open and read all course PDF study guides for free, while full HD video courses are a flat $12.00 USD per course via Bakong KHQR.",
+    qKm: "តើមុខងារប្តូរជំនាញ (Skill Swap) ឯកសារ PDF និងវគ្គសិក្សាដំណើរការដូចម្តេច?",
+    qEn: "How do Peer Skill Swap, Free PDFs, and Courses work?",
+    aKm: "មុខងារផ្លាស់ប្តូរជំនាញគ្នាទៅវិញទៅមក (Skill Swap) វេទិកាសហគមន៍ និងការបង្កើត PDF CV គឺឥតគិតថ្លៃទាំងស្រុង។ គ្រាន់តែបង្កើតគណនីឥតគិតថ្លៃ អ្នកអាចបើកអានឯកសារមេរៀន PDF គ្រប់មេរៀនដោយឥតគិតថ្លៃ និងចូលមើលព័ត៌មានវីដេអូមេរៀនពេញលេញនៅខាងក្នុងថ្នាក់រៀន។",
+    aEn: "Peer Skill Swap, Community Forum, and PDF CV Studio are 100% free. Simply create a free account to open and read all course PDF study guides for free and explore full HD video courses inside the classroom.",
   },
   {
     qKm: "តើខ្ញុំត្រូវការកម្មវិធី ឬឧបករណ៍អ្វីខ្លះដើម្បីចាប់ផ្តើមសិក្សា?",
@@ -450,6 +454,7 @@ export default function Home() {
   const { language } = useLanguage();
   const { user } = useGlobleContext();
   const isKm = language === "km";
+  const prefersReducedMotion = useReducedMotion();
 
   const [courseSearch, setCourseSearch] = useState("");
   const [selectedCat, setSelectedCat] = useState("All");
@@ -514,15 +519,16 @@ export default function Home() {
   }, [displayCourses, selectedCat, courseSearch]);
 
   const resolvedTeamMentors = useMemo(() => {
+    const cleanName = (val) => String(val || "").replace(/[^a-zA-Z]/g, "").toLowerCase();
     return TEAM_MENTORS.map((member) => {
-      const matched = apiMentors.find((m) =>
-        String(m.name || "")
-          .toLowerCase()
-          .includes(member.name.toLowerCase().split(" ")[0]),
-      );
+      const targetKey = cleanName(member.name);
+      const matched = apiMentors.find((m) => {
+        const apiKey = cleanName(m.name || m.fullName || m.full_name);
+        return apiKey && (apiKey === targetKey || apiKey.includes(targetKey) || targetKey.includes(apiKey));
+      });
       return {
         ...member,
-        mentorLink: matched?.id ? `/mentorship/${matched.id}` : "/mentorship",
+        mentorLink: `/mentorship/${matched?.id || member.slug}`,
       };
     });
   }, [apiMentors]);
@@ -580,21 +586,37 @@ export default function Home() {
     ];
   }, [apiCourses.length, apiMentors.length, apiInternships.length, isKm]);
 
+  const heroStagger = prefersReducedMotion
+    ? {}
+    : {
+        initial: { opacity: 0, y: 16 },
+        animate: { opacity: 1, y: 0 },
+      };
+
   return (
     <div className="ck-home">
       {/* 1. CLEAN CENTERED HERO + 3 CORE PILLAR CARDS */}
       <section className="ck-hero" id="top">
+        <AntigravityField variant="hero" />
         <div className="ck-container ck-hero-inner">
-          <div className="ck-hero-badge">
+          <motion.div
+            className="ck-hero-badge"
+            {...heroStagger}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          >
             <IoRocketOutline className="ck-hero-rocket" />
             <span>
               {isKm
                 ? "វេទិកាផ្លាស់ប្តូរជំនាញ សិក្សាបច្ចេកវិទ្យា និងអភិវឌ្ឍអាជីព"
                 : "Skill Swap · Tech Academy · Career"}
             </span>
-          </div>
+          </motion.div>
 
-          <h1 className="ck-hero-title">
+          <motion.h1
+            className="ck-hero-title"
+            {...heroStagger}
+            transition={{ duration: 0.52, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+          >
             {isKm ? (
               <>
                 ផ្លាស់ប្តូរជំនាញ និងសិក្សាបច្ចេកវិទ្យា
@@ -608,15 +630,23 @@ export default function Home() {
                 with <span className="ck-text-gradient">Smart Community</span>
               </>
             )}
-          </h1>
+          </motion.h1>
 
-          <p className="ck-hero-subtitle">
+          <motion.p
+            className="ck-hero-subtitle"
+            {...heroStagger}
+            transition={{ duration: 0.52, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+          >
             {isKm
               ? "ផ្លាស់ប្តូរជំនាញគ្នាដោយឥតគិតថ្លៃ (Peer Skill Swap) សិក្សាមេរៀនបច្ចេកវិទ្យា និង PDF ជួបអ្នកណែនាំ 1:1 ព្រមទាំងបង្កើត PDF CV ស្តង់ដារក្នុងកន្លែងតែមួយ។"
               : "Exchange skills for free (Peer Skill Swap), study practical tech courses & PDF guides, connect with 1:1 mentors, and export ATS-ready PDF CVs in one place."}
-          </p>
+          </motion.p>
 
-          <div className="ck-hero-actions">
+          <motion.div
+            className="ck-hero-actions"
+            {...heroStagger}
+            transition={{ duration: 0.52, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
+          >
             <Link to="/skill-exchange" className="ck-btn ck-btn-primary">
               <FiRepeat />
               <span>{isKm ? "ផ្លាស់ប្តូរជំនាញគ្នា (Skill Swap)" : "Start Peer Skill Swap"}</span>
@@ -630,12 +660,14 @@ export default function Home() {
               <IoSchoolOutline />
               <span>{isKm ? "បង្កើត CV & ការងារ" : "PDF CV & Jobs"}</span>
             </Link>
-          </div>
+          </motion.div>
 
           {/* Live Platform Trust & Metrics Strip */}
-          <div
+          <motion.div
             className="ck-trust-metrics"
             aria-label={isKm ? "សូចនាករវេទិកាសំខាន់ៗ" : "Platform highlights"}
+            {...heroStagger}
+            transition={{ duration: 0.56, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
           >
             {trustMetrics.map((metric) => {
               const MetricIcon = metric.icon;
@@ -649,16 +681,22 @@ export default function Home() {
                     <MetricIcon aria-hidden="true" />
                   </span>
                   <div className="ck-trust-metric-copy">
-                    <strong className="ck-trust-metric-value">{metric.value}</strong>
+                    <strong className="ck-trust-metric-value">
+                      <AnimatedNumber value={metric.value} />
+                    </strong>
                     <span className="ck-trust-metric-label">{metric.label}</span>
                   </div>
                 </Link>
               );
             })}
-          </div>
+          </motion.div>
 
           {/* 3 Core Pillar Cards */}
-          <div className="ck-pillars-grid">
+          <motion.div
+            className="ck-pillars-grid"
+            {...heroStagger}
+            transition={{ duration: 0.58, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
+          >
             <Link to="/skill-exchange" className="ck-pillar-card">
               <div className="ck-pillar-icon blue">
                 <FiRepeat />
@@ -694,13 +732,13 @@ export default function Home() {
                   : "Get guidance from 1:1 mentors, export resumes in CV Studio, and apply to verified internships."}
               </p>
             </Link>
-          </div>
+          </motion.div>
         </div>
       </section>
 
       {/* 2. POPULAR SKILLS & TECHNOLOGIES ICON GRID (Matches ckl_clean_2_logos.png 100%) */}
-      <section className="ck-section" id="skills">
-        <div className="ck-container">
+      <section className="ck-section ck-section--surface" id="skills">
+        <ScrollReveal className="ck-container">
           <header className="ck-section-header">
             <h2>
               {isKm
@@ -768,12 +806,13 @@ export default function Home() {
               </div>
             </div>
           </div>
-        </div>
+        </ScrollReveal>
       </section>
 
       {/* 3. OUR COURSES SECTION (Standardized Course Catalog Cards) */}
-      <section className="ck-section" id="courses">
+      <section className="ck-section ck-section--tinted" id="courses">
         <div className="ck-container">
+          <ScrollReveal>
           <header className="ck-section-header">
             <span className="ck-eyebrow">
               {isKm ? "បណ្ណាល័យវគ្គសិក្សា" : "Smart Community Academy"}
@@ -781,25 +820,40 @@ export default function Home() {
             <h2>{isKm ? "ថ្នាក់រៀន និងវគ្គសិក្សាពេញនិយម" : "Featured Classes & Courses"}</h2>
             <p>
               {isKm
-                ? "សិក្សាជំនាញបច្ចេកវិទ្យាជាមួយឯកសារមេរៀន PDF ឥតគិតថ្លៃសម្រាប់សមាជិក និងវីដេអូបង្រៀនពេញលេញតម្លៃ $12.00 ក្នុងមួយវគ្គសិក្សា។"
-                : "Study practical tech courses with free PDF lesson guides for registered members and full HD video courses at $12.00 per course."}
+                ? "សិក្សាជំនាញបច្ចេកវិទ្យាតាមជំហាន ជាមួយឯកសារមេរៀន PDF ឥតគិតថ្លៃ និងវីដេអូបង្រៀនជាក់ស្តែងសម្រាប់សមាជិក។"
+                : "Study practical tech courses step-by-step with free PDF study guides and structured HD video lessons."}
             </p>
           </header>
 
           <div className="ck-courses-toolbar">
             <div className="ck-filter-pills" role="tablist" aria-label="Course categories">
-              {COURSE_CATEGORIES.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selectedCat === cat.id}
-                  className={`ck-pill-btn ${selectedCat === cat.id ? "active" : ""}`}
-                  onClick={() => setSelectedCat(cat.id)}
-                >
-                  {isKm ? cat.km : cat.en}
-                </button>
-              ))}
+              {COURSE_CATEGORIES.map((cat) => {
+                const isCatActive = selectedCat === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isCatActive}
+                    className={`ck-pill-btn ${isCatActive ? "active" : ""}`}
+                    onClick={() => setSelectedCat(cat.id)}
+                  >
+                    {isCatActive && (
+                      <motion.span
+                        layoutId="home-course-cat-pill"
+                        className="sc-gliding-pill-bg"
+                        aria-hidden="true"
+                        transition={
+                          prefersReducedMotion
+                            ? { duration: 0 }
+                            : { type: "spring", stiffness: 420, damping: 32 }
+                        }
+                      />
+                    )}
+                    <span className="ck-pill-label">{isKm ? cat.km : cat.en}</span>
+                  </button>
+                );
+              })}
             </div>
 
             <div className="ck-inline-search">
@@ -813,10 +867,12 @@ export default function Home() {
               />
             </div>
           </div>
+          </ScrollReveal>
 
+          {filteredCourses.length > 0 ? (
           <div className="ck-courses-grid">
-            {(filteredCourses.length > 0 ? filteredCourses : displayCourses.slice(0, 6)).map(
-              (course) => {
+            {filteredCourses.map(
+              (course, idx) => {
                 const courseTarget = `/courses/${course.slug}`;
                 const displayLevel = isKm ? course.levelKm : course.levelEn;
                 const displayDuration = isKm
@@ -824,9 +880,10 @@ export default function Home() {
                   : course.durationEn || "6h 15m";
 
                 return (
-                  <article key={course.id} className="ck-course-card">
+                  <ScrollReveal key={course.id} delay={Math.min((idx % 3) * 0.06, 0.16)} y={18}>
+                  <article className="ck-course-card">
                     <Link to={courseTarget} className="ck-course-media-link">
-                      <CourseArtworkBanner course={course} />
+                      <CourseArtworkBanner course={course} showDurationBadge />
                     </Link>
 
                     <div className="ck-course-body">
@@ -838,7 +895,7 @@ export default function Home() {
                           </span>
                           <span className="ck-free-pill paid">
                             <FiVideo />
-                            <span>{isKm ? "វីដេអូ $12.00" : "Video $12.00"}</span>
+                            <span>{isKm ? "វីដេអូមេរៀន" : "Video"}</span>
                           </span>
                         </div>
                         <span className="ck-card-level-tag">{displayLevel}</span>
@@ -873,10 +930,30 @@ export default function Home() {
                       </Link>
                     </div>
                   </article>
+                  </ScrollReveal>
                 );
               },
             )}
           </div>
+          ) : (
+            <div className="ck-courses-empty">
+              <p>
+                {isKm
+                  ? "រកមិនឃើញវគ្គសិក្សាដែលត្រូវនឹងពាក្យស្វែងរករបស់អ្នកទេ។"
+                  : "No featured courses matched your search."}
+              </p>
+              <button
+                type="button"
+                className="ck-btn ck-btn-outline"
+                onClick={() => {
+                  setSelectedCat("All");
+                  setCourseSearch("");
+                }}
+              >
+                {isKm ? "បង្ហាញវគ្គសិក្សាទាំងអស់វិញ" : "Reset Course Filters"}
+              </button>
+            </div>
+          )}
 
           <div className="ck-section-footer">
             <Link to="/courses" className="ck-btn ck-btn-outline">
@@ -891,8 +968,8 @@ export default function Home() {
       </section>
 
       {/* 4. UNIFIED COMMUNITY & CAREER SHOWCASE (Mentors | Skill Swap | Internships — Clean 4-Element Cards) */}
-      <section className="ck-section" id="community-hub">
-        <div className="ck-container">
+      <section className="ck-section ck-section--surface" id="community-hub">
+        <ScrollReveal className="ck-container">
           <header className="ck-section-header">
             <h2>
               {isKm
@@ -907,38 +984,49 @@ export default function Home() {
           </header>
 
           <div className="ck-segmented-tabs" role="tablist" aria-label="Community hub sections">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeHubTab === "mentors"}
-              className={activeHubTab === "mentors" ? "active" : ""}
-              onClick={() => setActiveHubTab("mentors")}
-            >
-              <FiUserCheck aria-hidden="true" />
-              <span>{isKm ? "អ្នកណែនាំ 1:1" : "1:1 Mentors"}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeHubTab === "swaps"}
-              className={activeHubTab === "swaps" ? "active" : ""}
-              onClick={() => setActiveHubTab("swaps")}
-            >
-              <FiRepeat aria-hidden="true" />
-              <span>{isKm ? "ដោះដូរជំនាញ" : "Skill Swap"}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeHubTab === "jobs"}
-              className={activeHubTab === "jobs" ? "active" : ""}
-              onClick={() => setActiveHubTab("jobs")}
-            >
-              <FiBriefcase aria-hidden="true" />
-              <span>{isKm ? "ឱកាសកម្មសិក្សា" : "Internships"}</span>
-            </button>
+            {[
+              { id: "mentors", Icon: FiUserCheck, km: "អ្នកណែនាំ 1:1", en: "1:1 Mentors" },
+              { id: "swaps", Icon: FiRepeat, km: "ដោះដូរជំនាញ", en: "Skill Swap" },
+              { id: "jobs", Icon: FiBriefcase, km: "ឱកាសកម្មសិក្សា", en: "Internships" },
+            ].map((tab) => {
+              const TabIcon = tab.Icon;
+              const isTabActive = activeHubTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isTabActive}
+                  className={isTabActive ? "active" : ""}
+                  onClick={() => setActiveHubTab(tab.id)}
+                >
+                  {isTabActive && (
+                    <motion.span
+                      layoutId="home-hub-tab-pill"
+                      className="sc-gliding-pill-bg"
+                      aria-hidden="true"
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0 }
+                          : { type: "spring", stiffness: 420, damping: 32 }
+                      }
+                    />
+                  )}
+                  <TabIcon aria-hidden="true" />
+                  <span>{isKm ? tab.km : tab.en}</span>
+                </button>
+              );
+            })}
           </div>
 
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeHubTab}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+              transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            >
           {activeHubTab === "mentors" && (
             <div className="ck-hub-grid">
               {resolvedTeamMentors.slice(0, 3).map((mentor) => {
@@ -1045,12 +1133,14 @@ export default function Home() {
               ))}
             </div>
           )}
-        </div>
+            </motion.div>
+          </AnimatePresence>
+        </ScrollReveal>
       </section>
 
       {/* 5. TECH CAREER ROADMAP (Matches ckl_clean_4_roadmap.png 100%) */}
-      <section className="ck-section" id="roadmap">
-        <div className="ck-container">
+      <section className="ck-section ck-section--tinted" id="roadmap">
+        <ScrollReveal className="ck-container">
           <header className="ck-section-header">
             <h2>
               {isKm ? "ផែនទីផ្លូវអាជីពបច្ចេកវិទ្យា" : "Technology Career Roadmaps"}
@@ -1065,15 +1155,28 @@ export default function Home() {
           <div className="ck-roadmap-tabs" role="tablist" aria-label="Career tracks">
             {ROADMAP_TRACKS.map((track) => {
               const TrackIcon = track.icon;
+              const isTrackActive = activeTrackId === track.id;
               return (
                 <button
                   key={track.id}
                   type="button"
                   role="tab"
-                  aria-selected={activeTrackId === track.id}
-                  className={`ck-roadmap-tab ${activeTrackId === track.id ? "active" : ""}`}
+                  aria-selected={isTrackActive}
+                  className={`ck-roadmap-tab ${isTrackActive ? "active" : ""}`}
                   onClick={() => setActiveTrackId(track.id)}
                 >
+                  {isTrackActive && (
+                    <motion.span
+                      layoutId="home-roadmap-tab-pill"
+                      className="sc-gliding-pill-bg"
+                      aria-hidden="true"
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0 }
+                          : { type: "spring", stiffness: 420, damping: 32 }
+                      }
+                    />
+                  )}
                   <TrackIcon />
                   <span>{isKm ? track.labelKm : track.labelEn}</span>
                 </button>
@@ -1081,106 +1184,59 @@ export default function Home() {
             })}
           </div>
 
-          <div className="ck-timeline-wrap">
-            {activeTrack.stages.map((stage) => (
-              <div key={stage.step} className="ck-timeline-item">
-                <div className="ck-timeline-node">{stage.step}</div>
-                <div className="ck-timeline-card">
-                  <div className="ck-timeline-card-head">
-                    <div className="ck-timeline-icon">
-                      <FiCode />
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeTrackId}
+              className="ck-timeline-wrap"
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -6 }}
+              transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {activeTrack.stages.map((stage) => (
+                <div key={stage.step} className="ck-timeline-item">
+                  <div className="ck-timeline-node">{stage.step}</div>
+                  <div className="ck-timeline-card">
+                    <div className="ck-timeline-card-head">
+                      <div className="ck-timeline-icon">
+                        <FiCode />
+                      </div>
+                      <h3>{isKm ? stage.titleKm : stage.titleEn}</h3>
                     </div>
-                    <h3>{isKm ? stage.titleKm : stage.titleEn}</h3>
-                  </div>
 
-                  <p className="ck-timeline-desc">
-                    {isKm ? stage.descKm : stage.descEn}
-                  </p>
+                    <p className="ck-timeline-desc">
+                      {isKm ? stage.descKm : stage.descEn}
+                    </p>
 
-                  <div className="ck-timeline-divider" />
+                    <div className="ck-timeline-divider" />
 
-                  <div className="ck-timeline-links-label" style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
-                    <FiExternalLink />
-                    <span>{isKm ? "តំណភ្ជាប់សិក្សា" : "Learning Links"}</span>
-                  </div>
+                    <div className="ck-timeline-links-label" style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                      <FiExternalLink />
+                      <span>{isKm ? "តំណភ្ជាប់សិក្សា" : "Learning Links"}</span>
+                    </div>
 
-                  <div className="ck-timeline-pills">
-                    {stage.links.map((lk) => {
-                      const dest = lk.to === "/cv-studio" ? cvStudioPath : lk.to;
-                      return (
-                        <Link key={lk.labelEn} to={dest} className="ck-timeline-pill">
-                          <span>{isKm ? lk.labelKm : lk.labelEn}</span>
-                          <FiExternalLink />
-                        </Link>
-                      );
-                    })}
+                    <div className="ck-timeline-pills">
+                      {stage.links.map((lk) => {
+                        const dest = lk.to === "/cv-studio" ? cvStudioPath : lk.to;
+                        return (
+                          <Link key={lk.labelEn} to={dest} className="ck-timeline-pill">
+                            <span>{isKm ? lk.labelKm : lk.labelEn}</span>
+                            <FiExternalLink />
+                          </Link>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        </div>
+              ))}
+            </motion.div>
+          </AnimatePresence>
+        </ScrollReveal>
       </section>
 
-      {/* 6. PURPOSE OF THIS PLATFORM (Matches ckl_clean_5_purpose.png 100%) */}
-      <section className="ck-section" id="ecosystem">
-        <div className="ck-container">
-          <header className="ck-section-header">
-            <h2>
-              {isKm
-                ? "គោលបំណងនៃការបង្កើតវេបសាយនេះ"
-                : "Purpose of Creating This Platform"}
-            </h2>
-            <p>
-              {isKm
-                ? "វេបសាយនេះត្រូវបានបង្កើតឡើងដើម្បីផ្តល់ឱកាសសម្រាប់ការរៀនជំនាញកូដ ផ្លាស់ប្តូរចំណេះដឹង និងភ្ជាប់និស្សិតទៅកាន់ឱកាសការងារពិតប្រាកដ។"
-                : "Created to provide accessible tech learning, peer knowledge sharing, and direct pathways to real internships."}
-            </p>
-          </header>
-
-          <div className="ck-role-grid">
-            <div className="ck-role-card accent-blue">
-              <div className="ck-pillar-icon blue">
-                <FiCode />
-              </div>
-              <h3>{isKm ? "ការអភិវឌ្ឍជំនាញកូដ និងឌីជីថល" : "Practical Skill Development"}</h3>
-              <p>
-                {isKm
-                  ? "យើងបង្កើតវេបសាយនេះដើម្បីជួយអ្នករៀនបង្កើតកម្មវិធី និងគម្រោងផ្ទាល់ខ្លួនឱ្យមានការយល់ដឹង និងជំនាញច្បាស់លាស់សម្រាប់ទីផ្សារការងារ។"
-                  : "Helping learners build real software and digital projects with structured, easy-to-follow Khmer and English lessons."}
-              </p>
-            </div>
-
-            <div className="ck-role-card accent-purple">
-              <div className="ck-pillar-icon purple">
-                <FiUsers />
-              </div>
-              <h3>{isKm ? "ការបង្កើតសហគមន៍អ្នកសិក្សា" : "Collaborative Learner Community"}</h3>
-              <p>
-                {isKm
-                  ? "យើងចង់បង្កើតសហគមន៍មួយសម្រាប់អ្នកសិក្សា ដើម្បីអាចចែករំលែកគ្នាូវបទពិសោធន៍ ដោះដូរជំនាញ និងទទួលការណែនាំពីរៀមច្បង។"
-                  : "Building an active community where students exchange skills free, ask questions, and learn directly from industry mentors."}
-              </p>
-            </div>
-
-            <div className="ck-role-card accent-indigo">
-              <div className="ck-pillar-icon indigo">
-                <IoRocketOutline />
-              </div>
-              <h3>{isKm ? "ការលើកស្ទួយកម្រិតជំនាញ និងអាជីព" : "Career & Internship Readiness"}</h3>
-              <p>
-                {isKm
-                  ? "វេបសាយនេះក៏មានគោលបំណងលើកស្ទួយកម្រិតជំនាញរបស់អ្នក ដោយផ្តល់ឧបករណ៍បង្កើត PDF CV ស្តង់ដារ និងភ្ជាប់ទៅកាន់ក្រុមហ៊ុនកម្មសិក្សាផ្ទាល់។"
-                  : "Elevating student careers with a built-in PDF CV Studio and verified internship opportunities from partner companies."}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 7. FAQ ACCORDION (Matches ckl_clean_6_faq.png 100%) */}
-      <section className="ck-section" id="faq">
-        <div className="ck-container ck-faq-container">
+      {/* 6. FAQ ACCORDION (Smooth Animated Expand/Collapse) */}
+      <section className="ck-section ck-section--surface" id="faq">
+        <ScrollReveal className="ck-container ck-faq-container">
           <header className="ck-section-header">
             <h2>
               {isKm
@@ -1213,22 +1269,40 @@ export default function Home() {
                       <FiPlus />
                     </span>
                   </button>
-                  {isOpen && (
-                    <div className="ck-faq-answer">
-                      <p>{isKm ? item.aKm : item.aEn}</p>
-                    </div>
-                  )}
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        className="ck-faq-answer"
+                        initial={prefersReducedMotion ? false : { height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={prefersReducedMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                        transition={
+                          prefersReducedMotion
+                            ? { duration: 0 }
+                            : { duration: 0.24, ease: [0.16, 1, 0.3, 1] }
+                        }
+                        style={{ overflow: "hidden" }}
+                      >
+                        <p>{isKm ? item.aKm : item.aEn}</p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               );
             })}
           </div>
-        </div>
+        </ScrollReveal>
       </section>
 
-      {/* 8. SPACIOUS HORIZONTAL SUPPORTER / RESEARCH TEAM CARDS (Matches ckl_clean_7_supporter.png 100%) */}
-      <section className="ck-section" id="team">
-        <div className="ck-container">
+      {/* 7. PROJECT LEADERS & CMU RESEARCH TEAM SHOWCASE */}
+      <section className="ck-section ck-section--tinted" id="team">
+        <ScrollReveal className="ck-container">
           <header className="ck-section-header">
+            <span className="ck-eyebrow">
+              {isKm
+                ? "សាកលវិទ្យាល័យមេគង្គកម្ពុជា (CMU)"
+                : "Cambodian Mekong University (CMU)"}
+            </span>
             <h2>
               {isKm
                 ? "ក្រុមស្រាវជ្រាវ និងអ្នកដឹកនាំគម្រោង"
@@ -1241,43 +1315,73 @@ export default function Home() {
             </p>
           </header>
 
-          {/* Featured Project Leader (Matches CodeKhmerLearning "អ្នកដឹកនាំ" Lead Hero Card) */}
+          {/* Featured Project Leader */}
           {resolvedTeamMentors.length > 0 && (
             <Link
               to={resolvedTeamMentors[0].mentorLink}
               className="ck-supporter-hero-card"
             >
-              <div className="ck-supporter-hero-avatar-ring">
-                <img
-                  src={resolvedTeamMentors[0].avatar}
-                  alt={resolvedTeamMentors[0].name}
-                />
+              <div className="ck-supporter-hero-head">
+                <div className="ck-supporter-hero-avatar-ring">
+                  <img
+                    src={resolvedTeamMentors[0].avatar}
+                    alt={resolvedTeamMentors[0].name}
+                  />
+                </div>
+                <div className="ck-supporter-hero-meta-mobile">
+                  <span className="ck-supporter-badge is-lead">
+                    {isKm ? resolvedTeamMentors[0].badgeKm : resolvedTeamMentors[0].badgeEn}
+                  </span>
+                  <div className="ck-supporter-name">
+                    <h3>{resolvedTeamMentors[0].name}</h3>
+                    <MdVerified className="ck-verified-icon" />
+                  </div>
+                  <p className="ck-supporter-role">
+                    {isKm ? resolvedTeamMentors[0].roleKm : resolvedTeamMentors[0].roleEn}
+                  </p>
+                </div>
               </div>
 
               <div className="ck-supporter-body">
-                <span className="ck-supporter-badge">
-                  {isKm ? resolvedTeamMentors[0].badgeKm : resolvedTeamMentors[0].badgeEn}
-                </span>
+                <div className="ck-supporter-desktop-meta">
+                  <span className="ck-supporter-badge is-lead">
+                    {isKm ? resolvedTeamMentors[0].badgeKm : resolvedTeamMentors[0].badgeEn}
+                  </span>
 
-                <div className="ck-supporter-name">
-                  <h3>{resolvedTeamMentors[0].name}</h3>
-                  <MdVerified className="ck-verified-icon" />
+                  <div className="ck-supporter-name">
+                    <h3>{resolvedTeamMentors[0].name}</h3>
+                    <MdVerified className="ck-verified-icon" />
+                  </div>
+
+                  <p className="ck-supporter-role">
+                    {isKm ? resolvedTeamMentors[0].roleKm : resolvedTeamMentors[0].roleEn}
+                  </p>
                 </div>
-
-                <p className="ck-supporter-role">
-                  {isKm ? resolvedTeamMentors[0].roleKm : resolvedTeamMentors[0].roleEn}
-                </p>
 
                 <span className="ck-supporter-bar" aria-hidden="true" />
 
                 <p className="ck-supporter-bio">
                   {isKm ? resolvedTeamMentors[0].bioKm : resolvedTeamMentors[0].bioEn}
                 </p>
+
+                <div className="ck-supporter-footer">
+                  <div className="ck-supporter-skills">
+                    {(resolvedTeamMentors[0].skills || []).map((skill) => (
+                      <span key={skill} className="ck-supporter-skill-chip">
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                  <span className="ck-supporter-cta">
+                    <span>{isKm ? "មើលប្រវត្តិរូប" : "View Profile"}</span>
+                    <FiArrowRight />
+                  </span>
+                </div>
               </div>
             </Link>
           )}
 
-          {/* 4 Core Researchers in Perfect 2x2 Symmetric Grid */}
+          {/* 4 Core Researchers in Aligned 2x2 Grid */}
           <div className="ck-supporter-grid">
             {resolvedTeamMentors.slice(1).map((member) => (
               <Link
@@ -1285,34 +1389,50 @@ export default function Home() {
                 key={member.slug}
                 className="ck-supporter-card"
               >
-                <div className="ck-supporter-avatar-ring">
-                  <img src={member.avatar} alt={member.name} />
-                </div>
-
-                <div className="ck-supporter-body">
-                  <span className="ck-supporter-badge">
-                    {isKm ? member.badgeKm : member.badgeEn}
-                  </span>
-
-                  <div className="ck-supporter-name">
-                    <h3>{member.name}</h3>
-                    <MdVerified className="ck-verified-icon" />
+                <div className="ck-supporter-card-head">
+                  <div className="ck-supporter-avatar-ring">
+                    <img src={member.avatar} alt={member.name} />
                   </div>
 
-                  <p className="ck-supporter-role">
-                    {isKm ? member.roleKm : member.roleEn}
-                  </p>
+                  <div className="ck-supporter-head-info">
+                    <span className="ck-supporter-badge">
+                      {isKm ? member.badgeKm : member.badgeEn}
+                    </span>
 
-                  <span className="ck-supporter-bar" aria-hidden="true" />
+                    <div className="ck-supporter-name">
+                      <h3>{member.name}</h3>
+                      <MdVerified className="ck-verified-icon" />
+                    </div>
 
-                  <p className="ck-supporter-bio">
-                    {isKm ? member.bioKm : member.bioEn}
-                  </p>
+                    <p className="ck-supporter-role">
+                      {isKm ? member.roleKm : member.roleEn}
+                    </p>
+                  </div>
+                </div>
+
+                <span className="ck-supporter-bar" aria-hidden="true" />
+
+                <p className="ck-supporter-bio">
+                  {isKm ? member.bioKm : member.bioEn}
+                </p>
+
+                <div className="ck-supporter-footer">
+                  <div className="ck-supporter-skills">
+                    {(member.skills || []).map((skill) => (
+                      <span key={skill} className="ck-supporter-skill-chip">
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                  <span className="ck-supporter-cta">
+                    <span>{isKm ? "មើលប្រវត្តិរូប" : "View Profile"}</span>
+                    <FiArrowRight />
+                  </span>
                 </div>
               </Link>
             ))}
           </div>
-        </div>
+        </ScrollReveal>
       </section>
     </div>
   );

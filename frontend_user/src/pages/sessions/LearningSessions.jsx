@@ -23,6 +23,7 @@ import {
   submitLearningSessionFeedback,
   updateLearningSessionStatus,
 } from "../../services/learningSessionService";
+import AntigravityField from "../../components/ui/AntigravityField";
 import { ButtonLoader, SkeletonGrid } from "../../components/ui/LoadingStates";
 import UserAvatar from "../../components/ui/UserAvatar";
 import { localizeSessionRecord } from "../../utils/bilingualCatalog";
@@ -176,10 +177,12 @@ const LearningSessions = () => {
 
   const changeStatus = async (status) => {
     if (!selected) return;
-    const cancelReason =
-      status === "cancelled"
-        ? window.prompt(t("sessionsPage.cancelReasonPrompt")) || ""
-        : "";
+    let cancelReason = "";
+    if (status === "cancelled") {
+      const promptResult = window.prompt(t("sessionsPage.cancelReasonPrompt"));
+      if (promptResult === null) return;
+      cancelReason = promptResult;
+    }
     try {
       setBusy(`status-${status}`);
       await updateLearningSessionStatus(selected.id, { status, cancelReason });
@@ -208,6 +211,7 @@ const LearningSessions = () => {
   return (
     <main className="sessions-page">
       <section className="sessions-hero">
+        <AntigravityField variant="subtle" />
         <div className="container sessions-hero-inner">
           <div>
             <p className="eyebrow">{t("sessionsPage.eyebrow")}</p>
@@ -251,7 +255,7 @@ const LearningSessions = () => {
             ))}
           </select>
           <div className="sessions-tabs">
-            {["upcoming", "my", "past", "cancelled"].map((item) => (
+            {(user ? ["upcoming", "my", "past", "cancelled"] : ["upcoming", "past"]).map((item) => (
               <button
                 type="button"
                 className={scope === item ? "active" : ""}
@@ -395,6 +399,24 @@ const LearningSessions = () => {
             <IoVideocamOutline size={46} />
             <h2>{t("sessionsPage.noSessions")}</h2>
             <p>{t("sessionsPage.noSessionsDescription")}</p>
+            <div className="sessions-empty-actions">
+              {scope !== "past" && (
+                <button
+                  type="button"
+                  className="btn outline"
+                  onClick={() => {
+                    setCategory("");
+                    setQuery("");
+                    setScope("past");
+                  }}
+                >
+                  {language === "km" ? "មើលវគ្គកន្លងមក" : "View Past Sessions"}
+                </button>
+              )}
+              <Link to="/courses" className="btn primary">
+                {language === "km" ? "ស្វែងរកវគ្គសិក្សាទាំងអស់ →" : "Explore All Courses →"}
+              </Link>
+            </div>
           </div>
         )}
       </section>

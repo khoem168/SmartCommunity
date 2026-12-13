@@ -43,6 +43,9 @@ const formatCompany = (row) => ({
   companySize: row.company_size,
   logoUrl: row.logo_url,
   isVerified: Boolean(row.is_verified),
+  verificationStatus:
+    row.verification_status || (row.is_verified ? "verified" : "pending"),
+  rejectionReason: row.rejection_reason || null,
   createdAt: row.created_at,
 });
 
@@ -260,6 +263,20 @@ const uploadCompanyLogo = async (req, res, next) => {
   }
 };
 
+const normalizeMysqlDate = (value) => {
+  if (!value) return null;
+  const raw = String(value).trim();
+  if (!raw) return null;
+  if (/^\d{4}-\d{2}$/.test(raw)) return `${raw}-01`;
+  const match = raw.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (match) {
+    const d = new Date(`${match[1]}T00:00:00Z`);
+    return Number.isNaN(d.getTime()) ? undefined : match[1];
+  }
+  const d = new Date(raw);
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString().slice(0, 10);
+};
+
 const createInternship = async (req, res, next) => {
   try {
     const title = String(req.body.title || req.body.jobTitle || "").trim();
@@ -267,8 +284,11 @@ const createInternship = async (req, res, next) => {
     const requirements = splitList(req.body.requirements || req.body.candidateSkills);
     const responsibilities = splitList(req.body.responsibilities);
     const internshipType = String(req.body.internshipType || "full_time");
-    const applicationDeadline = String(req.body.applicationDeadline || "").trim() || null;
-    const startDate = String(req.body.startDate || "").trim() || null;
+    const applicationDeadline = normalizeMysqlDate(req.body.applicationDeadline);
+    const startDate = normalizeMysqlDate(req.body.startDate);
+    if (applicationDeadline === undefined || startDate === undefined) {
+      return res.status(400).json({ error: "Enter a valid deadline and start date." });
+    }
     const durationWeeks = Number(req.body.durationWeeks || 0) || null;
     const openings = Number(req.body.openings || 1);
     const stipendAmount =
@@ -552,9 +572,14 @@ const updateApplicationStatus = async (req, res, next) => {
     const notes = req.body.recruiterNotes !== undefined
       ? (String(req.body.recruiterNotes || "").trim().slice(0, 2000) || null)
       : undefined;
-    const interviewScheduledAt = req.body.interviewScheduledAt
-      ? new Date(req.body.interviewScheduledAt).toISOString().slice(0, 19).replace("T", " ")
-      : null;
+    let interviewScheduledAt = null;
+    if (req.body.interviewScheduledAt) {
+      const parsedDate = new Date(req.body.interviewScheduledAt);
+      if (Number.isNaN(parsedDate.getTime())) {
+        return res.status(400).json({ error: "Invalid interview date and time." });
+      }
+      interviewScheduledAt = parsedDate.toISOString().slice(0, 19).replace("T", " ");
+    }
     const interviewMeetingLink = cleanUrl(req.body.interviewMeetingLink);
     const interviewNote = String(req.body.interviewNote || "").trim().slice(0, 1000) || null;
 

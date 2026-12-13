@@ -40,6 +40,7 @@ import {
   updateNotificationPreferences,
 } from "../../services/notificationService";
 import { getSocket } from "../../services/realtimeService";
+import AntigravityField from "../../components/ui/AntigravityField";
 import "./Notifications.css";
 
 const notificationTypes = [
@@ -220,47 +221,69 @@ const Notifications = () => {
   );
 
   const handleMarkAll = async () => {
-    await markAllNotificationsReadRequest(type);
-    await loadNotifications();
-    window.dispatchEvent(
-      new CustomEvent("nav-badges:update", {
-        detail: { unread: 0 },
-      }),
-    );
+    try {
+      await markAllNotificationsReadRequest(type);
+      await loadNotifications();
+      if (!type) {
+        window.dispatchEvent(
+          new CustomEvent("nav-badges:update", {
+            detail: { unread: 0 },
+          }),
+        );
+      }
+    } catch (err) {
+      setError(err.message || (isKm ? "មិនអាចកំណត់ថាបានអានបានទេ។" : "Failed to mark all as read."));
+    }
   };
 
   const openNotification = async (notification) => {
-    if (!notification.isRead) {
-      await markNotificationReadRequest(notification.id);
-      window.dispatchEvent(
-        new CustomEvent("nav-badges:update", {
-          detail: { unread: Math.max(0, (stats.unread || 1) - 1) },
-        }),
-      );
+    try {
+      if (!notification.isRead) {
+        await markNotificationReadRequest(notification.id);
+        window.dispatchEvent(
+          new CustomEvent("nav-badges:update", {
+            detail: { unread: Math.max(0, (stats.unread || 1) - 1) },
+          }),
+        );
+      }
+      if (notification.link) navigate(notification.link);
+      else await loadNotifications();
+    } catch (err) {
+      setError(err.message || (isKm ? "មិនអាចបើកការជូនដំណឹងបានទេ។" : "Failed to open notification."));
     }
-    if (notification.link) navigate(notification.link);
-    else loadNotifications();
   };
 
   const handleMarkSingleRead = async (event, notificationId) => {
     event.stopPropagation();
-    await markNotificationReadRequest(notificationId);
-    await loadNotifications();
-    window.dispatchEvent(new CustomEvent("nav-badges:update"));
+    try {
+      await markNotificationReadRequest(notificationId);
+      await loadNotifications();
+      window.dispatchEvent(new CustomEvent("nav-badges:update"));
+    } catch (err) {
+      setError(err.message || (isKm ? "មិនអាចកំណត់ថាបានអានបានទេ។" : "Failed to update notification."));
+    }
   };
 
   const handleDelete = async (event, notificationId) => {
     event.stopPropagation();
-    await deleteNotificationRequest(notificationId);
-    await loadNotifications();
-    window.dispatchEvent(new CustomEvent("nav-badges:update"));
+    try {
+      await deleteNotificationRequest(notificationId);
+      await loadNotifications();
+      window.dispatchEvent(new CustomEvent("nav-badges:update"));
+    } catch (err) {
+      setError(err.message || (isKm ? "មិនអាចលុបការជូនដំណឹងបានទេ។" : "Failed to delete notification."));
+    }
   };
 
   const handleClearRead = async () => {
-    await deleteReadNotificationsRequest();
-    setPage(1);
-    await loadNotifications();
-    window.dispatchEvent(new CustomEvent("nav-badges:update"));
+    try {
+      await deleteReadNotificationsRequest();
+      setPage(1);
+      await loadNotifications();
+      window.dispatchEvent(new CustomEvent("nav-badges:update"));
+    } catch (err) {
+      setError(err.message || (isKm ? "មិនអាចសម្អាតការជូនដំណឹងបានទេ។" : "Failed to clear read notifications."));
+    }
   };
 
   const togglePreference = async (key) => {
@@ -326,6 +349,7 @@ const Notifications = () => {
     <main className="notifications-page">
       {/* 1. TOP EXECUTIVE HEADER BANNER */}
       <section className="notif-top-hero">
+        <AntigravityField variant="subtle" />
         <div className="container notif-top-hero-inner">
           <div className="notif-hero-text">
             <div className="notif-eyebrow-pill">

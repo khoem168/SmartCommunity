@@ -141,7 +141,8 @@ const DiscoverProfile = () => {
   const existingRequest = requests.find(
     (request) =>
       request.requesterId === currentUserId &&
-      request.providerId === member?.id,
+      request.providerId === member?.id &&
+      ["pending", "accepted"].includes(request.status),
   );
 
   useEffect(() => {
@@ -167,20 +168,25 @@ const DiscoverProfile = () => {
 
     if (!member || existingRequest) return;
 
-    await createSkillExchangeRequest({
-      providerId: member.id,
-      skillOffered: findBestSkill(
-        [...(user.skills?.teach || []), ...(user.skills?.candidate || [])],
-        member.learnSkills,
-        "Skill support",
-      ),
-      skillRequested: findBestSkill(
-        member.teachSkills,
-        user.skills?.learn || [],
-        "Learning session",
-      ),
-    });
-    setRequests(await fetchSkillExchanges());
+    setError("");
+    try {
+      await createSkillExchangeRequest({
+        providerId: member.id,
+        skillOffered: findBestSkill(
+          [...(user.skills?.teach || []), ...(user.skills?.candidate || [])],
+          member.learnSkills,
+          "Skill support",
+        ),
+        skillRequested: findBestSkill(
+          member.teachSkills,
+          user.skills?.learn || [],
+          "Learning session",
+        ),
+      });
+      setRequests(await fetchSkillExchanges());
+    } catch (err) {
+      setError(err.message || (isKm ? "មិនអាចផ្ញើសំណើប្តូរជំនាញបានទេ។" : "Unable to send skill swap request."));
+    }
   };
 
   const handleMessage = async () => {
@@ -189,9 +195,14 @@ const DiscoverProfile = () => {
       return;
     }
 
-    const conversation = await createConversation(member.id);
-    if (conversation?.conversationId) {
-      navigate(`/messages/${conversation.conversationId}`);
+    setError("");
+    try {
+      const conversation = await createConversation(member.id);
+      if (conversation?.conversationId) {
+        navigate(`/messages/${conversation.conversationId}`);
+      }
+    } catch (err) {
+      setError(err.message || (isKm ? "មិនអាចបើកការសន្ទនាបានទេ។" : "Unable to open conversation."));
     }
   };
 

@@ -298,9 +298,10 @@ const reviewMentorApplication = async (req, res, next) => {
       [status, status === "rejected" ? reason.slice(0, 500) : null, req.user.id, application.id],
     );
     if (status === "approved") {
-      await connection.query("UPDATE users SET role = 'mentor' WHERE id = ?", [
-        application.user_id,
-      ]);
+      await connection.query(
+        "UPDATE users SET role = 'mentor' WHERE id = ? AND role <> 'admin'",
+        [application.user_id],
+      );
     }
     await connection.query(
       `INSERT INTO notifications (user_id, type, title, message, link)

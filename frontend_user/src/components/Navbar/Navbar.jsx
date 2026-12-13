@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   FiSearch,
   FiBell,
@@ -31,6 +32,16 @@ export default function Navbar() {
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const reduceMotion = useReducedMotion();
+
+  // Subtle scroll-aware glass elevation
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   // Dynamic role-aware hybrid navigation (Student, Mentor, Recruiter, Admin)
   const nav = useMemo(() => getHybridNav(user), [user]);
@@ -142,7 +153,7 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="nav-glass-header glass" id="nav">
+      <header className={`nav-glass-header glass ${isScrolled ? "is-scrolled" : ""}`} id="nav">
         {/* Brand / Logo */}
         <Link to="/" className="nav-glass-logo" aria-label="Smart Community">
           <img
@@ -181,8 +192,20 @@ export default function Navbar() {
                 to={link.path}
                 className={`nav-item-link ${isActive ? "on" : ""}`}
               >
+                {isActive && (
+                  <motion.span
+                    layoutId="nav-active-pill"
+                    className="nav-active-pill-bg"
+                    aria-hidden="true"
+                    transition={
+                      reduceMotion
+                        ? { duration: 0 }
+                        : { type: "spring", stiffness: 420, damping: 32 }
+                    }
+                  />
+                )}
                 {LinkIcon && <LinkIcon className="nav-item-icon" aria-hidden="true" />}
-                <span>{language === "km" ? link.labelKm : link.labelEn}</span>
+                <span className="nav-item-label">{language === "km" ? link.labelKm : link.labelEn}</span>
               </Link>
             );
           })}
@@ -208,6 +231,7 @@ export default function Navbar() {
               <span className="nav-search-pill-label">
                 {language === "km" ? "ស្វែងរក..." : "Search..."}
               </span>
+              <kbd className="nav-search-kbd" aria-hidden="true">⌘K</kbd>
             </button>
 
             {/* Notifications */}
@@ -236,7 +260,18 @@ export default function Navbar() {
               title={isDark ? "Light mode" : "Dark mode"}
             >
               <span className="nav-glyph-wrap" aria-hidden="true">
-                {isDark ? <FiSun /> : <FiMoon />}
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={isDark ? "sun" : "moon"}
+                    className="nav-theme-icon-motion"
+                    initial={reduceMotion ? false : { opacity: 0, rotate: -45, scale: 0.72 }}
+                    animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                    exit={reduceMotion ? { opacity: 0 } : { opacity: 0, rotate: 45, scale: 0.72 }}
+                    transition={reduceMotion ? { duration: 0 } : { duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    {isDark ? <FiSun /> : <FiMoon />}
+                  </motion.span>
+                </AnimatePresence>
               </span>
             </button>
 

@@ -3410,3 +3410,415 @@ main.notifications-page .notif-top-hero {
     line-height: 1.38 !important;
   }
 }
+
+/* ==========================================================================
+   ANTIGRAVITY INTERACTIVE CANVAS & WEIGHTLESS MOTION SYSTEM
+   ========================================================================== */
+.antigravity-field-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  display: block;
+}
+
+.antigravity-field--auth {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+/* Ensure inner content inside hero containers stays cleanly above the live canvas */
+:where(
+    .ck-hero,
+    .courses-hero,
+    .hub-hero,
+    .mentorship-hero,
+    .jobs-hero,
+    .sessions-hero,
+    .social-community-top-banner,
+    .sc-dashboard-hero,
+    .profile-hero,
+    .course-detail-hero,
+    .career-hero,
+    .sc-ats-hero,
+    .analytics-hero,
+    .notif-top-hero,
+    .mentor-hero
+  ) {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+:where(
+    .courses-hero > .container,
+    .hub-hero > .container,
+    .mentorship-hero > .container,
+    .mentorship-hero > .hero-content,
+    .jobs-hero > .container,
+    .jobs-hero > .hero-content,
+    .sessions-hero > .container,
+    .social-community-top-banner > .container,
+    .social-community-top-banner > :not(.antigravity-field-canvas),
+    .sc-dashboard-hero > :not(.antigravity-field-canvas),
+    .profile-hero > :not(.antigravity-field-canvas),
+    .course-detail-hero > :not(.antigravity-field-canvas),
+    .career-hero > :not(.antigravity-field-canvas),
+    .sc-ats-hero > :not(.antigravity-field-canvas),
+    .analytics-hero > :not(.antigravity-field-canvas),
+    .notif-top-hero > :not(.antigravity-field-canvas),
+    .mentor-hero > :not(.antigravity-field-canvas)
+  ) {
+  position: relative;
+  z-index: 2;
+}
+
+/* Shared Compact 3-Step Hero Strip (Courses, Skill Exchange, Mentorship, Jobs) */
+.sc-hero-steps {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 9px 18px;
+  margin-top: 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(203, 213, 225, 0.85);
+  box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(12px);
+}
+
+[data-theme="dark"] .sc-hero-steps {
+  background: rgba(15, 23, 42, 0.78);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+.sc-hero-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+[data-theme="dark"] .sc-hero-step {
+  color: #e2e8f0;
+}
+
+.sc-hero-step.is-accent {
+  color: #15803d;
+}
+
+[data-theme="dark"] .sc-hero-step.is-accent {
+  color: #4ade80;
+}
+
+.sc-hero-step > span {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.74rem;
+  font-weight: 800;
+  background: rgba(37, 99, 235, 0.12);
+  color: #2563eb;
+  flex-shrink: 0;
+}
+
+.sc-hero-step.is-accent > span {
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+}
+
+[data-theme="dark"] .sc-hero-step > span {
+  background: rgba(59, 130, 246, 0.22);
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .sc-hero-step.is-accent > span {
+  background: rgba(34, 197, 94, 0.22);
+  color: #86efac;
+}
+
+.sc-hero-step-arrow {
+  font-style: normal;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+@media (max-width: 680px) {
+  .sc-hero-steps {
+    border-radius: 18px;
+    justify-content: flex-start;
+    padding: 12px 14px;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+  }
+  .sc-hero-step-arrow {
+    display: none;
+  }
+  .sc-hero-step {
+    width: 100%;
+    font-size: 0.84rem;
+  }
+}
+
+/* Keyframes: Silk Zero-Gravity Entrance & Subtle Sheen */
+@keyframes agFloatIn {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes agBadgePulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(37, 99, 235, 0);
+  }
+}
+
+@keyframes agGradientShift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+/* Interactive Button Sheen & Tactile Physics */
+.btn.primary,
+.ck-btn-primary,
+.auth-submit-btn {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.25s ease;
+}
+
+.btn.primary::after,
+.ck-btn-primary::after,
+.auth-submit-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.26) 48%,
+    transparent 74%
+  );
+  transform: translateX(-130%);
+  transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.btn.primary:hover::after,
+.ck-btn-primary:hover::after,
+.auth-submit-btn:hover::after {
+  transform: translateX(130%);
+}
+
+.btn.primary:active,
+.ck-btn-primary:active,
+.auth-submit-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Smooth Weightless Card Hover Elevation across Public & Inner Workspace */
+:where(
+    .ck-course-card,
+    .ck-pillar-card,
+    .ck-hub-card,
+    .ck-role-card,
+    .ck-timeline-card,
+    .mentor-card,
+    .job-card,
+    .session-card,
+    .hub-match-card,
+    .social-post-card,
+    .sc-dash-stat-card,
+    .sc-dash-card,
+    .settings-card,
+    .profile-section-card
+  ) {
+  transition:
+    transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.24s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :where(
+      .ck-course-card,
+      .ck-pillar-card,
+      .ck-hub-card,
+      .ck-supporter-card,
+      .ck-supporter-hero-card,
+      .mentor-card,
+      .job-card,
+      .session-card,
+      .hub-match-card
+    ) {
+    position: relative;
+    overflow: hidden;
+  }
+
+  :where(
+      .ck-course-card,
+      .ck-pillar-card,
+      .ck-hub-card,
+      .ck-supporter-card,
+      .ck-supporter-hero-card,
+      .mentor-card,
+      .job-card,
+      .session-card,
+      .hub-match-card
+    )::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      340px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(37, 99, 235, 0.085),
+      transparent 65%
+    );
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease;
+    z-index: 0;
+  }
+
+  [data-theme="dark"]
+    :where(
+      .ck-course-card,
+      .ck-pillar-card,
+      .ck-hub-card,
+      .ck-supporter-card,
+      .ck-supporter-hero-card,
+      .mentor-card,
+      .job-card,
+      .session-card,
+      .hub-match-card
+    )::before {
+    background: radial-gradient(
+      360px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(96, 165, 250, 0.14),
+      transparent 65%
+    );
+  }
+
+  :where(
+      .ck-course-card,
+      .ck-pillar-card,
+      .ck-hub-card,
+      .ck-supporter-card,
+      .ck-supporter-hero-card,
+      .mentor-card,
+      .job-card,
+      .session-card,
+      .hub-match-card
+    ):hover::before {
+    opacity: 1;
+  }
+
+  :where(
+      .ck-course-card,
+      .ck-pillar-card,
+      .ck-hub-card,
+      .mentor-card,
+      .job-card,
+      .session-card,
+      .hub-match-card,
+      .sc-dash-stat-card
+    ):hover {
+    transform: translateY(-4px);
+    border-color: rgba(37, 99, 235, 0.34);
+    box-shadow: 0 18px 36px -14px rgba(37, 99, 235, 0.16), 0 4px 12px rgba(15, 23, 42, 0.05);
+  }
+
+  [data-theme="dark"]
+    :where(
+      .ck-course-card,
+      .ck-pillar-card,
+      .ck-hub-card,
+      .mentor-card,
+      .job-card,
+      .session-card,
+      .hub-match-card,
+      .sc-dash-stat-card
+    ):hover {
+    border-color: rgba(96, 165, 250, 0.42);
+    box-shadow: 0 22px 42px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(96, 165, 250, 0.18);
+  }
+}
+
+/* Ultra-Thin Top Scroll Progress Reading Bar */
+.sc-scroll-progress {
+  position: fixed;
+  top: 66px;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: 95;
+  transform-origin: 0% 50%;
+  background: linear-gradient(90deg, #2563eb 0%, #3b82f6 55%, #0ea5e9 100%);
+  pointer-events: none;
+  box-shadow: 0 0 10px rgba(37, 99, 235, 0.35);
+}
+
+@media (max-width: 640px) {
+  .sc-scroll-progress {
+    top: 60px;
+  }
+}
+
+/* Shared Gliding Filter/Tab Pill Helper */
+.sc-gliding-pill-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.42);
+  pointer-events: none;
+}
+
+[data-theme="dark"] .sc-gliding-pill-bg {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  box-shadow: 0 6px 18px -4px rgba(59, 130, 246, 0.48);
+}
+
+/* Accessible Reduced Motion Guarantee */
+@media (prefers-reduced-motion: reduce) {
+  .btn.primary::after,
+  .ck-btn-primary::after,
+  .auth-submit-btn::after,
+  .sc-scroll-progress {
+    display: none;
+  }
+
+  * {
+    scroll-behavior: auto !important;
+  }
+}

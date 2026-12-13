@@ -894,7 +894,7 @@ const AdminPanel = () => {
       <Alert
         type="info"
         showIcon
-        message="Audit records"
+        title="Audit records"
         description="User management, approvals, status changes, and report exports are recorded here."
         className="admin-audit-alert"
       />
@@ -950,7 +950,7 @@ const AdminPanel = () => {
           <Alert
             type="warning"
             showIcon
-            message={isKm ? "សូមបើកការផ្ទៀងផ្ទាត់ពីរជំហានជាមុនសិន" : "Turn on two-step verification first"}
+            title={isKm ? "សូមបើកការផ្ទៀងផ្ទាត់ពីរជំហានជាមុនសិន" : "Turn on two-step verification first"}
             description={
               <>
                 {isKm

@@ -97,6 +97,7 @@ const getDashboard = async (req, res, next) => {
       const [
         [companies],
         [myInternships],
+        [openCountRows],
         [pipelineRows],
         [recentApplicants],
         [notifications],
@@ -111,6 +112,10 @@ const getDashboard = async (req, res, next) => {
            WHERE i.posted_by = ?
            GROUP BY i.id
            ORDER BY i.created_at DESC LIMIT 5`,
+          [userId],
+        ),
+        db.query(
+          "SELECT COUNT(*) AS total FROM internships WHERE posted_by = ? AND status = 'open'",
           [userId],
         ),
         db.query(
@@ -151,11 +156,11 @@ const getDashboard = async (req, res, next) => {
       let totalApplicants = 0;
       pipelineRows.forEach((r) => {
         const s = r.status === "accepted" ? "approved" : r.status;
-        if (pipeline[s] !== undefined) pipeline[s] = Number(r.count || 0);
+        if (pipeline[s] !== undefined) pipeline[s] += Number(r.count || 0);
         totalApplicants += Number(r.count || 0);
       });
 
-      const activeInternships = myInternships.filter((item) => item.status === "open").length;
+      const activeInternships = Number(openCountRows[0]?.total || 0);
       const [unreadRows] = await db.query(
         "SELECT COUNT(*) AS total FROM notifications WHERE user_id = ? AND is_read = 0",
         [userId],
@@ -235,13 +240,23 @@ const getDashboard = async (req, res, next) => {
             (SELECT COUNT(*) FROM mentorships WHERE mentor_id = ? AND status = 'pending') AS pendingBookings,
             (SELECT COUNT(DISTINCT student_id) FROM mentorships WHERE mentor_id = ? AND status = 'active') AS activeMentees,
             (SELECT COUNT(*) FROM mentorships WHERE mentor_id = ? AND status = 'completed') AS completedSessions,
+            (SELECT COUNT(*) FROM learning_sessions WHERE mentor_id = ? AND status IN ('scheduled', 'ongoing')) AS hostedSessions,
             (SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0) AS unreadNotifications`,
-          [userId, userId, userId, userId],
+          [userId, userId, userId, userId, userId],
         ),
       ]);
 
       const counts = mentorStats[0] || {};
-      const mentorApplication = mentorApps[0] || { status: "approved" };
+      const profileAvailability = req.user?.skills?.availability || req.user?.availability || null;
+      const mentorApplication = mentorApps[0]
+        ? {
+            ...mentorApps[0],
+            availability: mentorApps[0].availability || profileAvailability,
+          }
+        : {
+            status: "approved",
+            availability: profileAvailability,
+          };
 
       return res.json({
         role: "mentor",
@@ -251,7 +266,7 @@ const getDashboard = async (req, res, next) => {
           pendingBookings: Number(counts.pendingBookings || 0),
           activeMentees: Number(counts.activeMentees || 0),
           completedSessions: Number(counts.completedSessions || 0),
-          hostedSessions: hostedSessions.length,
+          hostedSessions: Number(counts.hostedSessions || 0),
           unreadNotifications: Number(counts.unreadNotifications || 0),
         },
         bookings,
@@ -664,10 +679,26 @@ const getCommunitySkillExchanges = async (req, res, next) => {
   }
 };
 
+const normalizeMysqlDateTime = (value) => {
+  if (value === undefined || value === null || value === "") return null;
+  const raw = String(value).trim();
+  if (!raw) return null;
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(raw)) return raw;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return undefined;
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${parsed.getUTCFullYear()}-${pad(parsed.getUTCMonth() + 1)}-${pad(parsed.getUTCDate())} ${pad(parsed.getUTCHours())}:${pad(parsed.getUTCMinutes())}:${pad(parsed.getUTCSeconds())}`;
+};
+
 const createSkillExchange = async (req, res, next) => {
   try {
     const { skillOffered, skillRequested, message, providerId, scheduledDate } =
       req.body;
+
+    const normalizedScheduledDate = normalizeMysqlDateTime(scheduledDate);
+    if (normalizedScheduledDate === undefined) {
+      return res.status(400).json({ error: "Choose a valid schedule date and time." });
+    }
 
     if (!skillOffered || !skillRequested) {
       return res
@@ -721,7 +752,7 @@ const createSkillExchange = async (req, res, next) => {
         String(skillOffered).trim().slice(0, 100),
         String(skillRequested).trim().slice(0, 100),
         String(message || "").trim().slice(0, 1000) || null,
-        scheduledDate || null,
+        normalizedScheduledDate,
       ],
     );
 
@@ -772,13 +803,33 @@ const bookSkillExchange = async (req, res, next) => {
         .json({ error: "Choose another member to accept this swap." });
     }
 
+    if (exchange.status !== "pending") {
+      return res
+        .status(409)
+        .json({ error: "This skill exchange is no longer open for booking." });
+    }
+
+    if (
+      exchange.provider_id &&
+      Number(exchange.provider_id) !== Number(req.user.id)
+    ) {
+      return res
+        .status(403)
+        .json({ error: "Only the invited peer can accept this skill exchange." });
+    }
+
+    const normalizedScheduledDate = normalizeMysqlDateTime(scheduledDate);
+    if (normalizedScheduledDate === undefined) {
+      return res.status(400).json({ error: "Choose a valid schedule date and time." });
+    }
+
     await db.query(
       `UPDATE skill_exchanges
        SET provider_id = ?, scheduled_date = ?, status = 'accepted'
        WHERE id = ?`,
       [
         req.user.id,
-        scheduledDate || exchange.scheduled_date || null,
+        normalizedScheduledDate || exchange.scheduled_date || null,
         exchangeId,
       ],
     );
@@ -876,7 +927,7 @@ const updateSkillExchangeStatus = async (req, res, next) => {
           type: "skill_exchange",
           exchangeId,
           skillOffered: exchange.skill_offered,
-          skillWanted: exchange.skill_wanted,
+          skillWanted: exchange.skill_requested,
           meetingLink: getMeetingLink(exchangeId),
         },
       );

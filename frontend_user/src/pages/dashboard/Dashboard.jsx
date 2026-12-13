@@ -24,6 +24,7 @@ import { IoSwapHorizontalOutline } from "react-icons/io5";
 import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { fetchDashboard } from "../../services/platformService";
+import AntigravityField from "../../components/ui/AntigravityField";
 import { RouteLoader } from "../../components/ui/LoadingStates";
 import {
   enrichCourseRecord,
@@ -483,7 +484,7 @@ export default function Dashboard() {
   const rawFirst =
     user?.fullName?.trim().split(/\s+/)[0] || user?.email?.split("@")[0] || "";
   const formattedFirst =
-    rawFirst.length > 1
+    rawFirst.length > 3 && rawFirst === rawFirst.toUpperCase()
       ? rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1).toLowerCase()
       : rawFirst;
   const firstName =
@@ -508,6 +509,7 @@ export default function Dashboard() {
     return (
       <main className="sc-dashboard">
         <section className="sc-dashboard-hero">
+          <AntigravityField variant="subtle" />
           <div className="container sc-dashboard-hero-inner">
             <div>
               <p className="sc-dash-kicker">
@@ -861,6 +863,7 @@ export default function Dashboard() {
     return (
       <main className="sc-dashboard">
         <section className="sc-dashboard-hero">
+          <AntigravityField variant="subtle" />
           <div className="container sc-dashboard-hero-inner">
             <div>
               <p className="sc-dash-kicker">
@@ -1145,6 +1148,7 @@ export default function Dashboard() {
     return (
       <main className="sc-dashboard">
         <section className="sc-dashboard-hero">
+          <AntigravityField variant="subtle" />
           <div className="container sc-dashboard-hero-inner">
             <div>
               <p className="sc-dash-kicker">
@@ -1305,6 +1309,7 @@ export default function Dashboard() {
   return (
     <main className="sc-dashboard">
       <section className="sc-dashboard-hero">
+        <AntigravityField variant="subtle" />
         <div className="container sc-dashboard-hero-inner">
           <div>
             <p className="sc-dash-kicker">{t("refresh.workspace")}</p>

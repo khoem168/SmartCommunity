@@ -1902,19 +1902,28 @@
 .auth-card.ios-glass-card,
 .auth-card-unified {
   padding: 28px 32px 26px !important;
-  border-radius: 22px !important;
-  background: #ffffff !important;
-  border: 1px solid rgba(15, 23, 42, 0.085) !important;
+  border-radius: 24px !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(22px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.92) !important;
   box-shadow:
-    0 1px 3px rgba(15, 23, 42, 0.04),
-    0 20px 48px -18px rgba(15, 23, 42, 0.12) !important;
+    0 1px 3px rgba(15, 23, 42, 0.05),
+    0 0 0 1px rgba(15, 23, 42, 0.06),
+    0 24px 60px -18px rgba(37, 99, 235, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
 }
 
 [data-theme="dark"] .auth-card.ios-glass-card,
 [data-theme="dark"] .auth-card-unified {
-  background: rgba(18, 25, 40, 0.94) !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
-  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.65) !important;
+  background: rgba(15, 23, 42, 0.84) !important;
+  backdrop-filter: blur(22px) saturate(170%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(170%) !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 28px 68px -16px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
 }
 
 .auth-card-login {
@@ -2034,6 +2043,11 @@
 .ios-field-wrap .ios-field-icon ~ input,
 .ios-field-wrap .ios-field-icon ~ select {
   padding-left: 38px !important;
+}
+
+.ios-field-wrap:has(.ios-field-eye) input,
+.ios-field-wrap input[type="password"] {
+  padding-right: 44px !important;
 }
 
 .ios-field-icon {

@@ -2,61 +2,357 @@ const db = require("../config/db");
 const telegram = require("../services/telegramService");
 const security = require("../services/securityAlertService");
 
-const BOT_COMMANDS = [
-  { command: "start", description: "ផ្ទាំងគ្រប់គ្រងសុវត្ថិភាព (Control Center)" },
-  { command: "status", description: "មើលស្ថានភាពប្រព័ន្ធ និងសុវត្ថិភាព" },
-  { command: "alerts", description: "មើលការវាយប្រហារ និង Alerts ចុងក្រោយ" },
-  { command: "settings", description: "បើក/បិទការជូនដំណឹងតាមចិត្ត" },
-  { command: "blocked", description: "បញ្ជី IP ដែលបានប្លុក" },
-  { command: "blockip", description: "ប្លុក IP (/blockip 1.2.3.4)" },
-  { command: "unblockip", description: "ដោះប្លុក IP (/unblockip 1.2.3.4)" },
-  { command: "lockdown", description: "បើក/បិទរបៀបសង្គ្រោះបន្ទាន់ (on/off)" },
-  { command: "users", description: "បញ្ជីសមាជិកចុះឈ្មោះថ្មីៗ" },
-  { command: "find", description: "ស្វែងរកសមាជិក (/find email)" },
-  { command: "ban", description: "ផ្អាកគណនី (/ban userId)" },
-  { command: "unban", description: "បើកគណនីវិញ (/unban userId)" },
-  { command: "pending", description: "ពិនិត្យសំណើ Mentor រង់ចាំអនុម័ត" },
-  { command: "myid", description: "បង្ហាញ Telegram Chat ID របស់អ្នក" },
-  { command: "help", description: "បង្ហាញពាក្យបញ្ជាទាំងអស់" },
+const PUBLIC_BOT_COMMANDS = [
+  { command: "start", description: "បើកផ្ទាំង Smart Community" },
+  { command: "courses", description: "វគ្គសិក្សា និងឯកសារ PDF ឥតគិតថ្លៃ" },
+  { command: "jobs", description: "ឱកាសកម្មសិក្សា និងការងារថ្មីៗ" },
+  { command: "connect", description: "ភ្ជាប់គណនីវេបសាយទទួលដំណឹង" },
+  { command: "help", description: "ជំនួយ និងសំណួរញឹកញាប់" },
 ];
 
-const mainMenuKeyboard = () => ({
+const ADMIN_BOT_COMMANDS = [
+  { command: "start", description: "ផ្ទាំងគ្រប់គ្រង Super Admin" },
+  { command: "status", description: "ស្ថានភាពប្រព័ន្ធ និងសុវត្ថិភាព" },
+  { command: "alerts", description: "ប្រវត្តិសុវត្ថិភាពចុងក្រោយ" },
+  { command: "settings", description: "បើក/បិទការជូនដំណឹង" },
+  { command: "blocked", description: "បញ្ជី IP បានប្លុក" },
+  { command: "blockip", description: "ប្លុក IP (/blockip 1.2.3.4)" },
+  { command: "unblockip", description: "ដោះប្លុក IP (/unblockip 1.2.3.4)" },
+  { command: "lockdown", description: "បើក/បិទ Lockdown (on/off)" },
+  { command: "users", description: "សមាជិកចុះឈ្មោះថ្មីៗ" },
+  { command: "find", description: "ស្វែងរកសមាជិក (/find email)" },
+  { command: "pending", description: "សំណើ Mentor រង់ចាំអនុម័ត" },
+  { command: "help", description: "បញ្ជីពាក្យបញ្ជា Admin" },
+];
+
+// Backward-compatible alias for setup scripts
+const BOT_COMMANDS = PUBLIC_BOT_COMMANDS;
+
+const ADMIN_ONLY_COMMANDS = new Set([
+  "/status",
+  "/alerts",
+  "/settings",
+  "/blocked",
+  "/blockip",
+  "/unblockip",
+  "/lockdown",
+  "/users",
+  "/find",
+  "/ban",
+  "/unban",
+  "/pending",
+  "/admin",
+]);
+
+const appUrl = (pathSuffix = "") => {
+  const base = telegram.getPublicAppUrl();
+  if (!pathSuffix) return base;
+  return `${base}${pathSuffix.startsWith("/") ? pathSuffix : `/${pathSuffix}`}`;
+};
+
+// ============================================================================
+// PUBLIC / MEMBER UI BUILDERS (Clean, Minimalist, Zero Clutter)
+// ============================================================================
+
+const buildPublicHomePayload = async (chatId, isAdmin = false) => {
+  const link = await security.getUserLinkByChatId(chatId).catch(() => null);
+  const lines = [
+    `<b>Smart Community</b>`,
+    `រៀនជំនាញបច្ចេកវិទ្យា · ប្តូរជំនាញ · អភិវឌ្ឍអាជីព`,
+  ];
+  if (link) {
+    const notifState = Number(link.notifications_enabled) ? "បើក" : "បិទ";
+    lines.push(
+      ``,
+      `🟢 <b>បានភ្ជាប់គណនី:</b> ${telegram.escapeHtml(link.full_name || link.email)}`,
+      `• ការជូនដំណឹង Telegram: ${notifState}`,
+    );
+  } else {
+    lines.push(``, `ជ្រើសរើសមុខងារដែលអ្នកចង់ប្រើខាងក្រោម៖`);
+  }
+
+  const keyboard = [
+    [
+      { text: "វគ្គសិក្សា", callback_data: "pub:courses" },
+      { text: "ប្តូរជំនាញ", callback_data: "pub:skillswap" },
+    ],
+    [
+      { text: "អ្នកណែនាំ 1:1", callback_data: "pub:mentors" },
+      { text: "ការងារ & CV", callback_data: "pub:jobs" },
+    ],
+    [
+      { text: link ? "គណនីរបស់ខ្ញុំ" : "ភ្ជាប់គណនី", callback_data: "pub:account" },
+      { text: "ជំនួយ", callback_data: "pub:help" },
+    ],
+  ];
+  if (isAdmin) {
+    keyboard.push([{ text: "← ត្រឡប់ទៅផ្ទាំង Admin", callback_data: "cmd:menu" }]);
+  }
+
+  return { text: lines.join("\n"), reply_markup: { inline_keyboard: keyboard } };
+};
+
+const buildPublicCoursesPayload = async () => {
+  const [rows] = await db
+    .query(
+      `SELECT slug, title, category, duration_text
+       FROM courses
+       WHERE is_published = 1
+       ORDER BY sort_order ASC, id DESC
+       LIMIT 5`,
+    )
+    .catch(() => [[]]);
+
+  const lines = [
+    `<b>វគ្គសិក្សាពេញនិយម</b>`,
+    `ឯកសារមេរៀន PDF ឥតគិតថ្លៃសម្រាប់សមាជិកគ្រប់គ្នា`,
+    ``,
+  ];
+
+  if (rows.length) {
+    rows.forEach((course, idx) => {
+      const meta = [course.category, course.duration_text].filter(Boolean).join(" · ");
+      lines.push(`${idx + 1}. <b>${telegram.escapeHtml(course.title)}</b>`);
+      if (meta) lines.push(`   ${telegram.escapeHtml(meta)} · PDF ឥតគិតថ្លៃ`);
+    });
+  } else {
+    lines.push(`ចូលមើលបណ្ណាល័យវគ្គសិក្សាបច្ចេកវិទ្យាទាំងអស់នៅលើវេបសាយ។`);
+  }
+
+  return {
+    text: lines.join("\n"),
+    reply_markup: {
+      inline_keyboard: [
+        [{ text: "បើកមើលវគ្គសិក្សាទាំងអស់", url: appUrl("/courses") }],
+        [{ text: "← ត្រឡប់ក្រោយ", callback_data: "pub:home" }],
+      ],
+    },
+  };
+};
+
+const buildPublicSkillSwapPayload = () => ({
+  text: [
+    `<b>ប្តូរជំនាញ (Peer Skill Swap)</b>`,
+    ``,
+    `• ចែករំលែកជំនាញដែលអ្នកចេះ ដើម្បីរៀនជំនាញថ្មីពីដៃគូ 1:1`,
+    `• ឥតគិតថ្លៃ ១០០% សម្រាប់សិស្ស-និស្សិត និងសមាជិកសហគមន៍`,
+    `• អាចណាត់ម៉ោងរៀនផ្ទាល់ និងទទួលដំណឹងតាម Telegram`,
+  ].join("\n"),
+  reply_markup: {
+    inline_keyboard: [
+      [{ text: "បើកមជ្ឈមណ្ឌលប្តូរជំនាញ", url: appUrl("/skill-exchange") }],
+      [{ text: "← ត្រឡប់ក្រោយ", callback_data: "pub:home" }],
+    ],
+  },
+});
+
+const buildPublicMentorsPayload = () => ({
+  text: [
+    `<b>អ្នកណែនាំ 1:1 (Verified Mentors)</b>`,
+    ``,
+    `• ពិគ្រោះយោបល់ផ្លូវអាជីព ត្រួតពិនិត្យកូដ និងត្រៀមសម្ភាសន៍`,
+    `• ណែនាំផ្ទាល់ជាមួយអ្នកជំនាញ និងក្រុមស្រាវជ្រាវ CMU`,
+    `• កក់ម៉ោងតាមកាលវិភាគដែលអ្នកងាយស្រួល`,
+  ].join("\n"),
+  reply_markup: {
+    inline_keyboard: [
+      [{ text: "ស្វែងរកអ្នកណែនាំ", url: appUrl("/mentorship") }],
+      [{ text: "← ត្រឡប់ក្រោយ", callback_data: "pub:home" }],
+    ],
+  },
+});
+
+const buildPublicJobsPayload = async () => {
+  const [rows] = await db
+    .query(
+      `SELECT title, company, location, internship_type
+       FROM internships
+       WHERE status = 'open'
+       ORDER BY id DESC
+       LIMIT 4`,
+    )
+    .catch(() => [[]]);
+
+  const lines = [
+    `<b>ឱកាសកម្មសិក្សា &amp; ការងារ</b>`,
+    `បង្កើត PDF CV ស្តង់ដារឥតគិតថ្លៃ រួចដាក់ពាក្យភ្លាមៗ`,
+    ``,
+  ];
+
+  if (rows.length) {
+    rows.forEach((job, idx) => {
+      const sub = [job.company, job.location || job.internship_type].filter(Boolean).join(" · ");
+      lines.push(`${idx + 1}. <b>${telegram.escapeHtml(job.title)}</b>`);
+      if (sub) lines.push(`   ${telegram.escapeHtml(sub)}`);
+    });
+  } else {
+    lines.push(`ចូលមើលឱកាសកម្មសិក្សា និងបង្កើត PDF CV លើវេបសាយ។`);
+  }
+
+  return {
+    text: lines.join("\n"),
+    reply_markup: {
+      inline_keyboard: [
+        [
+          { text: "មើលការងារទាំងអស់", url: appUrl("/jobs") },
+          { text: "បង្កើត PDF CV", url: appUrl("/cv-studio") },
+        ],
+        [{ text: "← ត្រឡប់ក្រោយ", callback_data: "pub:home" }],
+      ],
+    },
+  };
+};
+
+const buildPublicAccountPayload = async (chatId) => {
+  const link = await security.getUserLinkByChatId(chatId).catch(() => null);
+  if (link) {
+    const enabled = Boolean(Number(link.notifications_enabled));
+    return {
+      text: [
+        `<b>គណនី Telegram របស់អ្នក</b>`,
+        ``,
+        `🟢 <b>ស្ថានភាព:</b> បានភ្ជាប់រួចរាល់`,
+        `• ឈ្មោះ: ${telegram.escapeHtml(link.full_name || "-")}`,
+        `• Email: <code>${telegram.escapeHtml(link.email)}</code>`,
+        `• ការជូនដំណឹង: ${enabled ? "បើក (ON)" : "បិទ (OFF)"}`,
+      ].join("\n"),
+      reply_markup: {
+        inline_keyboard: [
+          [
+            {
+              text: enabled ? "បិទការជូនដំណឹង" : "បើកការជូនដំណឹង",
+              callback_data: "pub:toggle_notif",
+            },
+            { text: "ផ្តាច់គណនី", callback_data: "pub:unlink" },
+          ],
+          [{ text: "បើកទំព័រ Settings", url: appUrl("/settings") }],
+          [{ text: "← ត្រឡប់ក្រោយ", callback_data: "pub:home" }],
+        ],
+      },
+    };
+  }
+
+  return {
+    text: [
+      `<b>ភ្ជាប់គណនីវេបសាយ (1-Click)</b>`,
+      ``,
+      `ភ្ជាប់ដើម្បីទទួលដំណឹងដោយស្វ័យប្រវត្តិពេល៖`,
+      `• មានដៃគូផ្ញើសំណើ ឬយល់ព្រមប្តូរជំនាញ (Skill Swap)`,
+      `• អ្នកណែនាំ 1:1 អនុម័តការណាត់ជួប`,
+      `• ការទូទាត់ Bakong KHQR ជោគជ័យ ឬលទ្ធផលកម្មសិក្សា`,
+      ``,
+      `ចុចប៊ូតុងខាងក្រោម → ចូលទំព័រ Settings → ចុច <b>ភ្ជាប់ Telegram</b>។`,
+    ].join("\n"),
+    reply_markup: {
+      inline_keyboard: [
+        [{ text: "បើកទំព័រ Settings លើវេបសាយ", url: appUrl("/settings") }],
+        [{ text: "← ត្រឡប់ក្រោយ", callback_data: "pub:home" }],
+      ],
+    },
+  };
+};
+
+const buildPublicHelpPayload = () => ({
+  text: [
+    `<b>ជំនួយ — Smart Community</b>`,
+    ``,
+    `• ឯកសារមេរៀន PDF និង PDF CV Builder ប្រើដោយឥតគិតថ្លៃ`,
+    `• ប្តូរជំនាញគ្នា 1:1 និងចូលរួមសហគមន៍សួរ-ឆ្លើយឥតគិតថ្លៃ`,
+    `• ប្រើ /courses ដើម្បីមើលមេរៀន ឬ /jobs មើលកម្មសិក្សា`,
+    `• ប្រើ /connect ដើម្បីភ្ជាប់ការជូនដំណឹងជាមួយគណនីវេបសាយ`,
+  ].join("\n"),
+  reply_markup: {
+    inline_keyboard: [
+      [{ text: "បើកវេបសាយ Smart Community", url: appUrl("/") }],
+      [{ text: "← ត្រឡប់ក្រោយ", callback_data: "pub:home" }],
+    ],
+  },
+});
+
+// ============================================================================
+// SUPER ADMIN UI BUILDERS (Minimalist SOC Command Center)
+// ============================================================================
+
+const adminMainKeyboard = () => ({
   inline_keyboard: [
     [
-      { text: "📊 ស្ថានភាពប្រព័ន្ធ", callback_data: "cmd:status" },
-      { text: "🚨 ប្រវត្តិ Alerts", callback_data: "cmd:alerts" },
+      { text: "ស្ថានភាព", callback_data: "cmd:status" },
+      { text: "Alerts", callback_data: "cmd:alerts" },
     ],
     [
-      { text: "⚙️ កំណត់ការជូនដំណឹង", callback_data: "cmd:settings" },
-      { text: "🚫 IP បានប្លុក", callback_data: "cmd:blocked" },
+      { text: "សមាជិក", callback_data: "cmd:users" },
+      { text: "សំណើ Mentor", callback_data: "cmd:pending" },
     ],
     [
-      { text: "👥 សមាជិកថ្មីៗ", callback_data: "cmd:users" },
-      { text: "🎓 សំណើ Mentor", callback_data: "cmd:pending" },
+      { text: "IP ប្លុក", callback_data: "cmd:blocked" },
+      { text: "ការកំណត់", callback_data: "cmd:settings" },
+    ],
+    [
+      { text: "↻ ធ្វើបច្ចុប្បន្នភាព", callback_data: "cmd:menu" },
+      { text: "ផ្ទាំងអ្នកប្រើ", callback_data: "pub:home" },
     ],
   ],
 });
 
-const buildHelpMessage = () =>
+const adminSubNavRow = (refreshCmd) => [
+  { text: "↻ ធ្វើបច្ចុប្បន្នភាព", callback_data: `cmd:${refreshCmd}` },
+  { text: "← ម៉ឺនុយដើម", callback_data: "cmd:menu" },
+];
+
+const buildAdminHelpMessage = () =>
   [
-    `🛡️ <b>Smart Community — Security &amp; Admin Command Center</b>`,
-    `គ្រប់គ្រងសុវត្ថិភាព ការវាយប្រហារ និងអ្នកប្រើប្រាស់ផ្ទាល់ពី Telegram៖`,
+    `<b>ពាក្យបញ្ជា Super Admin</b>`,
     ``,
-    `<b>🔒 សុវត្ថិភាព (Security Ops)</b>`,
-    `• /status — ស្ថានភាព Server, DB, សមាជិក និងការវាយប្រហារ 24h`,
-    `• /alerts — ប្រវត្តិការវាយប្រហារ 8 ចុងក្រោយ`,
-    `• /blocked — មើល &amp; ដោះប្លុក IP ដែលបានហាមឃាត់`,
-    `• /blockip <code>1.2.3.4</code> — ប្លុក IP អ្នកវាយប្រហារភ្លាមៗ`,
-    `• /unblockip <code>1.2.3.4</code> — ដោះប្លុក IP`,
-    `• /lockdown <code>on|off</code> — បើក/បិទរបៀបសង្គ្រោះបន្ទាន់`,
+    `<b>សុវត្ថិភាព</b>`,
+    `• /status · ស្ថានភាពប្រព័ន្ធ`,
+    `• /alerts · ប្រវត្តិសុវត្ថិភាពចុងក្រោយ`,
+    `• /blocked · បញ្ជី IP បានប្លុក`,
+    `• /blockip <code>IP</code> · /unblockip <code>IP</code>`,
+    `• /lockdown <code>on|off</code> · បិទបន្ទាន់`,
     ``,
-    `<b>👥 គ្រប់គ្រងអ្នកប្រើប្រាស់ (Platform Ops)</b>`,
-    `• /users — សមាជិក 10 នាក់ចុងក្រោយ`,
-    `• /find <code>email/name</code> — ស្វែងរកសមាជិក &amp; Ban/Unban`,
-    `• /ban <code>userId</code> | /unban <code>userId</code> — ផ្អាក ឬបើកគណនី`,
-    `• /pending — អនុម័ត/បដិសេធសំណើ Mentor`,
-    `• /settings — បើក/បិទប្រភេទ Alert នីមួយៗតាមចិត្ត`,
+    `<b>គ្រប់គ្រងសមាជិក</b>`,
+    `• /users · សមាជិកថ្មីៗ`,
+    `• /find <code>email/name</code> · ស្វែងរកសមាជិក`,
+    `• /ban <code>id</code> · /unban <code>id</code>`,
+    `• /pending · សំណើ Mentor · /settings · ការកំណត់`,
   ].join("\n");
+
+const buildAdminHomeMessage = async () => {
+  const startedAt = Date.now();
+  await security.ensureSecurityTables();
+  const [
+    [[usersRow]],
+    [[events24Row]],
+    [[critical24Row]],
+    [[blockedRow]],
+    [[pendingMentorsRow]],
+    [[linkedUsersRow]],
+    settings,
+  ] = await Promise.all([
+    db.query("SELECT COUNT(*) AS total, SUM(CASE WHEN created_at >= NOW() - INTERVAL 24 HOUR THEN 1 ELSE 0 END) AS today FROM users"),
+    db.query("SELECT COUNT(*) AS total FROM security_events WHERE created_at >= NOW() - INTERVAL 24 HOUR"),
+    db.query("SELECT COUNT(*) AS total FROM security_events WHERE severity = 'critical' AND created_at >= NOW() - INTERVAL 24 HOUR"),
+    db.query("SELECT COUNT(*) AS total FROM blocked_ips WHERE expires_at IS NULL OR expires_at > NOW()"),
+    db.query("SELECT COUNT(*) AS total FROM mentor_applications WHERE status = 'pending'").catch(() => [[{ total: 0 }]]),
+    db.query("SELECT COUNT(*) AS total FROM telegram_user_links WHERE notifications_enabled = 1").catch(() => [[{ total: 0 }]]),
+    security.getSettings(),
+  ]);
+  const dbLatencyMs = Date.now() - startedAt;
+
+  const statusLine = settings.maintenance_lockdown
+    ? `🔴 <b>Lockdown សកម្ម</b> · API ${dbLatencyMs}ms`
+    : `🟢 <b>ប្រព័ន្ធធម្មតា</b> · API ${dbLatencyMs}ms`;
+
+  return [
+    `<b>Smart Community — Admin</b>`,
+    statusLine,
+    ``,
+    `• សមាជិក: <b>${Number(usersRow?.total || 0)}</b> (+${Number(usersRow?.today || 0)} ក្នុង 24h) · Telegram: ${Number(linkedUsersRow?.total || 0)}`,
+    `• Alerts (24h): <b>${Number(events24Row?.total || 0)}</b> (Critical: ${Number(critical24Row?.total || 0)})`,
+    `• IP ប្លុក: <b>${Number(blockedRow?.total || 0)}</b> · Mentor រង់ចាំ: <b>${Number(pendingMentorsRow?.total || 0)}</b>`,
+    `• 1-Tap Verify: ${settings.admin_login_approval ? "បើក" : "បិទ"} · ${security.formatPhnomPenhTime()}`,
+  ].join("\n");
+};
 
 const buildStatusMessage = async () => {
   const startedAt = Date.now();
@@ -68,6 +364,7 @@ const buildStatusMessage = async () => {
     [[critical24Row]],
     [[blockedRow]],
     [[pendingMentorsRow]],
+    [[linkedUsersRow]],
     settings,
   ] = await Promise.all([
     db.query("SELECT COUNT(*) AS total, SUM(CASE WHEN created_at >= NOW() - INTERVAL 24 HOUR THEN 1 ELSE 0 END) AS today FROM users"),
@@ -76,24 +373,22 @@ const buildStatusMessage = async () => {
     db.query("SELECT COUNT(*) AS total FROM security_events WHERE severity = 'critical' AND created_at >= NOW() - INTERVAL 24 HOUR"),
     db.query("SELECT COUNT(*) AS total FROM blocked_ips WHERE expires_at IS NULL OR expires_at > NOW()"),
     db.query("SELECT COUNT(*) AS total FROM mentor_applications WHERE status = 'pending'").catch(() => [[{ total: 0 }]]),
+    db.query("SELECT COUNT(*) AS total FROM telegram_user_links WHERE notifications_enabled = 1").catch(() => [[{ total: 0 }]]),
     security.getSettings(),
   ]);
   const dbLatencyMs = Date.now() - startedAt;
 
   return [
-    `📊 <b>ស្ថានភាពប្រព័ន្ធ Smart Community</b>`,
+    `<b>ស្ថានភាពប្រព័ន្ធ</b>`,
+    `🟢 API &amp; Database Online (${dbLatencyMs}ms)`,
     ``,
-    `🟢 <b>API &amp; Database:</b> Online (${dbLatencyMs}ms)`,
-    `🛡️ <b>Emergency Lockdown:</b> ${settings.maintenance_lockdown ? "🔴 ON (Active)" : "🟢 OFF (Normal)"}`,
-    `🔐 <b>Admin 1-Tap Approval:</b> ${settings.admin_login_approval ? "✅ ON" : "⚪ OFF"}`,
-    ``,
-    `👥 <b>សមាជិកសរុប:</b> ${Number(usersRow?.total || 0)} (+${Number(usersRow?.today || 0)} ក្នុង 24h)`,
-    `📚 <b>វគ្គសិក្សា:</b> ${Number(coursesRow?.total || 0)}`,
-    `🎓 <b>សំណើ Mentor រង់ចាំ:</b> ${Number(pendingMentorsRow?.total || 0)}`,
-    ``,
-    `🚨 <b>Security Events (24h):</b> ${Number(events24Row?.total || 0)} (Critical: ${Number(critical24Row?.total || 0)})`,
-    `🚫 <b>Blocked IPs សកម្ម:</b> ${Number(blockedRow?.total || 0)}`,
-    `🕒 <b>Time (KH):</b> ${security.formatPhnomPenhTime()}`,
+    `• Lockdown: ${settings.maintenance_lockdown ? "🔴 បើក (Active)" : "🟢 បិទ (Normal)"}`,
+    `• 1-Tap Admin Verify: ${settings.admin_login_approval ? "បើក" : "បិទ"}`,
+    `• សមាជិកសរុប: <b>${Number(usersRow?.total || 0)}</b> (+${Number(usersRow?.today || 0)} ក្នុង 24h)`,
+    `• ភ្ជាប់ Telegram: <b>${Number(linkedUsersRow?.total || 0)}</b> · វគ្គសិក្សា: <b>${Number(coursesRow?.total || 0)}</b>`,
+    `• Mentor រង់ចាំ: <b>${Number(pendingMentorsRow?.total || 0)}</b> · IP ប្លុក: <b>${Number(blockedRow?.total || 0)}</b>`,
+    `• Security Events (24h): <b>${Number(events24Row?.total || 0)}</b> (Critical: ${Number(critical24Row?.total || 0)})`,
+    `• ម៉ោង (KH): ${security.formatPhnomPenhTime()}`,
   ].join("\n");
 };
 
@@ -103,19 +398,20 @@ const buildSettingsPayload = async () => {
     const isOn = Boolean(settings[key]);
     return [
       {
-        text: `${isOn ? "✅ ON" : "⚪ OFF"} · ${meta.labelKm}`,
+        text: `${isOn ? "● បើក" : "○ បិទ"} · ${meta.labelKm}`,
         callback_data: `toggle_setting:${key}`,
       },
     ];
   });
-  rows.push([{ text: "🏠 ម៉ឺនុយដើម", callback_data: "cmd:menu" }]);
+  rows.push([{ text: "← ម៉ឺនុយដើម", callback_data: "cmd:menu" }]);
 
-  const text = [
-    `⚙️ <b>ការកំណត់ការជូនដំណឹង និងសុវត្ថិភាព</b>`,
-    `ចុចលើប៊ូតុងខាងក្រោមដើម្បី <b>បើក (ON)</b> ឬ <b>បិទ (OFF)</b> មុខងារនីមួយៗភ្លាមៗ៖`,
-  ].join("\n");
-
-  return { text, reply_markup: { inline_keyboard: rows } };
+  return {
+    text: [
+      `<b>ការកំណត់ការជូនដំណឹង និងសុវត្ថិភាព</b>`,
+      `ចុចលើជួរណាមួយដើម្បី បើក ឬ បិទ ភ្លាមៗ៖`,
+    ].join("\n"),
+    reply_markup: { inline_keyboard: rows },
+  };
 };
 
 const buildAlertsMessage = async () => {
@@ -124,76 +420,85 @@ const buildAlertsMessage = async () => {
     `SELECT id, event_type, severity, ip_address, email, request_path, created_at
      FROM security_events
      ORDER BY id DESC
-     LIMIT 8`,
+     LIMIT 6`,
   );
   if (!rows.length) {
     return {
-      text: `✅ <b>គ្មានព្រឹត្តិការណ៍សុវត្ថិភាពខុសប្រក្រតីទេ!</b>\nប្រព័ន្ធកំពុងដំណើរការដោយសុវត្ថិភាព។`,
-      reply_markup: mainMenuKeyboard(),
+      text: `<b>ប្រវត្តិសុវត្ថិភាព</b>\n\n🟢 គ្មានព្រឹត្តិការណ៍ខុសប្រក្រតីទេ។`,
+      reply_markup: { inline_keyboard: [adminSubNavRow("alerts")] },
     };
   }
-  const iconFor = { critical: "🚨", warning: "⚠️", info: "🛡️" };
-  const lines = [`🚨 <b>ប្រវត្តិសុវត្ថិភាព 8 ចុងក្រោយ</b>`, ``];
+  const dotFor = { critical: "🔴", warning: "🟡", info: "🟢" };
+  const lines = [`<b>ប្រវត្តិសុវត្ថិភាព (${rows.length} ចុងក្រោយ)</b>`, ``];
   for (const r of rows) {
     lines.push(
-      `${iconFor[r.severity] || "•"} <b>#${r.id} ${telegram.escapeHtml(r.event_type)}</b>\n` +
-        `   IP: <code>${telegram.escapeHtml(r.ip_address || "-")}</code>${r.email ? ` · ${telegram.escapeHtml(r.email)}` : ""}\n` +
-        `   ${telegram.escapeHtml(r.request_path || "")} · ${security.formatPhnomPenhTime(r.created_at)}`,
+      `${dotFor[r.severity] || "•"} <b>#${r.id} ${telegram.escapeHtml(r.event_type)}</b>`,
+      `   IP: <code>${telegram.escapeHtml(r.ip_address || "-")}</code>${r.email ? ` · ${telegram.escapeHtml(r.email)}` : ""}`,
+      `   ${security.formatPhnomPenhTime(r.created_at)}`,
     );
   }
-  return { text: lines.join("\n"), reply_markup: mainMenuKeyboard() };
+  return {
+    text: lines.join("\n"),
+    reply_markup: { inline_keyboard: [adminSubNavRow("alerts")] },
+  };
 };
 
 const buildBlockedPayload = async () => {
   const rows = await security.listBlockedIps();
   if (!rows.length) {
     return {
-      text: `🟢 <b>បច្ចុប្បន្នគ្មាន IP ណាត្រូវបានប្លុកទេ។</b>\nប្រើ <code>/blockip 1.2.3.4</code> ដើម្បីប្លុក IP អ្នកវាយប្រហារ។`,
-      reply_markup: mainMenuKeyboard(),
+      text: [
+        `<b>បញ្ជី IP បានប្លុក</b>`,
+        ``,
+        `🟢 បច្ចុប្បន្នគ្មាន IP ត្រូវបានប្លុកទេ។`,
+        `ប្រើ <code>/blockip 1.2.3.4</code> ដើម្បីប្លុក IP។`,
+      ].join("\n"),
+      reply_markup: { inline_keyboard: [adminSubNavRow("blocked")] },
     };
   }
-  const lines = [`🚫 <b>បញ្ជី IP ដែលកំពុងត្រូវបានប្លុក (${rows.length})</b>`, ``];
+  const lines = [`<b>បញ្ជី IP បានប្លុក (${rows.length})</b>`, ``];
   const buttons = [];
-  for (const r of rows.slice(0, 10)) {
-    const exp = r.expires_at ? `ផុតកំណត់: ${security.formatPhnomPenhTime(r.expires_at)}` : "អចិន្ត្រៃយ៍";
+  for (const r of rows.slice(0, 8)) {
+    const exp = r.expires_at ? security.formatPhnomPenhTime(r.expires_at) : "អចិន្ត្រៃយ៍";
     lines.push(`• <code>${telegram.escapeHtml(r.ip_address)}</code> — ${telegram.escapeHtml(r.reason || "-")} (${exp})`);
-    buttons.push([
-      { text: `✅ Unblock ${r.ip_address}`, callback_data: `unblock_ip:${r.ip_address}` },
-    ]);
+    buttons.push([{ text: `ដោះប្លុក ${r.ip_address}`, callback_data: `unblock_ip:${r.ip_address}` }]);
   }
-  buttons.push([{ text: "🏠 ម៉ឺនុយដើម", callback_data: "cmd:menu" }]);
+  buttons.push(adminSubNavRow("blocked"));
   return { text: lines.join("\n"), reply_markup: { inline_keyboard: buttons } };
 };
 
 const buildUsersPayload = async () => {
   const [rows] = await db.query(
-    `SELECT id, full_name, email, role, is_active, created_at
+    `SELECT id, full_name, email, role, is_active
      FROM users
      ORDER BY id DESC
-     LIMIT 10`,
+     LIMIT 8`,
   );
-  const lines = [`👥 <b>សមាជិកចុះឈ្មោះថ្មីៗ (${rows.length})</b>`, ``];
+  const lines = [`<b>សមាជិកចុះឈ្មោះថ្មីៗ (${rows.length})</b>`, ``];
   for (const u of rows) {
-    const state = u.is_active ? "🟢" : "🔴 BANNED";
+    const dot = u.is_active ? "🟢" : "🔴";
     lines.push(
-      `${state} <b>#${u.id} ${telegram.escapeHtml(u.full_name || "-")}</b> (${telegram.escapeHtml(u.role)})\n` +
-        `   <code>${telegram.escapeHtml(u.email)}</code>`,
+      `${dot} <b>#${u.id} ${telegram.escapeHtml(u.full_name || "-")}</b> (${telegram.escapeHtml(u.role)})`,
+      `   <code>${telegram.escapeHtml(u.email)}</code>`,
     );
   }
-  lines.push(``, `ប្រើ <code>/find email</code> ដើម្បីស្វែងរក ឬ <code>/ban userId</code> ដើម្បីផ្អាកគណនី។`);
-  return { text: lines.join("\n"), reply_markup: mainMenuKeyboard() };
+  lines.push(``, `ប្រើ <code>/find email</code> ដើម្បីស្វែងរក ឬ <code>/ban id</code> ដើម្បីផ្អាក។`);
+  return {
+    text: lines.join("\n"),
+    reply_markup: { inline_keyboard: [adminSubNavRow("users")] },
+  };
 };
 
 const buildFindUserPayload = async (keyword) => {
   const q = String(keyword || "").trim();
   if (!q) {
     return {
-      text: `ℹ️ សូមបញ្ចូលឈ្មោះ ឬ Email ឧទាហរណ៍៖ <code>/find student@example.com</code>`,
+      text: `សូមបញ្ចូលឈ្មោះ ឬ Email ឧ. <code>/find student@example.com</code>`,
     };
   }
   const like = `%${q}%`;
   const [rows] = await db.query(
-    `SELECT id, full_name, email, role, is_active, is_verified, last_login, created_at
+    `SELECT id, full_name, email, role, is_active, last_login
      FROM users
      WHERE email LIKE ? OR full_name LIKE ? OR CAST(id AS CHAR) = ?
      ORDER BY id DESC
@@ -201,32 +506,32 @@ const buildFindUserPayload = async (keyword) => {
     [like, like, q],
   );
   if (!rows.length) {
-    return { text: `🔍 រកមិនឃើញសមាជិកត្រូវនឹង "<b>${telegram.escapeHtml(q)}</b>" ទេ។` };
+    return { text: `រកមិនឃើញសមាជិកត្រូវនឹង <b>${telegram.escapeHtml(q)}</b> ទេ។` };
   }
-  const lines = [`🔍 <b>លទ្ធផលស្វែងរក "${telegram.escapeHtml(q)}"</b>`, ``];
+  const lines = [`<b>លទ្ធផលស្វែងរក "${telegram.escapeHtml(q)}"</b>`, ``];
   const keyboard = [];
   for (const u of rows) {
     lines.push(
-      `${u.is_active ? "🟢 Active" : "🔴 BANNED"} · <b>#${u.id} ${telegram.escapeHtml(u.full_name)}</b>\n` +
-        `   📧 <code>${telegram.escapeHtml(u.email)}</code>\n` +
-        `   🏷️ Role: <code>${telegram.escapeHtml(u.role)}</code> · Last login: ${u.last_login ? security.formatPhnomPenhTime(u.last_login) : "Never"}`,
+      `${u.is_active ? "🟢" : "🔴"} <b>#${u.id} ${telegram.escapeHtml(u.full_name || "-")}</b> (${telegram.escapeHtml(u.role)})`,
+      `   <code>${telegram.escapeHtml(u.email)}</code> · Login: ${u.last_login ? security.formatPhnomPenhTime(u.last_login) : "Never"}`,
     );
     if (u.role !== "admin") {
+      const shortName = String(u.full_name || u.email || "User").slice(0, 14);
       keyboard.push([
         u.is_active
-          ? { text: `🚫 Ban #${u.id} (${u.full_name.slice(0, 14)})`, callback_data: `ban_user:${u.id}` }
-          : { text: `✅ Unban #${u.id} (${u.full_name.slice(0, 14)})`, callback_data: `unban_user:${u.id}` },
+          ? { text: `ផ្អាកគណនី #${u.id} (${shortName})`, callback_data: `ban_user:${u.id}` }
+          : { text: `បើកគណនី #${u.id} (${shortName})`, callback_data: `unban_user:${u.id}` },
       ]);
     }
   }
-  keyboard.push([{ text: "🏠 ម៉ឺនុយដើម", callback_data: "cmd:menu" }]);
+  keyboard.push([{ text: "← ម៉ឺនុយដើម", callback_data: "cmd:menu" }]);
   return { text: lines.join("\n"), reply_markup: { inline_keyboard: keyboard } };
 };
 
 const buildPendingMentorsPayload = async () => {
   try {
     const [rows] = await db.query(
-      `SELECT ma.id, ma.user_id, ma.professional_title, ma.company, ma.expertise, u.full_name, u.email
+      `SELECT ma.id, ma.user_id, ma.professional_title, ma.company, u.full_name, u.email
        FROM mentor_applications ma
        JOIN users u ON u.id = ma.user_id
        WHERE ma.status = 'pending'
@@ -235,31 +540,35 @@ const buildPendingMentorsPayload = async () => {
     );
     if (!rows.length) {
       return {
-        text: `✅ <b>គ្មានសំណើសុំធ្វើ Mentor រង់ចាំអនុម័តទេ។</b>`,
-        reply_markup: mainMenuKeyboard(),
+        text: `<b>សំណើ Mentor រង់ចាំ</b>\n\n🟢 គ្មានសំណើរង់ចាំអនុម័តទេ។`,
+        reply_markup: { inline_keyboard: [adminSubNavRow("pending")] },
       };
     }
-    const lines = [`🎓 <b>សំណើសុំធ្វើ Mentor រង់ចាំអនុម័ត (${rows.length})</b>`, ``];
+    const lines = [`<b>សំណើ Mentor រង់ចាំ (${rows.length})</b>`, ``];
     const keyboard = [];
     for (const r of rows) {
       lines.push(
-        `• <b>#${r.id} ${telegram.escapeHtml(r.full_name)}</b> (<code>${telegram.escapeHtml(r.email)}</code>)\n` +
-          `   ${telegram.escapeHtml(r.professional_title || "-")} @ ${telegram.escapeHtml(r.company || "-")}`,
+        `• <b>#${r.id} ${telegram.escapeHtml(r.full_name)}</b>`,
+        `  ${telegram.escapeHtml(r.professional_title || "-")}${r.company ? ` @ ${telegram.escapeHtml(r.company)}` : ""}`,
       );
       keyboard.push([
-        { text: `✅ Approve #${r.id}`, callback_data: `approve_mentor:${r.id}` },
-        { text: `❌ Reject #${r.id}`, callback_data: `reject_mentor:${r.id}` },
+        { text: `អនុម័ត #${r.id}`, callback_data: `approve_mentor:${r.id}` },
+        { text: `បដិសេធ #${r.id}`, callback_data: `reject_mentor:${r.id}` },
       ]);
     }
-    keyboard.push([{ text: "🏠 ម៉ឺនុយដើម", callback_data: "cmd:menu" }]);
+    keyboard.push(adminSubNavRow("pending"));
     return { text: lines.join("\n"), reply_markup: { inline_keyboard: keyboard } };
   } catch {
     return {
-      text: `ℹ️ មិនមានសំណើ Mentor រង់ចាំទេ។`,
-      reply_markup: mainMenuKeyboard(),
+      text: `<b>សំណើ Mentor រង់ចាំ</b>\n\n🟢 គ្មានសំណើរង់ចាំអនុម័តទេ។`,
+      reply_markup: { inline_keyboard: [adminSubNavRow("pending")] },
     };
   }
 };
+
+// ============================================================================
+// MESSAGE & CALLBACK ROUTERS
+// ============================================================================
 
 const handleMessage = async (message) => {
   const chatId = message?.chat?.id;
@@ -274,17 +583,67 @@ const handleMessage = async (message) => {
     ? `@${message.from.username}`
     : `${message.from?.first_name || "Admin"} (${chatId})`;
 
-  // /myid is always allowed so the owner can easily retrieve their numeric Chat ID
+  // 1. /myid — safe utility for retrieving Telegram Chat ID
   if (cmd === "/myid") {
     await telegram.sendMessage(
       chatId,
-      `🆔 <b>Telegram Chat ID របស់អ្នក:</b> <code>${chatId}</code>\n\n` +
-        `ដាក់លេខនេះក្នុង Environment Variable <code>TELEGRAM_ADMIN_CHAT_ID=${chatId}</code> ឬផ្ញើ <code>/claim &lt;secret_code&gt;</code> ដើម្បីភ្ជាប់ជា Super Admin។`,
+      `<b>Telegram Chat ID របស់អ្នក</b>\n\n<code>${chatId}</code>`,
     );
     return;
   }
 
-  // Secure one-time /claim <code> linking for initial setup
+  // 2. /start link_<token> — 1-Click Member Account Linking from Website Settings
+  if (cmd === "/start" && argStr.startsWith("link_")) {
+    const token = argStr.slice("link_".length).trim();
+    const res = await security.consumeUserLinkToken({
+      token,
+      chatId,
+      username: message.from?.username,
+      firstName: message.from?.first_name,
+    });
+    if (!res.ok) {
+      await telegram.sendMessage(
+        chatId,
+        [
+          `🔴 <b>តំណភ្ជាប់ផុតកំណត់ ឬមិនត្រឹមត្រូវ</b>`,
+          ``,
+          `សូមចូលទៅទំព័រ Settings លើវេបសាយ ហើយចុច <b>ភ្ជាប់ Telegram</b> ម្តងទៀត។`,
+        ].join("\n"),
+        {
+          reply_markup: {
+            inline_keyboard: [
+              [{ text: "បើកទំព័រ Settings", url: appUrl("/settings") }],
+              [{ text: "ផ្ទាំងដើម", callback_data: "pub:home" }],
+            ],
+          },
+        },
+      );
+      return;
+    }
+
+    await telegram.sendMessage(
+      chatId,
+      [
+        `🟢 <b>ភ្ជាប់គណនី Smart Community ជោគជ័យ</b>`,
+        ``,
+        `• គណនី: ${telegram.escapeHtml(res.user?.full_name || "សមាជិក")}`,
+        `• អ្នកនឹងទទួលដំណឹង Skill Swap, អ្នកណែនាំ 1:1, ការបង់ប្រាក់ និងកម្មសិក្សាដោយស្វ័យប្រវត្តិ។`,
+      ].join("\n"),
+      {
+        reply_markup: {
+          inline_keyboard: [
+            [
+              { text: "ផ្ទាំងដើម", callback_data: "pub:home" },
+              { text: "បើកវេបសាយ", url: appUrl("/dashboard") },
+            ],
+          ],
+        },
+      },
+    );
+    return;
+  }
+
+  // 3. /claim <code> — Secure Super Admin registration
   if (cmd === "/claim") {
     const expectedClaim = telegram.getClaimCode();
     const expectedWebhook = telegram.getWebhookSecret();
@@ -301,7 +660,7 @@ const handleMessage = async (message) => {
         title: "Unauthorized Telegram /claim attempt",
         includeBlockIpButton: false,
       });
-      await telegram.sendMessage(chatId, "⛔ លេខកូដភ្ជាប់មិនត្រឹមត្រូវទេ។");
+      await telegram.sendMessage(chatId, "🔴 លេខកូដភ្ជាប់មិនត្រឹមត្រូវទេ។");
       return;
     }
 
@@ -310,57 +669,99 @@ const handleMessage = async (message) => {
       username: message.from?.username,
       firstName: message.from?.first_name,
     });
+    // Push Admin-only command menu exclusively to this Admin chat
+    await telegram.setAdminChatCommands(chatId, ADMIN_BOT_COMMANDS).catch(() => {});
+    const homeText = await buildAdminHomeMessage();
     await telegram.sendMessage(
       chatId,
-      `✅ <b>ភ្ជាប់គណនី Super Admin Telegram ជោគជ័យ!</b>\n🆔 Chat ID: <code>${chatId}</code>\n\n` +
-        buildHelpMessage(),
-      { reply_markup: mainMenuKeyboard() },
+      `🟢 <b>ភ្ជាប់ Super Admin ជោគជ័យ</b> (<code>${chatId}</code>)\n\n${homeText}`,
+      { reply_markup: adminMainKeyboard() },
     );
     return;
   }
 
-  // Strictly enforce Super Admin whitelist for every other command
-  const authorized = await security.isAuthorizedAdminChat(chatId);
-  if (!authorized) {
-    const existingAdmins = await security.getAdminChatIds();
-    if (!existingAdmins.length && cmd === "/start") {
+  // 4. Determine Role: Super Admin vs Public/Member
+  const isAdmin = await security.isAuthorizedAdminChat(chatId);
+
+  // Public member commands (available to everyone cleanly)
+  if (cmd === "/courses") {
+    const payload = await buildPublicCoursesPayload();
+    await telegram.sendMessage(chatId, payload.text, { reply_markup: payload.reply_markup });
+    return;
+  }
+
+  if (cmd === "/jobs") {
+    const payload = await buildPublicJobsPayload();
+    await telegram.sendMessage(chatId, payload.text, { reply_markup: payload.reply_markup });
+    return;
+  }
+
+  if (cmd === "/connect") {
+    const payload = await buildPublicAccountPayload(chatId);
+    await telegram.sendMessage(chatId, payload.text, { reply_markup: payload.reply_markup });
+    return;
+  }
+
+  // Non-admin handling: clean Student Experience (never shout Access Denied on /start!)
+  if (!isAdmin) {
+    if (ADMIN_ONLY_COMMANDS.has(cmd)) {
+      security.triggerSecurityAlert({
+        eventType: "TELEGRAM_UNAUTHORIZED_ACCESS",
+        severity: "warning",
+        ip: `tg:${chatId}`,
+        details: {
+          chatId: String(chatId),
+          username: message.from?.username || "none",
+          command: rawText.slice(0, 80),
+        },
+        title: "ការព្យាយាមប្រើពាក្យបញ្ជា Admin ដោយគ្មានសិទ្ធិ",
+        includeBlockIpButton: false,
+        cooldownKey: `tg_unauth:${chatId}`,
+        cooldownMs: 300_000,
+      });
       await telegram.sendMessage(
         chatId,
-        `🛡️ <b>Smart Community Security Bot</b>\n\n` +
-          `🆔 Chat ID របស់អ្នកគឺ៖ <code>${chatId}</code>\n\n` +
-          `ដើម្បីភ្ជាប់ជាម្ចាស់ Super Admin សូមដាក់ <code>TELEGRAM_ADMIN_CHAT_ID=${chatId}</code> ក្នុង Vercel / .env ឬប្រើពាក្យបញ្ជា <code>/claim &lt;claim_code&gt;</code>។`,
+        `🔴 មុខងារនេះសម្រាប់តែ Super Admin ប៉ុណ្ណោះ។`,
+        {
+          reply_markup: {
+            inline_keyboard: [[{ text: "បើកផ្ទាំងអ្នកប្រើ", callback_data: "pub:home" }]],
+          },
+        },
       );
       return;
     }
 
-    security.triggerSecurityAlert({
-      eventType: "TELEGRAM_UNAUTHORIZED_ACCESS",
-      severity: "warning",
-      ip: `tg:${chatId}`,
-      details: {
-        chatId: String(chatId),
-        username: message.from?.username || "none",
-        command: rawText.slice(0, 80),
-      },
-      title: "Unauthorized user messaged Admin Telegram Bot",
-      includeBlockIpButton: false,
-      cooldownKey: `tg_unauth:${chatId}`,
-      cooldownMs: 300_000,
-    });
-    await telegram.sendMessage(
-      chatId,
-      "⛔ <b>Access Denied</b>\nBot នេះសម្រាប់តែ Super Admin របស់ Smart Community ប៉ុណ្ណោះ។",
-    );
+    if (cmd === "/help") {
+      const payload = buildPublicHelpPayload();
+      await telegram.sendMessage(chatId, payload.text, { reply_markup: payload.reply_markup });
+      return;
+    }
+
+    // Default for /start or friendly messages: show clean Member Welcome Card
+    const payload = await buildPublicHomePayload(chatId, false);
+    await telegram.sendMessage(chatId, payload.text, { reply_markup: payload.reply_markup });
     return;
   }
 
-  if (cmd === "/start" || cmd === "/help" || cmd === "/menu") {
-    await telegram.sendMessage(chatId, buildHelpMessage(), { reply_markup: mainMenuKeyboard() });
+  // 5. Super Admin Commands
+  if (cmd === "/start" || cmd === "/menu" || cmd === "/admin") {
+    await telegram.sendMessage(chatId, await buildAdminHomeMessage(), {
+      reply_markup: adminMainKeyboard(),
+    });
+    return;
+  }
+
+  if (cmd === "/help") {
+    await telegram.sendMessage(chatId, buildAdminHelpMessage(), {
+      reply_markup: adminMainKeyboard(),
+    });
     return;
   }
 
   if (cmd === "/status") {
-    await telegram.sendMessage(chatId, await buildStatusMessage(), { reply_markup: mainMenuKeyboard() });
+    await telegram.sendMessage(chatId, await buildStatusMessage(), {
+      reply_markup: { inline_keyboard: [adminSubNavRow("status")] },
+    });
     return;
   }
 
@@ -385,15 +786,15 @@ const handleMessage = async (message) => {
   if (cmd === "/blockip") {
     const [ip, ...reasonParts] = argParts;
     if (!ip) {
-      await telegram.sendMessage(chatId, "ℹ️ ប្រើប្រាស់៖ <code>/blockip 1.2.3.4 [ហេតុផល]</code>");
+      await telegram.sendMessage(chatId, "ប្រើប្រាស់៖ <code>/blockip 1.2.3.4 [ហេតុផល]</code>");
       return;
     }
     const res = await security.blockIp(ip, reasonParts.join(" ") || "Manual Telegram block", actorLabel);
     await telegram.sendMessage(
       chatId,
       res.ok
-        ? `🚫 <b>បានប្លុក IP</b> <code>${telegram.escapeHtml(res.ip)}</code> ដោយជោគជ័យ!`
-        : `⚠️ ${telegram.escapeHtml(res.reason)}`,
+        ? `🔴 <b>បានប្លុក IP</b> <code>${telegram.escapeHtml(res.ip)}</code>`
+        : `🟡 ${telegram.escapeHtml(res.reason)}`,
     );
     return;
   }
@@ -401,15 +802,15 @@ const handleMessage = async (message) => {
   if (cmd === "/unblockip") {
     const [ip] = argParts;
     if (!ip) {
-      await telegram.sendMessage(chatId, "ℹ️ ប្រើប្រាស់៖ <code>/unblockip 1.2.3.4</code>");
+      await telegram.sendMessage(chatId, "ប្រើប្រាស់៖ <code>/unblockip 1.2.3.4</code>");
       return;
     }
     const res = await security.unblockIp(ip);
     await telegram.sendMessage(
       chatId,
       res.ok
-        ? `✅ <b>បានដោះប្លុក IP</b> <code>${telegram.escapeHtml(res.ip)}</code> ហើយ។`
-        : `ℹ️ រកមិនឃើញ IP <code>${telegram.escapeHtml(ip)}</code> ក្នុងបញ្ជីប្លុកទេ។`,
+        ? `🟢 <b>បានដោះប្លុក IP</b> <code>${telegram.escapeHtml(res.ip)}</code>`
+        : `រកមិនឃើញ IP <code>${telegram.escapeHtml(ip)}</code> ក្នុងបញ្ជីប្លុកទេ។`,
     );
     return;
   }
@@ -420,7 +821,7 @@ const handleMessage = async (message) => {
       const current = await security.isLockdownActive();
       await telegram.sendMessage(
         chatId,
-        `🛡️ របៀប Lockdown បច្ចុប្បន្ន៖ <b>${current ? "🔴 ON" : "🟢 OFF"}</b>\nប្រើ <code>/lockdown on</code> ឬ <code>/lockdown off</code>`,
+        `<b>Emergency Lockdown:</b> ${current ? "🔴 បើក (ON)" : "🟢 បិទ (OFF)"}\nប្រើ <code>/lockdown on</code> ឬ <code>/lockdown off</code>`,
       );
       return;
     }
@@ -428,8 +829,8 @@ const handleMessage = async (message) => {
     await telegram.sendMessage(
       chatId,
       mode === "on"
-        ? `🔴 <b>EMERGENCY LOCKDOWN: ON</b>\nរាល់សកម្មភាពសរសេរទិន្នន័យសាធារណៈត្រូវបានបិទជាបណ្តោះអាសន្ន។ Admin និង Telegram Bot នៅដំណើរការធម្មតា។`
-        : `🟢 <b>EMERGENCY LOCKDOWN: OFF</b>\nវេបសាយត្រឡប់មកដំណើរការធម្មតាវិញហើយ។`,
+        ? `🔴 <b>Emergency Lockdown: បើក</b>\nរាល់សកម្មភាពសរសេរសាធារណៈត្រូវបានផ្អាកបណ្តោះអាសន្ន។`
+        : `🟢 <b>Emergency Lockdown: បិទ</b>\nវេបសាយត្រឡប់មកដំណើរការធម្មតាវិញហើយ។`,
     );
     return;
   }
@@ -449,17 +850,17 @@ const handleMessage = async (message) => {
   if (cmd === "/ban" || cmd === "/unban") {
     const userId = Number(argParts[0]);
     if (!Number.isInteger(userId) || userId <= 0) {
-      await telegram.sendMessage(chatId, `ℹ️ ប្រើប្រាស់៖ <code>${cmd} &lt;userId&gt;</code>`);
+      await telegram.sendMessage(chatId, `ប្រើប្រាស់៖ <code>${cmd} &lt;userId&gt;</code>`);
       return;
     }
     const [rows] = await db.query("SELECT id, full_name, email, role FROM users WHERE id = ?", [userId]);
     const target = rows[0];
     if (!target) {
-      await telegram.sendMessage(chatId, `❌ រកមិនឃើញសមាជិកលេខ #${userId} ទេ។`);
+      await telegram.sendMessage(chatId, `រកមិនឃើញសមាជិកលេខ #${userId} ទេ។`);
       return;
     }
     if (target.role === "admin" && cmd === "/ban") {
-      await telegram.sendMessage(chatId, "⛔ មិនអាច Ban គណនី Admin តាមពាក្យបញ្ជានេះបានទេ។");
+      await telegram.sendMessage(chatId, "🔴 មិនអាចផ្អាកគណនី Admin បានទេ។");
       return;
     }
     const nextActive = cmd === "/unban" ? 1 : 0;
@@ -467,8 +868,8 @@ const handleMessage = async (message) => {
     await telegram.sendMessage(
       chatId,
       nextActive
-        ? `✅ <b>បានបើកគណនីឡើងវិញ:</b> #${target.id} ${telegram.escapeHtml(target.full_name)} (<code>${telegram.escapeHtml(target.email)}</code>)`
-        : `🚫 <b>បានផ្អាកគណនី (BANNED):</b> #${target.id} ${telegram.escapeHtml(target.full_name)} (<code>${telegram.escapeHtml(target.email)}</code>)`,
+        ? `🟢 <b>បានបើកគណនី #${target.id}</b> (${telegram.escapeHtml(target.email)})`
+        : `🔴 <b>បានផ្អាកគណនី #${target.id}</b> (${telegram.escapeHtml(target.email)})`,
     );
     return;
   }
@@ -479,9 +880,11 @@ const handleMessage = async (message) => {
     return;
   }
 
-  await telegram.sendMessage(chatId, `❓ មិនស្គាល់ពាក្យបញ្ជា <code>${telegram.escapeHtml(cmd)}</code>។ ចុច /help ដើម្បីមើលបញ្ជី។`, {
-    reply_markup: mainMenuKeyboard(),
-  });
+  await telegram.sendMessage(
+    chatId,
+    `មិនស្គាល់ពាក្យបញ្ជា <code>${telegram.escapeHtml(cmd)}</code>។ ចុច /help ដើម្បីមើលបញ្ជី។`,
+    { reply_markup: adminMainKeyboard() },
+  );
 };
 
 const handleCallbackQuery = async (callbackQuery) => {
@@ -491,8 +894,78 @@ const handleCallbackQuery = async (callbackQuery) => {
   const data = String(callbackQuery?.data || "");
   if (!cbId || !chatId) return;
 
-  const authorized = await security.isAuthorizedAdminChat(chatId);
-  if (!authorized) {
+  const [action, param] = data.split(":");
+  const isAdmin = await security.isAuthorizedAdminChat(chatId);
+
+  // Public / Member inline callbacks (safe for all users)
+  if (action === "pub") {
+    if (param === "home") {
+      await telegram.answerCallbackQuery(cbId);
+      const payload = await buildPublicHomePayload(chatId, isAdmin);
+      await telegram.editMessageText(chatId, messageId, payload.text, { reply_markup: payload.reply_markup });
+      return;
+    }
+    if (param === "courses") {
+      await telegram.answerCallbackQuery(cbId);
+      const payload = await buildPublicCoursesPayload();
+      await telegram.editMessageText(chatId, messageId, payload.text, { reply_markup: payload.reply_markup });
+      return;
+    }
+    if (param === "skillswap") {
+      await telegram.answerCallbackQuery(cbId);
+      const payload = buildPublicSkillSwapPayload();
+      await telegram.editMessageText(chatId, messageId, payload.text, { reply_markup: payload.reply_markup });
+      return;
+    }
+    if (param === "mentors") {
+      await telegram.answerCallbackQuery(cbId);
+      const payload = buildPublicMentorsPayload();
+      await telegram.editMessageText(chatId, messageId, payload.text, { reply_markup: payload.reply_markup });
+      return;
+    }
+    if (param === "jobs") {
+      await telegram.answerCallbackQuery(cbId);
+      const payload = await buildPublicJobsPayload();
+      await telegram.editMessageText(chatId, messageId, payload.text, { reply_markup: payload.reply_markup });
+      return;
+    }
+    if (param === "account") {
+      await telegram.answerCallbackQuery(cbId);
+      const payload = await buildPublicAccountPayload(chatId);
+      await telegram.editMessageText(chatId, messageId, payload.text, { reply_markup: payload.reply_markup });
+      return;
+    }
+    if (param === "help") {
+      await telegram.answerCallbackQuery(cbId);
+      const payload = buildPublicHelpPayload();
+      await telegram.editMessageText(chatId, messageId, payload.text, { reply_markup: payload.reply_markup });
+      return;
+    }
+    if (param === "toggle_notif") {
+      const link = await security.getUserLinkByChatId(chatId);
+      if (!link) {
+        await telegram.answerCallbackQuery(cbId, "មិនទាន់បានភ្ជាប់គណនីទេ។", true);
+        return;
+      }
+      const nextEnabled = !Boolean(Number(link.notifications_enabled));
+      await security.setUserTelegramNotifications(link.user_id, nextEnabled);
+      await telegram.answerCallbackQuery(cbId, nextEnabled ? "បានបើកការជូនដំណឹង" : "បានបិទការជូនដំណឹង");
+      const payload = await buildPublicAccountPayload(chatId);
+      await telegram.editMessageText(chatId, messageId, payload.text, { reply_markup: payload.reply_markup });
+      return;
+    }
+    if (param === "unlink") {
+      await security.unlinkChatTelegram(chatId);
+      await telegram.answerCallbackQuery(cbId, "បានផ្តាច់គណនីរួចរាល់");
+      const payload = await buildPublicAccountPayload(chatId);
+      await telegram.editMessageText(chatId, messageId, payload.text, { reply_markup: payload.reply_markup });
+      return;
+    }
+    return;
+  }
+
+  // Strictly enforce Super Admin whitelist for all Admin callbacks
+  if (!isAdmin) {
     await telegram.answerCallbackQuery(cbId, "⛔ Access denied.", true);
     return;
   }
@@ -501,8 +974,6 @@ const handleCallbackQuery = async (callbackQuery) => {
     ? `@${callbackQuery.from.username}`
     : `${callbackQuery.from?.first_name || "Admin"} (${chatId})`;
 
-  const [action, param] = data.split(":");
-
   if (action === "approve_login" || action === "deny_login") {
     const decision = action === "approve_login" ? "approve" : "deny";
     const result = await security.decideAdminLoginApproval(param, decision, actorLabel);
@@ -510,8 +981,8 @@ const handleCallbackQuery = async (callbackQuery) => {
       await telegram.answerCallbackQuery(
         cbId,
         result.reason === "EXPIRED"
-          ? "⏳ សំណើនេះផុតកំណត់ហើយ។"
-          : `ℹ️ សំណើនេះត្រូវបានសម្រេចរួចហើយ (${result.status || result.reason})។`,
+          ? "សំណើនេះផុតកំណត់ហើយ។"
+          : `សំណើនេះត្រូវបានសម្រេចរួចហើយ (${result.status || result.reason})។`,
         true,
       );
       return;
@@ -520,22 +991,22 @@ const handleCallbackQuery = async (callbackQuery) => {
     const r = result.record;
     const statusLine =
       decision === "approve"
-        ? `✅ <b>APPROVED BY ${telegram.escapeHtml(actorLabel)}</b>\nអ្នកអាចបន្តចូលប្រើផ្ទាំង Admin លើ Browser បានភ្លាមៗ!`
-        : `🚨 <b>DENIED &amp; IP BLOCKED (24h) BY ${telegram.escapeHtml(actorLabel)}</b>\nIP <code>${telegram.escapeHtml(r.ip_address)}</code> ត្រូវបានប្លុកភ្លាមៗ!`;
+        ? `🟢 <b>បានអនុញ្ញាតដោយ ${telegram.escapeHtml(actorLabel)}</b>\nអ្នកអាចបន្តប្រើផ្ទាំង Admin លើ Browser បានហើយ។`
+        : `🔴 <b>បានបដិសេធ &amp; ប្លុក IP 24h ដោយ ${telegram.escapeHtml(actorLabel)}</b>`;
 
     await telegram.answerCallbackQuery(
       cbId,
-      decision === "approve" ? "✅ បានអនុញ្ញាតការចូលប្រព័ន្ធ!" : "🚨 បានបដិសេធ និងប្លុក IP រួចរាល់!",
+      decision === "approve" ? "បានអនុញ្ញាតការចូល!" : "បានបដិសេធ និងប្លុក IP!",
       false,
     );
     await telegram.editMessageText(
       chatId,
       messageId,
       [
-        `🔐 <b>សំណើចូលគណនី SUPER ADMIN (#${r.id})</b>`,
-        `👤 <b>Admin:</b> <code>${telegram.escapeHtml(r.email)}</code>`,
-        `🌐 <b>IP:</b> <code>${telegram.escapeHtml(r.ip_address || "-")}</code>`,
-        `💻 <b>Device:</b> ${telegram.escapeHtml(r.device_label || "-")}`,
+        `🔐 <b>ការចូលគណនី Super Admin (#${r.id})</b>`,
+        `• គណនី: <code>${telegram.escapeHtml(r.email)}</code>`,
+        `• ឧបករណ៍: ${telegram.escapeHtml(r.device_label || "-")}`,
+        `• IP: <code>${telegram.escapeHtml(r.ip_address || "-")}</code>`,
         ``,
         statusLine,
       ].join("\n"),
@@ -544,16 +1015,12 @@ const handleCallbackQuery = async (callbackQuery) => {
   }
 
   if (action === "block_ip") {
-    const res = await security.blockIp(param, "1-Tap Telegram block from alert", actorLabel);
-    await telegram.answerCallbackQuery(
-      cbId,
-      res.ok ? `🚫 Blocked ${res.ip}` : res.reason,
-      !res.ok,
-    );
+    const res = await security.blockIp(param, "1-Tap Telegram block", actorLabel);
+    await telegram.answerCallbackQuery(cbId, res.ok ? `បានប្លុក ${res.ip}` : res.reason, !res.ok);
     if (res.ok) {
       await telegram.sendMessage(
         chatId,
-        `🚫 <b>បានប្លុក IP</b> <code>${telegram.escapeHtml(res.ip)}</code> ដោយជោគជ័យ (ដោយ ${telegram.escapeHtml(actorLabel)})។`,
+        `🔴 <b>បានប្លុក IP</b> <code>${telegram.escapeHtml(res.ip)}</code> (ដោយ ${telegram.escapeHtml(actorLabel)})`,
       );
     }
     return;
@@ -561,7 +1028,7 @@ const handleCallbackQuery = async (callbackQuery) => {
 
   if (action === "unblock_ip") {
     await security.unblockIp(param);
-    await telegram.answerCallbackQuery(cbId, `✅ Unblocked ${param}`);
+    await telegram.answerCallbackQuery(cbId, `បានដោះប្លុក ${param}`);
     const payload = await buildBlockedPayload();
     await telegram.editMessageText(chatId, messageId, payload.text, { reply_markup: payload.reply_markup });
     return;
@@ -572,7 +1039,7 @@ const handleCallbackQuery = async (callbackQuery) => {
     if (param in security.DEFAULT_SETTINGS) {
       const nextVal = !current[param];
       await security.setSetting(param, nextVal);
-      await telegram.answerCallbackQuery(cbId, `${nextVal ? "✅ ON" : "⚪ OFF"}: ${param}`);
+      await telegram.answerCallbackQuery(cbId, `${nextVal ? "បើក" : "បិទ"}: ${param}`);
       const payload = await buildSettingsPayload();
       await telegram.editMessageText(chatId, messageId, payload.text, { reply_markup: payload.reply_markup });
     }
@@ -585,16 +1052,16 @@ const handleCallbackQuery = async (callbackQuery) => {
     const [rows] = await db.query("SELECT id, full_name, email, role FROM users WHERE id = ?", [userId]);
     const target = rows[0];
     if (!target || (target.role === "admin" && !nextActive)) {
-      await telegram.answerCallbackQuery(cbId, "⛔ មិនអាចធ្វើប្រតិបត្តិការនេះបានទេ។", true);
+      await telegram.answerCallbackQuery(cbId, "មិនអាចធ្វើប្រតិបត្តិការនេះបានទេ។", true);
       return;
     }
     await db.query("UPDATE users SET is_active = ? WHERE id = ?", [nextActive, userId]);
-    await telegram.answerCallbackQuery(cbId, nextActive ? "✅ Unbanned" : "🚫 Banned");
+    await telegram.answerCallbackQuery(cbId, nextActive ? "បានបើកគណនី" : "បានផ្អាកគណនី");
     await telegram.sendMessage(
       chatId,
       nextActive
-        ? `✅ <b>បានបើកគណនី #${target.id}</b> (${telegram.escapeHtml(target.email)}) ឡើងវិញ។`
-        : `🚫 <b>បានផ្អាកគណនី #${target.id}</b> (${telegram.escapeHtml(target.email)}) ហើយ។`,
+        ? `🟢 <b>បានបើកគណនី #${target.id}</b> (${telegram.escapeHtml(target.email)})`
+        : `🔴 <b>បានផ្អាកគណនី #${target.id}</b> (${telegram.escapeHtml(target.email)})`,
     );
     return;
   }
@@ -602,23 +1069,20 @@ const handleCallbackQuery = async (callbackQuery) => {
   if (action === "approve_mentor" || action === "reject_mentor") {
     const appId = Number(param);
     const approve = action === "approve_mentor";
-    const [rows] = await db.query(
-      "SELECT id, user_id, status FROM mentor_applications WHERE id = ?",
-      [appId],
-    );
+    const [rows] = await db.query("SELECT id, user_id, status FROM mentor_applications WHERE id = ?", [appId]);
     const appRow = rows[0];
     if (!appRow || appRow.status !== "pending") {
-      await telegram.answerCallbackQuery(cbId, "ℹ️ សំណើនេះត្រូវបានពិនិត្យរួចហើយ។", true);
+      await telegram.answerCallbackQuery(cbId, "សំណើនេះត្រូវបានពិនិត្យរួចហើយ។", true);
       return;
     }
-    await db.query(
-      "UPDATE mentor_applications SET status = ?, reviewed_at = NOW() WHERE id = ?",
-      [approve ? "approved" : "rejected", appId],
-    );
+    await db.query("UPDATE mentor_applications SET status = ?, reviewed_at = NOW() WHERE id = ?", [
+      approve ? "approved" : "rejected",
+      appId,
+    ]);
     if (approve) {
       await db.query("UPDATE users SET role = 'mentor' WHERE id = ? AND role != 'admin'", [appRow.user_id]);
     }
-    await telegram.answerCallbackQuery(cbId, approve ? "✅ Approved Mentor!" : "❌ Rejected Mentor");
+    await telegram.answerCallbackQuery(cbId, approve ? "បានអនុម័ត Mentor!" : "បានបដិសេធសំណើ");
     const payload = await buildPendingMentorsPayload();
     await telegram.editMessageText(chatId, messageId, payload.text, { reply_markup: payload.reply_markup });
     return;
@@ -627,9 +1091,13 @@ const handleCallbackQuery = async (callbackQuery) => {
   if (action === "cmd") {
     await telegram.answerCallbackQuery(cbId);
     if (param === "menu") {
-      await telegram.editMessageText(chatId, messageId, buildHelpMessage(), { reply_markup: mainMenuKeyboard() });
+      await telegram.editMessageText(chatId, messageId, await buildAdminHomeMessage(), {
+        reply_markup: adminMainKeyboard(),
+      });
     } else if (param === "status") {
-      await telegram.editMessageText(chatId, messageId, await buildStatusMessage(), { reply_markup: mainMenuKeyboard() });
+      await telegram.editMessageText(chatId, messageId, await buildStatusMessage(), {
+        reply_markup: { inline_keyboard: [adminSubNavRow("status")] },
+      });
     } else if (param === "alerts") {
       const payload = await buildAlertsMessage();
       await telegram.editMessageText(chatId, messageId, payload.text, { reply_markup: payload.reply_markup });
@@ -648,6 +1116,10 @@ const handleCallbackQuery = async (callbackQuery) => {
     }
   }
 };
+
+// ============================================================================
+// HTTP ENDPOINTS (Webhook + Admin SOC + Member 1-Click Connect)
+// ============================================================================
 
 const webhookHandler = async (req, res) => {
   if (!telegram.isConfigured()) {
@@ -684,12 +1156,13 @@ const getAdminTelegramStatus = async (req, res, next) => {
   try {
     await security.ensureSecurityTables();
     const configured = telegram.isConfigured();
-    const [settings, adminChatIds, [[evRow]], [[critRow]], [[blkRow]]] = await Promise.all([
+    const [settings, adminChatIds, [[evRow]], [[critRow]], [[blkRow]], [[linkedUsersRow]]] = await Promise.all([
       security.getSettings(),
       security.getAdminChatIds(),
       db.query("SELECT COUNT(*) AS total FROM security_events WHERE created_at >= NOW() - INTERVAL 24 HOUR"),
       db.query("SELECT COUNT(*) AS total FROM security_events WHERE severity = 'critical' AND created_at >= NOW() - INTERVAL 24 HOUR"),
       db.query("SELECT COUNT(*) AS total FROM blocked_ips WHERE expires_at IS NULL OR expires_at > NOW()"),
+      db.query("SELECT COUNT(*) AS total FROM telegram_user_links WHERE notifications_enabled = 1").catch(() => [[{ total: 0 }]]),
     ]);
 
     let botUsername = null;
@@ -716,6 +1189,7 @@ const getAdminTelegramStatus = async (req, res, next) => {
       botUsername,
       webhookInfo,
       adminChatCount: adminChatIds.length,
+      linkedMemberCount: Number(linkedUsersRow?.total || 0),
       claimCode: configured ? telegram.getClaimCode() : null,
       settings,
       settingMeta: security.SETTING_META,
@@ -756,13 +1230,13 @@ const sendTestAlertEndpoint = async (req, res, next) => {
     }
     const { sent } = await security.sendToAllAdmins(
       [
-        `✅ <b>Test Alert — Smart Community Security SOC</b>`,
-        `ការភ្ជាប់រវាងវេបសាយ និង Telegram Bot កំពុងដំណើរការ ១០០%!`,
+        `🟢 <b>Test Alert — Smart Community Admin</b>`,
         ``,
-        `👤 <b>Triggered by:</b> ${telegram.escapeHtml(req.user?.email || "Super Admin")}`,
-        `🕒 <b>Time (KH):</b> ${security.formatPhnomPenhTime()}`,
+        `• ការភ្ជាប់រវាងវេបសាយ និង Telegram Bot ដំណើរការធម្មតា ១០០%`,
+        `• ផ្ញើដោយ: <code>${telegram.escapeHtml(req.user?.email || "Super Admin")}</code>`,
+        `• ម៉ោង: ${security.formatPhnomPenhTime()}`,
       ].join("\n"),
-      { reply_markup: mainMenuKeyboard() },
+      { reply_markup: adminMainKeyboard() },
     );
     return res.json({ ok: sent > 0, sent });
   } catch (err) {
@@ -786,10 +1260,15 @@ const setupWebhookEndpoint = async (req, res, next) => {
         "https://smartcommunity-one.vercel.app",
     ).replace(/\/+$/, "");
     const webhookUrl = `${baseUrl}/api/telegram/webhook`;
-    const [meRes, whRes, cmdRes] = await Promise.all([
+    const adminChatIds = await security.getAdminChatIds();
+    const [meRes, whRes, menusRes] = await Promise.all([
       telegram.getMe(),
       telegram.setWebhook(webhookUrl, telegram.getWebhookSecret()),
-      telegram.setMyCommands(BOT_COMMANDS),
+      telegram.syncScopedMenus({
+        publicCommands: PUBLIC_BOT_COMMANDS,
+        adminCommands: ADMIN_BOT_COMMANDS,
+        adminChatIds,
+      }),
     ]);
     return res.json({
       ok: Boolean(whRes.ok),
@@ -797,8 +1276,87 @@ const setupWebhookEndpoint = async (req, res, next) => {
       botUsername: meRes?.ok ? meRes.result?.username : null,
       claimCode: telegram.getClaimCode(),
       webhook: whRes,
-      commands: cmdRes,
+      commands: menusRes.defaultRes,
+      adminMenusSynced: menusRes.adminSynced,
     });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+// Member 1-Click Telegram endpoints (any authenticated user)
+let cachedBotUsername = { value: null, expiresAt: 0 };
+const resolveBotUsername = async () => {
+  if (!telegram.isConfigured()) return null;
+  const now = Date.now();
+  if (cachedBotUsername.value && now < cachedBotUsername.expiresAt) {
+    return cachedBotUsername.value;
+  }
+  const me = await telegram.getMe();
+  const username = me?.ok && me.result?.username ? me.result.username : "smartcommunitykh_bot";
+  cachedBotUsername = { value: username, expiresAt: now + 10 * 60 * 1000 };
+  return username;
+};
+
+const getMemberTelegramStatus = async (req, res, next) => {
+  try {
+    const configured = telegram.isConfigured();
+    const [link, botUsername] = await Promise.all([
+      security.getUserTelegramLink(req.user.id),
+      resolveBotUsername(),
+    ]);
+    return res.json({
+      configured,
+      botUsername: botUsername || "smartcommunitykh_bot",
+      linked: Boolean(link),
+      telegramUsername: link?.username || null,
+      telegramFirstName: link?.first_name || null,
+      notificationsEnabled: link ? Boolean(Number(link.notifications_enabled)) : false,
+      linkedAt: link?.linked_at || null,
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const createMemberLinkTokenEndpoint = async (req, res, next) => {
+  try {
+    if (!telegram.isConfigured()) {
+      return res.status(503).json({ error: "Telegram bot is not configured on this server." });
+    }
+    const [tokenInfo, botUsername] = await Promise.all([
+      security.createUserLinkToken(req.user.id),
+      resolveBotUsername(),
+    ]);
+    const username = botUsername || "smartcommunitykh_bot";
+    return res.json({
+      deepLink: `https://t.me/${username}?start=link_${tokenInfo.token}`,
+      command: `/start link_${tokenInfo.token}`,
+      botUsername: username,
+      expiresInSeconds: tokenInfo.expiresInSeconds,
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const updateMemberTelegramPreferenceEndpoint = async (req, res, next) => {
+  try {
+    const enabled = Boolean(req.body?.notificationsEnabled);
+    const updated = await security.setUserTelegramNotifications(req.user.id, enabled);
+    if (!updated) {
+      return res.status(404).json({ error: "No linked Telegram account found." });
+    }
+    return res.json({ ok: true, notificationsEnabled: enabled });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const unlinkMemberTelegramEndpoint = async (req, res, next) => {
+  try {
+    await security.unlinkUserTelegram(req.user.id);
+    return res.json({ ok: true, linked: false });
   } catch (err) {
     return next(err);
   }
@@ -806,9 +1364,15 @@ const setupWebhookEndpoint = async (req, res, next) => {
 
 module.exports = {
   BOT_COMMANDS,
+  PUBLIC_BOT_COMMANDS,
+  ADMIN_BOT_COMMANDS,
   webhookHandler,
   getAdminTelegramStatus,
   updateTelegramSettingEndpoint,
   sendTestAlertEndpoint,
   setupWebhookEndpoint,
+  getMemberTelegramStatus,
+  createMemberLinkTokenEndpoint,
+  updateMemberTelegramPreferenceEndpoint,
+  unlinkMemberTelegramEndpoint,
 };

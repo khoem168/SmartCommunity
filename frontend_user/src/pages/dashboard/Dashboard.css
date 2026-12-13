@@ -19,18 +19,18 @@
 .sc-dashboard-hero {
   position: relative;
   isolation: isolate;
-  padding: 36px 0 48px;
+  padding: 36px 0 46px;
   background:
-    radial-gradient(55% 45% at 85% 15%, rgba(59, 107, 255, 0.14), transparent 70%),
-    radial-gradient(45% 40% at 15% 40%, rgba(59, 130, 246, 0.1), transparent 70%),
-    transparent;
+    radial-gradient(65% 68% at 50% -12%, rgba(37, 99, 235, 0.1) 0%, rgba(14, 165, 233, 0.03) 50%, transparent 78%),
+    linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.075);
 }
 
 [data-theme="dark"] .sc-dashboard-hero {
   background:
-    radial-gradient(55% 45% at 85% 15%, rgba(99, 102, 241, 0.22), transparent 70%),
-    radial-gradient(45% 40% at 15% 40%, rgba(59, 130, 246, 0.14), transparent 70%),
-    transparent;
+    radial-gradient(65% 68% at 50% -12%, rgba(59, 130, 246, 0.18) 0%, rgba(99, 102, 241, 0.06) 50%, transparent 78%),
+    linear-gradient(180deg, #0b1120 0%, #0f172a 100%);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
 }
 
 .sc-dashboard-hero-inner {
@@ -131,18 +131,22 @@
 
 /* Profile Progress Squircle Widget */
 .sc-profile-progress {
-  padding: 28px;
-  border-radius: 28px;
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.95);
-  box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 1);
+  padding: 26px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    0 0 0 1px rgba(15, 23, 42, 0.055),
+    0 20px 50px -16px rgba(37, 99, 235, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
 [data-theme="dark"] .sc-profile-progress {
-  background: rgba(24, 32, 50, 0.82);
-  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(18, 25, 42, 0.84);
+  border-color: rgba(148, 163, 184, 0.16);
   box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
@@ -300,6 +304,24 @@
   border: 1px solid rgba(37, 99, 235, 0.16);
   color: #2563eb;
   box-sizing: border-box;
+}
+
+.sc-dashboard-stats > a:nth-child(2) > svg:first-child {
+  background: rgba(79, 70, 229, 0.1);
+  border-color: rgba(79, 70, 229, 0.18);
+  color: #4f46e5;
+}
+
+.sc-dashboard-stats > a:nth-child(3) > svg:first-child {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.18);
+  color: #059669;
+}
+
+.sc-dashboard-stats > a:nth-child(4) > svg:first-child {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.22);
+  color: #d97706;
 }
 
 .sc-dashboard-stats strong {
@@ -1474,11 +1496,50 @@
 }
 
 @media (max-width: 600px) {
+  .sc-dashboard-hero {
+    padding: 24px 0 28px;
+  }
+  .sc-dashboard-hero-inner {
+    gap: 20px;
+  }
+  .sc-dashboard-actions {
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .sc-dashboard-actions a {
+    padding: 9px 15px;
+    font-size: 0.84rem;
+  }
   .sc-dashboard-stats {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .sc-dashboard-stats > a {
+    grid-template-columns: 36px minmax(0, 1fr);
+    padding: 14px 12px;
+    border-radius: 18px;
+    gap: 2px 10px;
+  }
+  .sc-dashboard-stats > a > svg:first-child {
+    width: 36px;
+    height: 36px;
+    padding: 8px;
+    border-radius: 11px;
+  }
+  .sc-dashboard-stats > a > svg:last-child {
+    display: none;
   }
   .sc-pipeline-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .sc-banner-glass {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px 18px;
+  }
+  .sc-banner-badge {
+    align-self: flex-start;
   }
   .sc-applicant-row,
   .sc-booking-row {

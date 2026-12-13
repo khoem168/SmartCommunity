@@ -28,7 +28,9 @@ const Login = () => {
   const [needsVerification, setNeedsVerification] = useState(false);
   const [loading, setLoading] = useState(false);
   const [challenge, setChallenge] = useState(location.state?.twoFactorChallenge || null);
-  const [telegramApproval, setTelegramApproval] = useState(null);
+  const [telegramApproval, setTelegramApproval] = useState(
+    location.state?.telegramApproval || null,
+  );
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { googleLogin, loginUser, loginWithPasskey } = useGlobleContext();

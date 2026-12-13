@@ -22,6 +22,7 @@ import {
 import { getSocket } from "../../services/realtimeService";
 import { ButtonLoader, SkeletonGrid } from "../../components/ui/LoadingStates";
 import { useLanguage } from "../../context/LanguageContext";
+import AntigravityField from "../../components/ui/AntigravityField";
 import UserAvatar from "../../components/ui/UserAvatar";
 import {
   localizeMentorRecord,
@@ -46,7 +47,9 @@ const Mentorship = () => {
   const [bookings, setBookings] = useState([]);
   const [application, setApplication] = useState(null);
   const [adminApplications, setAdminApplications] = useState([]);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(
+    searchParams.get("search") || searchParams.get("q") || "",
+  );
   const [skill, setSkill] = useState("");
   const [showApplication, setShowApplication] = useState(false);
 
@@ -230,6 +233,7 @@ const Mentorship = () => {
   return (
     <main className="mentorship-page">
       <section className="page-hero mentorship-hero">
+        <AntigravityField variant="subtle" />
         <div className="hero-content">
           <p className="eyebrow">{t("mentorshipPage.eyebrow")}</p>
           <h1>{t("mentorshipPage.heroTitle")}</h1>
@@ -268,6 +272,22 @@ const Mentorship = () => {
                 })}
               </span>
             )}
+          </div>
+          <div className="sc-hero-steps" aria-label={isKm ? "ជំហានណាត់ជួបអ្នកណែនាំ 1:1" : "How 1:1 mentorship works"}>
+            <div className="sc-hero-step">
+              <span>1</span>
+              {isKm ? "ជ្រើសអ្នកណែនាំជំនាញ" : "Pick a verified mentor"}
+            </div>
+            <i className="sc-hero-step-arrow" aria-hidden="true">→</i>
+            <div className="sc-hero-step is-accent">
+              <span>2</span>
+              {isKm ? "ផ្ញើសំណើណាត់ជួប 1:1" : "Request a 1:1 slot"}
+            </div>
+            <i className="sc-hero-step-arrow" aria-hidden="true">→</i>
+            <div className="sc-hero-step">
+              <span>3</span>
+              {isKm ? "ពិភាក្សាផ្ទាល់តាម Jitsi" : "Meet live via Jitsi"}
+            </div>
           </div>
         </div>
       </section>

@@ -1,9 +1,11 @@
 import { useEffect } from "react";
 import { Link, useLocation, useOutlet } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { FiArrowLeft, FiGlobe, FiMoon, FiSun } from "react-icons/fi";
 import logo from "../assets/logo/logo-mark.png";
 import { useLanguage } from "../context/LanguageContext";
 import { useTheme } from "../context/ThemeContext";
+import AntigravityField from "../components/ui/AntigravityField";
 import RealtimeToastHub from "../components/ui/RealtimeToastHub";
 import "./AuthLayout.css";
 
@@ -12,6 +14,7 @@ export default function AuthLayout() {
   const outlet = useOutlet();
   const { language, setLanguage } = useLanguage();
   const { isDark, toggleTheme } = useTheme();
+  const prefersReducedMotion = useReducedMotion();
 
   const isKm = language === "km";
   const toggleLanguage = () => {
@@ -24,6 +27,7 @@ export default function AuthLayout() {
 
   return (
     <div className="auth-shell">
+      <AntigravityField variant="auth" />
       <a className="skip-link" href="#auth-main-content">
         {isKm ? "រំលងទៅកាន់មាតិកា" : "Skip to content"}
       </a>
@@ -53,7 +57,18 @@ export default function AuthLayout() {
               aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
               title={isDark ? (isKm ? "ប្តូរទៅផ្ទៃភ្លឺ" : "Light mode") : (isKm ? "ប្តូរទៅផ្ទៃងងឹត" : "Dark mode")}
             >
-              {isDark ? <FiSun size={15} /> : <FiMoon size={15} />}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={isDark ? "sun" : "moon"}
+                  style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}
+                  initial={prefersReducedMotion ? false : { opacity: 0, rotate: -45, scale: 0.72 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, rotate: 45, scale: 0.72 }}
+                  transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                >
+                  {isDark ? <FiSun size={15} /> : <FiMoon size={15} />}
+                </motion.span>
+              </AnimatePresence>
             </button>
 
             <button
@@ -82,7 +97,15 @@ export default function AuthLayout() {
 
       {/* Auth Content Stage */}
       <main className="auth-stage" id="auth-main-content">
-        <div className="auth-stage-route">{outlet}</div>
+        <motion.div
+          key={location.pathname}
+          className="auth-stage-route"
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 14, scale: 0.988 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+        >
+          {outlet}
+        </motion.div>
       </main>
 
       {/* Minimal Distraction-Free Footer */}

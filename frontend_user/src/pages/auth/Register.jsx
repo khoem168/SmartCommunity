@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   FiUser,
   FiMail,
@@ -159,11 +160,22 @@ const QuickSkillChipPicker = ({
 };
 
 const Register = () => {
+  const [searchParams] = useSearchParams();
+  const requestedRole = searchParams.get("role") || "";
+  const initialRole = ["student", "mentor", "recruiter"].includes(requestedRole)
+    ? requestedRole
+    : "student";
+  const requestedRedirect = searchParams.get("redirect") || "";
+  const redirectTo =
+    requestedRedirect.startsWith("/") && !requestedRedirect.startsWith("//")
+      ? requestedRedirect
+      : "/dashboard";
+
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
-    role: "student",
+    role: initialRole,
     profession: "",
     careerGoal: "",
     skillsToTeach: "HTML & CSS, JavaScript",
@@ -187,6 +199,7 @@ const Register = () => {
   const { googleLogin, registerUser } = useGlobleContext();
   const { language, t } = useLanguage();
   const isKm = language === "km";
+  const prefersReducedMotion = useReducedMotion();
 
   const handleChange = (event) => {
     setFormData((current) => ({
@@ -313,14 +326,19 @@ const Register = () => {
       });
 
       if (result?.token) {
-        navigate("/dashboard");
+        navigate(redirectTo);
         return;
       }
 
       if (result?.requiresVerification === false) {
-        navigate("/login", {
-          state: { registeredEmail: result.email || formData.email.trim() },
-        });
+        navigate(
+          redirectTo !== "/dashboard"
+            ? `/login?redirect=${encodeURIComponent(redirectTo)}`
+            : "/login",
+          {
+            state: { registeredEmail: result.email || formData.email.trim() },
+          },
+        );
         return;
       }
 
@@ -346,11 +364,15 @@ const Register = () => {
     setLoading(true);
     try {
       const result = await googleLogin({ credential, rememberMe: true });
+      if (result?.telegramApprovalRequired) {
+        navigate("/login", { state: { telegramApproval: result } });
+        return;
+      }
       if (result?.twoFactorRequired) {
         navigate("/login", { state: { twoFactorChallenge: result } });
         return;
       }
-      navigate("/dashboard");
+      navigate(redirectTo);
     } catch (err) {
       setError(err.message || t("auth.googleRegisterError"));
     } finally {
@@ -454,8 +476,16 @@ const Register = () => {
             </div>
           )}
 
+          <AnimatePresence mode="wait" initial={false}>
           {step === 1 && (
-            <div className="ios-step-pane">
+            <motion.div
+              key="reg-step-1"
+              className="ios-step-pane"
+              initial={prefersReducedMotion ? false : { opacity: 0, x: -16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, x: -16 }}
+              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            >
               {/* Role Cards Selector */}
               <div className="ios-input-group">
                 <label>{t("auth.joinAs")}</label>
@@ -599,11 +629,18 @@ const Register = () => {
                 </span>
                 <FiArrowRight className="submit-arrow" />
               </button>
-            </div>
+            </motion.div>
           )}
 
           {step === 2 && (
-            <div className="ios-step-pane">
+            <motion.div
+              key="reg-step-2"
+              className="ios-step-pane"
+              initial={prefersReducedMotion ? false : { opacity: 0, x: 18 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, x: 18 }}
+              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            >
               {formData.role === "student" && (
                 <>
                   <QuickSkillChipPicker
@@ -800,8 +837,9 @@ const Register = () => {
                   )}
                 </button>
               </div>
-            </div>
+            </motion.div>
           )}
+          </AnimatePresence>
 
           {step === 1 && (
             <>

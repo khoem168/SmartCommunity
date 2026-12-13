@@ -28,6 +28,14 @@ const TelegramApprovalStep = ({ approval, onSuccess, onCancel }) => {
   }, []);
 
   useEffect(() => {
+    if (status !== "approved") return undefined;
+    const timer = window.setTimeout(() => {
+      onSuccess();
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [status, onSuccess]);
+
+  useEffect(() => {
     if (status !== "pending" || !approval?.approvalToken) return undefined;
 
     let active = true;
@@ -40,9 +48,6 @@ const TelegramApprovalStep = ({ approval, onSuccess, onCancel }) => {
         if (!active) return;
         if (res?.status === "approved") {
           setStatus("approved");
-          window.setTimeout(() => {
-            if (active) onSuccess();
-          }, 500);
         }
       } catch (err) {
         if (!active) return;
@@ -69,7 +74,7 @@ const TelegramApprovalStep = ({ approval, onSuccess, onCancel }) => {
       active = false;
       window.clearInterval(interval);
     };
-  }, [approval?.approvalToken, trustDevice, status, pollTelegramApproval, onSuccess, isKm]);
+  }, [approval?.approvalToken, trustDevice, status, pollTelegramApproval, isKm]);
 
   const mins = Math.floor(secondsLeft / 60);
   const secs = String(secondsLeft % 60).padStart(2, "0");

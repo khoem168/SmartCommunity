@@ -121,7 +121,9 @@ const getSessionRecord = async (sessionId, userId = 0) => {
 const listLearningSessions = async (req, res, next) => {
   try {
     const userId = req.user?.id || 0;
-    const conditions = ["(ls.visibility = 'public' OR ls.mentor_id = ? OR mine.id IS NOT NULL)"];
+    const conditions = [
+      "(ls.visibility = 'public' OR ls.mentor_id = ? OR (mine.id IS NOT NULL AND mine.attendance_status <> 'cancelled'))",
+    ];
     const params = [userId, userId];
     const scope = String(req.query.scope || "upcoming");
     const query = String(req.query.q || "").trim();
@@ -139,7 +141,9 @@ const listLearningSessions = async (req, res, next) => {
       conditions.push("ls.status = 'cancelled'");
     } else if (scope === "my") {
       if (!userId) return res.status(401).json({ error: "Please login to view your sessions." });
-      conditions.push("(ls.mentor_id = ? OR mine.id IS NOT NULL)");
+      conditions.push(
+        "(ls.mentor_id = ? OR (mine.id IS NOT NULL AND mine.attendance_status <> 'cancelled'))",
+      );
       params.push(userId);
     }
     if (query) {

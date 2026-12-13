@@ -255,7 +255,7 @@ const getCalendarEvents = async (req, res, next) => {
             avatarUrl: row.mentor_avatar || "",
             role: "mentor",
           },
-          detailRoute: "/learning-sessions",
+          detailRoute: `/sessions/${row.id}`,
           availableActions,
           timezone: DEFAULT_TIMEZONE,
         });
@@ -390,7 +390,7 @@ const getCalendarEvents = async (req, res, next) => {
           meetingLink,
           participantRole: isRecruiter ? "interviewer" : "candidate",
           partner,
-          detailRoute: isRecruiter ? "/recruiter/ats" : "/applications",
+          detailRoute: isRecruiter ? "/recruiter/candidates" : "/my-applications",
           availableActions,
           timezone: DEFAULT_TIMEZONE,
         });

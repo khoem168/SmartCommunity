@@ -8,6 +8,7 @@ import {
   FiMapPin,
   FiUsers,
 } from "react-icons/fi";
+import { FaTelegramPlane } from "react-icons/fa";
 import logo from "../assets/logo/logo1.png";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -104,6 +105,14 @@ const Footer = () => {
           </span>
           <div>
             <span>{t("footer.closing")}</span>
+            <a
+              href="https://t.me/smartcommunitykh_bot"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Smart Community Telegram Bot"
+            >
+              <FaTelegramPlane /> Telegram Bot
+            </a>
             <a
               href="https://github.com/khoem168/SmartCommunity"
               target="_blank"

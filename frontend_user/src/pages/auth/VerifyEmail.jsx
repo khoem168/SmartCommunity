@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   FiMail,
   FiCheckCircle,
@@ -18,6 +18,7 @@ import { ButtonLoader } from "../../components/ui/LoadingStates";
 import "./Auth.css";
 
 const VerifyEmail = () => {
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token") || "";
   const requestedRedirect = searchParams.get("redirect") || "";
@@ -28,12 +29,14 @@ const VerifyEmail = () => {
   const loginPath = redirectTo
     ? `/login?redirect=${encodeURIComponent(redirectTo)}`
     : "/login";
-  const [email, setEmail] = useState(searchParams.get("email") || "");
+  const [email, setEmail] = useState(
+    searchParams.get("email") || location.state?.email || "",
+  );
   const { t, language } = useLanguage();
   const isKm = language === "km";
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
-  const [devUrl, setDevUrl] = useState("");
+  const [devUrl, setDevUrl] = useState(location.state?.devVerificationUrl || "");
   const [loading, setLoading] = useState(Boolean(token));
 
   useEffect(() => {
@@ -121,7 +124,7 @@ const VerifyEmail = () => {
         )}
 
         {/* Resend form if no token or token failed */}
-        {!token && (
+        {(!token || Boolean(error)) && (
           <form className="auth-nested-form" onSubmit={handleResend}>
             <div className="ios-input-group">
               <label htmlFor="verify-email-input">{t("auth.accountEmail")}</label>

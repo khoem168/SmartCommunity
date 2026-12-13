@@ -3,6 +3,7 @@ const {
   firebaseConfigured,
   sendFirebasePushToUser,
 } = require("./firebaseNotificationService");
+const securityAlerts = require("./securityAlertService");
 
 const preferenceColumns = {
   mentorship: "mentorship_enabled",
@@ -77,6 +78,15 @@ const createNotification = async (
       );
     }
   }
+
+  securityAlerts.notifyLinkedUser({
+    userId,
+    type,
+    title,
+    message,
+    link,
+  });
+
   return notification;
 };
 

@@ -322,42 +322,23 @@ export default function SearchResultsPage() {
         <div className="search-filter-controls">
           {/* Courses Filters */}
           {(activeType === "courses" || activeType === "all") && (
-            <>
-              <div className="filter-select-wrap">
-                <FiFilter className="filter-select-icon" />
-                <select
-                  value={levelFilter}
-                  onChange={(e) => {
-                    setLevelFilter(e.target.value);
-                    updateParams({ level: e.target.value });
-                  }}
-                  className="filter-select"
-                  aria-label="Level Filter"
-                >
-                  <option value="All">{isKm ? "កម្រិតទាំងអស់" : "All Levels"}</option>
-                  <option value="beginner">{isKm ? "កម្រិតដំបូង (Beginner)" : "Beginner"}</option>
-                  <option value="intermediate">{isKm ? "កម្រិតមធ្យម (Intermediate)" : "Intermediate"}</option>
-                  <option value="advanced">{isKm ? "កម្រិតខ្ពស់ (Advanced)" : "Advanced"}</option>
-                </select>
-              </div>
-
-              <div className="filter-select-wrap">
-                <FiDollarSign className="filter-select-icon" />
-                <select
-                  value={priceFilter}
-                  onChange={(e) => {
-                    setPriceFilter(e.target.value);
-                    updateParams({ price: e.target.value });
-                  }}
-                  className="filter-select"
-                  aria-label="Price Filter"
-                >
-                  <option value="All">{isKm ? "តម្លៃទាំងអស់" : "All Prices"}</option>
-                  <option value="Free">{isKm ? "ឥតគិតថ្លៃ (Free)" : "Free"}</option>
-                  <option value="Paid">{isKm ? "មានគិតថ្លៃ (Paid)" : "Paid"}</option>
-                </select>
-              </div>
-            </>
+            <div className="filter-select-wrap">
+              <FiFilter className="filter-select-icon" />
+              <select
+                value={levelFilter}
+                onChange={(e) => {
+                  setLevelFilter(e.target.value);
+                  updateParams({ level: e.target.value });
+                }}
+                className="filter-select"
+                aria-label="Level Filter"
+              >
+                <option value="All">{isKm ? "កម្រិតទាំងអស់" : "All Levels"}</option>
+                <option value="beginner">{isKm ? "កម្រិតដំបូង (Beginner)" : "Beginner"}</option>
+                <option value="intermediate">{isKm ? "កម្រិតមធ្យម (Intermediate)" : "Intermediate"}</option>
+                <option value="advanced">{isKm ? "កម្រិតខ្ពស់ (Advanced)" : "Advanced"}</option>
+              </select>
+            </div>
           )}
 
           {/* Job Type Filter */}
@@ -432,7 +413,10 @@ export default function SearchResultsPage() {
         )}
 
         {/* Empty State */}
-        {!loading && !error && results.counts.all === 0 && (
+        {!loading &&
+          !error &&
+          (results.counts.all === 0 ||
+            (activeType !== "all" && Number(results.counts[activeType] ?? 0) === 0)) && (
           <div className="search-state-card glass search-empty-state">
             <div className="state-icon-wrap empty-icon">
               <FiSearch />
@@ -464,15 +448,18 @@ export default function SearchResultsPage() {
         )}
 
         {/* Results Content */}
-        {!loading && !error && results.counts.all > 0 && (
+        {!loading &&
+          !error &&
+          results.counts.all > 0 &&
+          (activeType === "all" || Number(results.counts[activeType] ?? 0) > 0) && (
           <div className="search-results-content">
             {/* Summary Header */}
             <div className="search-results-meta-header">
               <span className="results-count-text">
                 {isKm
-                  ? `រកឃើញ ${results.counts[activeType] || results.counts.all} លទ្ធផល${queryParam ? ` សម្រាប់ "${queryParam}"` : ""
+                  ? `រកឃើញ ${results.counts[activeType] ?? results.counts.all} លទ្ធផល${queryParam ? ` សម្រាប់ "${queryParam}"` : ""
                   }`
-                  : `Found ${results.counts[activeType] || results.counts.all} results${queryParam ? ` for "${queryParam}"` : ""
+                  : `Found ${results.counts[activeType] ?? results.counts.all} results${queryParam ? ` for "${queryParam}"` : ""
                   }`}
               </span>
             </div>
@@ -528,14 +515,12 @@ export default function SearchResultsPage() {
                           </p>
                           <div className="card-footer-row">
                             <span className="card-price">
-                              {rawCourse.price === 0 ? (
-                                <strong className="text-free">{isKm ? "ឥតគិតថ្លៃ" : "Free"}</strong>
-                              ) : (
-                                <strong>${rawCourse.price} {rawCourse.currency}</strong>
-                              )}
+                              <strong className="text-free">
+                                {isKm ? "PDF ឥតគិតថ្លៃ · វីដេអូ" : "Free PDF · Video"}
+                              </strong>
                             </span>
                             <Link to={rawCourse.route} className="btn btn-outline-sm">
-                              {isKm ? "មើលវគ្គសិក្សា" : "Explore Course"} <FiArrowRight />
+                              {isKm ? "ចូលរៀន" : "Explore Course"} <FiArrowRight />
                             </Link>
                           </div>
                         </div>

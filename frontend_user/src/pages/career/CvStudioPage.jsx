@@ -912,12 +912,7 @@ export default function CvStudioPage() {
     setEducationList((prev) => {
       const isSample =
         !prev.length ||
-        prev.some(
-          (e) =>
-            String(e.id).startsWith("sample-") ||
-            String(e.id).startsWith("edu-") ||
-            (e.institution && (e.institution.includes("RUPP") || e.institution.includes("ភូមិន្ទ")))
-        );
+        prev.every((e) => String(e.id).startsWith("sample-"));
       return isSample
         ? sample.education
         : prev.map((e) => ({
@@ -931,12 +926,7 @@ export default function CvStudioPage() {
     setExperiencesList((prev) => {
       const isSample =
         !prev.length ||
-        prev.some(
-          (e) =>
-            String(e.id).startsWith("sample-") ||
-            String(e.id).startsWith("exp-") ||
-            (e.company && (e.company.includes("Digital") || e.company.includes("DigiCambodia") || e.company.includes("ឌីជីថល")))
-        );
+        prev.every((e) => String(e.id).startsWith("sample-"));
       return isSample
         ? sample.experiences
         : prev.map((e) => ({
@@ -951,18 +941,13 @@ export default function CvStudioPage() {
     setProjectsList((prev) => {
       const isSample =
         !prev.length ||
-        prev.some(
-          (p) =>
-            String(p.id).startsWith("sample-") ||
-            String(p.id).startsWith("proj-") ||
-            (p.title && (p.title.includes("Smart Community") || p.title.includes("ប្រព័ន្ធ") || p.title.includes("Khmer E-Commerce") || p.title.includes("ទំនិញអនឡាញ")))
-        );
+        prev.every((p) => String(p.id).startsWith("sample-"));
       return isSample ? sample.projects : prev;
     });
 
     setLanguagesList((prev) => {
       const isSample =
-        !prev.length || prev.some((l) => String(l.id).startsWith("lang-") || String(l.id).startsWith("sample-"));
+        !prev.length || prev.every((l) => String(l.id).startsWith("sample-"));
       return isSample
         ? sample.languages
         : prev.map((l) => ({
@@ -974,13 +959,13 @@ export default function CvStudioPage() {
 
     setCertificatesList((prev) => {
       const isSample =
-        !prev.length || prev.some((c) => String(c.id).startsWith("cert-") || String(c.id).startsWith("sample-"));
+        !prev.length || prev.every((c) => String(c.id).startsWith("sample-"));
       return isSample ? sample.certifications : prev;
     });
 
     setReferencesList((prev) => {
       const isSample =
-        !prev.length || prev.some((r) => String(r.id).startsWith("ref-") || String(r.id).startsWith("sample-"));
+        !prev.length || prev.every((r) => String(r.id).startsWith("sample-"));
       return isSample
         ? sample.references
         : prev.map((r) => ({
@@ -1087,6 +1072,7 @@ export default function CvStudioPage() {
         linkedinUrl: profileUser.linkedinUrl || "",
         portfolioUrl: profileUser.portfolioUrl || "",
         photoUrl:
+          profileUser.avatarUrl ||
           profileUser.avatar ||
           profileUser.profilePicture ||
           defaultSample.basicInfo.photoUrl,

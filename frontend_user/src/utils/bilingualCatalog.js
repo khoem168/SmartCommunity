@@ -995,25 +995,31 @@ export const CAREER_PATH_KM_MAP = {
 
 export const FEATURED_MENTORS_ROSTER = [
   {
-    id: 101,
+    id: "muy-kalin",
     name: "MUY KALIN",
-    title: "Lead Frontend Engineer",
-    company: "Smart Community",
+    title: "Full-Stack & Frontend Developer",
+    titleKm: "អ្នកអភិវឌ្ឍ Full-Stack & Frontend",
+    company: "Cambodian Mekong University",
+    companyKm: "សាកលវិទ្យាល័យមេគង្គកម្ពុជា",
     avatar: muyKalinPhoto,
     avatar_url: muyKalinPhoto,
-    bioKm: "អ្នកជំនាញបង្កើតគេហទំព័រទំនើបជាមួយ React.js, Tailwind CSS និងជួយរៀបចំគម្រោង Portfolio ដាក់ពាក្យការងារ។",
-    bioEn: "Lead Frontend Engineer specializing in React.js, modern UI/UX architecture, and portfolio review.",
-    skills: ["React.js", "Tailwind CSS", "JavaScript"],
-    rating: 5.0,
+    bioKm:
+      "ដឹកនាំការរចនាស្ថាបត្យកម្មប្រព័ន្ធ Smart Community ផ្នែក Frontend និង Backend API ដើម្បីជួយនិស្សិតរៀនជំនាញកូដ និងបង្កើត Portfolio ស្តង់ដារការងារ។",
+    bioEn:
+      "Leads full-stack engineering and UI architecture for Smart Community, mentoring students in React.js, Node.js, and portfolio development.",
+    skills: ["React.js", "Node.js", "MySQL"],
+    rating: 4.9,
     reviewCount: 18,
     sessions: 24,
     location: "Phnom Penh, Cambodia",
   },
   {
-    id: 102,
+    id: "vannak-seng",
     name: "Vannak Seng",
     title: "Senior Cloud Architect",
+    titleKm: "ស្ថាបត្យករ Cloud ជាន់ខ្ពស់",
     company: "CloudScale Asia",
+    companyKm: "CloudScale Asia",
     avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80",
     avatar_url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80",
     bioKm: "អ្នកជំនាញរៀបចំ Cloud Infrastructure (AWS, Docker, CI/CD) និងជួយណែនាំការបង្កើតប្រព័ន្ធស្វ័យប្រវត្តិកម្ម។",
@@ -1025,61 +1031,77 @@ export const FEATURED_MENTORS_ROSTER = [
     location: "Phnom Penh, Cambodia",
   },
   {
-    id: 103,
+    id: "horn-pisey",
+    name: "HORN PISEY",
+    title: "IT Audit & Cyber Risk Specialist",
+    titleKm: "សវនកម្ម IT និងហានិភ័យប្រព័ន្ធ",
+    company: "Camma Microfinance Limited",
+    companyKm: "Camma Microfinance Limited",
+    avatar: hornPiseyPhoto,
+    avatar_url: hornPiseyPhoto,
+    bioKm:
+      "ចែករំលែកបទពិសោធន៍ជាក់ស្តែងផ្នែកសវនកម្មប្រព័ន្ធបច្ចេកវិទ្យា (IT Audit) ការគ្រប់គ្រងហានិភ័យទិន្នន័យ និងការរៀបចំប្រវត្តិរូបសង្ខេបសម្រាប់វិស័យធនាគារ។",
+    bioEn:
+      "Shares practical expertise in enterprise IT audit, cyber risk governance, and career preparation for financial-sector technology roles.",
+    skills: ["IT Audit", "Cyber Risk", "Power BI"],
+    rating: 4.9,
+    reviewCount: 15,
+    sessions: 21,
+    location: "Phnom Penh, Cambodia",
+  },
+  {
+    id: "kry-soranuth",
     name: "KRY SORANUTH",
-    title: "Senior Backend Engineer",
-    company: "Angkor Tech",
+    title: "Cybersecurity & Network Specialist",
+    titleKm: "សន្តិសុខបណ្តាញ និងមូលដ្ឋាន Network",
+    company: "Cambodian Mekong University",
+    companyKm: "សាកលវិទ្យាល័យមេគង្គកម្ពុជា",
     avatar: krySoranuthPhoto,
     avatar_url: krySoranuthPhoto,
-    bioKm: "អ្នកជំនាញស្ថាបត្យកម្ម Node.js & Express API, ប្រព័ន្ធសុវត្ថិភាព JWT និងការគ្រប់គ្រង MySQL Database។",
-    bioEn: "Backend specialist with deep experience in Node.js, RESTful APIs, JWT security, and MySQL optimization.",
-    skills: ["Node.js", "MySQL", "Express API"],
+    bioKm:
+      "ផ្តោតលើការបណ្តុះបណ្តាលមូលដ្ឋានគ្រឹះសន្តិសុខសាយប័រ ការគ្រប់គ្រងបណ្តាញ Linux និងការការពារសុវត្ថិភាពប្រព័ន្ធគេហទំព័រសម្រាប់និស្សិតព័ត៌មានវិទ្យា។",
+    bioEn:
+      "Guides students through networking fundamentals, Linux system administration, and hands-on cybersecurity defense practices.",
+    skills: ["Cybersecurity", "Linux", "Python"],
     rating: 4.9,
     reviewCount: 12,
     sessions: 16,
     location: "Phnom Penh, Cambodia",
   },
   {
-    id: 104,
-    name: "HORN PISEY",
-    title: "Lead UX/UI Designer",
-    company: "Creative Studio",
-    avatar: hornPiseyPhoto,
-    avatar_url: hornPiseyPhoto,
-    bioKm: "អ្នករចនាបទពិសោធន៍អ្នកប្រើប្រាស់ក្នុង Figma ជួយពិនិត្យកែលម្អ Design System, User Flow និង Portfolio។",
-    bioEn: "Lead product designer helping students master Figma, user flows, interactive prototypes, and design systems.",
-    skills: ["UX/UI Design", "Figma", "Design System"],
-    rating: 5.0,
-    reviewCount: 15,
-    sessions: 21,
-    location: "Phnom Penh, Cambodia",
-  },
-  {
-    id: 105,
+    id: "samrith-ratana",
     name: "SAMRITH RATANA",
-    title: "Senior Data Analyst",
-    company: "DataKhmer Labs",
+    title: "B2B Account & Technical Support",
+    titleKm: "គាំទ្របច្ចេកទេស និងគណនី B2B",
+    company: "Viettel (Cambodia) PTE. LTD.",
+    companyKm: "Viettel (Cambodia) PTE. LTD.",
     avatar: samrithRatanaPhoto,
     avatar_url: samrithRatanaPhoto,
-    bioKm: "អ្នកឯកទេសវិភាគទិន្នន័យដោយប្រើ Python, SQL និង Machine Learning ជាក់ស្តែងសម្រាប់អាជីវកម្ម។",
-    bioEn: "Data Analytics specialist teaching practical Python, SQL queries, dashboarding, and business intelligence.",
-    skills: ["Python", "SQL", "Data Analysis"],
+    bioKm:
+      "ជួយតម្រង់ទិសនិស្សិតលើជំនាញទំនាក់ទំនងអាជីព ការដោះស្រាយបញ្ហាបច្ចេកទេសជូនអតិថិជនស្ថាប័ន និងការត្រៀមខ្លួនសម្ភាសន៍ក្នុងវិស័យទូរគមនាគមន៍។",
+    bioEn:
+      "Mentors learners on enterprise technical support, B2B client communication, and workplace readiness in telecom environments.",
+    skills: ["B2B Support", "IT Setup", "Client Care"],
     rating: 4.8,
     reviewCount: 10,
     sessions: 15,
     location: "Phnom Penh, Cambodia",
   },
   {
-    id: 106,
+    id: "heang-chheng-khoem",
     name: "HEANG CHHENG KHOEM",
-    title: "Community Tech Mentor",
-    company: "CMU Research Lab",
+    title: "Digital Marketing & IT Support",
+    titleKm: "ទីផ្សារឌីជីថល និងគាំទ្រប្រព័ន្ធ IT",
+    company: "888 UP FAST CASH",
+    companyKm: "888 UP FAST CASH",
     avatar: heangChhengKhoemPhoto,
     avatar_url: heangChhengKhoemPhoto,
-    bioKm: "អ្នកស្រាវជ្រាវ និងណែនាំបច្ចេកវិទ្យាសហគមន៍ ជួយណែនាំពីមូលដ្ឋានគ្រឹះកូដរហូតដល់ត្រៀមខ្លួនសម្ភាសន៍។",
-    bioEn: "Community Tech Mentor guiding students from zero fundamentals to job-ready portfolio projects.",
-    skills: ["Full-Stack", "Git & GitHub", "Mentorship"],
-    rating: 5.0,
+    bioKm:
+      "ចូលរួមអភិវឌ្ឍមាតិកាសិក្សា ការផ្សព្វផ្សាយឌីជីថល និងការគាំទ្រប្រព័ន្ធបច្ចេកទេស ដើម្បីឱ្យសហគមន៍សិក្សាមានភាពងាយស្រួល និងទាក់ទាញ។",
+    bioEn:
+      "Focuses on digital growth, learner onboarding, and practical IT support workflows for community members.",
+    skills: ["Digital Marketing", "SEO", "IT Support"],
+    rating: 4.9,
     reviewCount: 22,
     sessions: 30,
     location: "Phnom Penh, Cambodia",
@@ -1101,22 +1123,22 @@ export function localizeMentorRecord(mentor, isKm = false) {
     avatar = avatar || "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80";
   }
 
-  // Match by name first, NEVER fall back to arbitrary database ID mismatch
+  // Match strictly by normalized name or exact string slug ID (never collide with arbitrary DB numeric IDs)
   const foundRoster = FEATURED_MENTORS_ROSTER.find((m) => {
     const rClean = m.name.toUpperCase().replace(/[^A-Z]/g, "");
     return rClean === nameClean || (nameClean.length > 3 && (rClean.includes(nameClean) || nameClean.includes(rClean)));
   }) || FEATURED_MENTORS_ROSTER.find((m) => String(m.id) === String(mentor.id));
 
   if (!isKm) {
+    const roleEn = foundRoster?.title || mentor.title || "Senior Mentor";
+    const orgEn = foundRoster?.company || mentor.company || "";
     return {
       ...mentor,
       avatar,
       avatar_url: avatar,
       avatarUrl: avatar,
-      skills: mentor.skills?.length ? mentor.skills : foundRoster?.skills || ["React.js", "Node.js", "Mentorship"],
-      displayTitle: foundRoster?.title || (mentor.title
-        ? mentor.title + (mentor.company ? " at " + mentor.company : "")
-        : mentor.company || "Senior Mentor"),
+      skills: foundRoster?.skills || (mentor.skills?.length ? mentor.skills : ["React.js", "Node.js", "Mentorship"]),
+      displayTitle: orgEn ? `${roleEn} · ${orgEn}` : roleEn,
       displayBio:
         foundRoster?.bioEn ||
         mentor.bio ||
@@ -1128,20 +1150,16 @@ export function localizeMentorRecord(mentor, isKm = false) {
     };
   }
 
-  const titleKm = foundRoster?.title === "Lead Frontend Engineer" ? "វិស្វករ Frontend ជាន់ខ្ពស់"
-    : foundRoster?.title === "Senior Cloud Architect" ? "ស្ថាបត្យករ Cloud ជាន់ខ្ពស់"
-    : foundRoster?.title === "Senior Backend Engineer" ? "វិស្វករ Backend ជាន់ខ្ពស់"
-    : foundRoster?.title === "Lead UX/UI Designer" ? "ប្រធានផ្នែករចនា UX/UI"
-    : foundRoster?.title === "Senior Data Analyst" ? "អ្នកវិភាគទិន្នន័យជាន់ខ្ពស់"
-    : "អ្នកណែនាំបច្ចេកវិទ្យាសហគមន៍";
+  const titleKm = foundRoster?.titleKm || "អ្នកណែនាំបច្ចេកវិទ្យាសហគមន៍";
+  const orgKm = foundRoster?.companyKm || foundRoster?.company || mentor.company || "";
 
   return {
     ...mentor,
     avatar,
     avatar_url: avatar,
     avatarUrl: avatar,
-    skills: mentor.skills?.length ? mentor.skills : foundRoster?.skills || ["React.js", "Node.js", "Mentorship"],
-    displayTitle: mentor.company || foundRoster?.company ? (titleKm + " · " + (mentor.company || foundRoster?.company)) : titleKm,
+    skills: foundRoster?.skills || (mentor.skills?.length ? mentor.skills : ["React.js", "Node.js", "Mentorship"]),
+    displayTitle: orgKm ? `${titleKm} · ${orgKm}` : titleKm,
     displayBio:
       foundRoster?.bioKm ||
       mentor.bioKm ||
@@ -1161,12 +1179,20 @@ export function localizePeerHeadline(rawHeadline = "", isKm = false) {
   const key = String(rawHeadline || "").trim().toLowerCase();
   if (!isKm) {
     if (!key || key === "student" || key === "beginner") return "Tech Learner";
+    if (key === "intermediate") return "Intermediate Developer";
+    if (key === "advanced") return "Senior Tech Builder";
     if (key === "mentor") return "Senior Tech Mentor";
     if (key === "recruiter") return "Technical Talent Partner";
     return rawHeadline;
   }
   if (!key || key === "student" || key === "beginner" || key.includes("tech learner")) {
     return "និស្សិតបច្ចេកវិទ្យា (Tech Learner)";
+  }
+  if (key === "intermediate") {
+    return "អ្នកអភិវឌ្ឍន៍កម្រិតមធ្យម (Developer)";
+  }
+  if (key === "advanced") {
+    return "អ្នកជំនាញបច្ចេកវិទ្យា (Senior Builder)";
   }
   if (key === "mentor" || key.includes("mentor")) {
     return "អ្នកណែនាំបច្ចេកវិទ្យា (Tech Mentor)";

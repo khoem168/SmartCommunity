@@ -1,16 +1,20 @@
 .profile-page {
-  padding: 28px 0 60px;
+  padding: 0 0 60px;
 }
 
 .profile-hero {
   padding: 36px 0 32px;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-  border-bottom: 1px solid #e2e8f0;
+  background:
+    radial-gradient(65% 68% at 50% -12%, rgba(37, 99, 235, 0.1) 0%, rgba(14, 165, 233, 0.03) 50%, transparent 78%),
+    linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.075);
 }
 
 [data-theme="dark"] .profile-hero {
-  background: linear-gradient(180deg, #0f172a 0%, #0b0f19 100%);
-  border-bottom: 1px solid #1e293b;
+  background:
+    radial-gradient(65% 68% at 50% -12%, rgba(59, 130, 246, 0.18) 0%, rgba(99, 102, 241, 0.06) 50%, transparent 78%),
+    linear-gradient(180deg, #0b1120 0%, #0f172a 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .profile-hero-inner {
@@ -1122,7 +1126,37 @@
   }
 
   .profile-avatar-wrap {
-    justify-self: start;
+    justify-self: center;
     width: max-content;
+  }
+
+  .profile-hero-inner {
+    text-align: center;
+    justify-items: center;
+  }
+
+  .profile-identity {
+    justify-items: center;
+    text-align: center;
+  }
+
+  .profile-hero-actions,
+  .profile-hero-buttons {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .profile-hero-actions .btn,
+  .profile-hero-actions a,
+  .profile-hero-actions button,
+  .profile-hero-buttons .btn,
+  .profile-hero-buttons a,
+  .profile-hero-buttons button {
+    width: 100%;
+    justify-content: center;
   }
 }

@@ -313,7 +313,7 @@ router.patch(
 router.post(
   "/internships/:internshipId/apply",
   requireAuth,
-  requireRole("student"),
+  requireRole("student", "user"),
   documentUpload.single("resume"),
   applyInternship,
 );

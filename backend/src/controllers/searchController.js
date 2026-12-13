@@ -141,7 +141,7 @@ const globalSearch = async (req, res, next) => {
         imageUrl: c.thumbnail_url,
         level: c.level,
         courseCategory: c.category,
-        price: Number(c.price || 0),
+        price: Number(c.price || 0) > 0 ? 12 : 0,
         currency: c.currency || "USD",
         duration: c.duration_text || "Flexible",
         route: `/courses/${c.slug}`,
@@ -263,7 +263,11 @@ const globalSearch = async (req, res, next) => {
         location: j.location || (j.is_remote ? "Remote" : "Phnom Penh"),
         isRemote: Boolean(j.is_remote),
         jobType: j.internship_type || "internship",
-        stipend: j.stipend ? `$${j.stipend_amount || "Paid"}` : "Unpaid",
+        stipend: j.stipend_amount
+          ? `$${j.stipend_amount}`
+          : j.stipend
+            ? "Paid"
+            : "Unpaid",
         isCompanyVerified: Boolean(j.company_verified),
         deadline: j.application_deadline,
         route: `/jobs?jobId=${j.id}`,
@@ -327,7 +331,7 @@ const globalSearch = async (req, res, next) => {
     // (Public discussions and articles)
     // -------------------------------------------------------------
     if (type === "all" || type === "community") {
-      let sqlWhere = "WHERE 1 = 1";
+      let sqlWhere = "WHERE fp.status <> 'hidden'";
       const params = [];
 
       if (hasQuery) {

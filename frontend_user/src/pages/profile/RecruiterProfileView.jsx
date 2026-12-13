@@ -20,6 +20,7 @@ import {
   uploadCompanyLogoRequest,
   fetchRecruiterInternships,
 } from "../../services/platformService";
+import AntigravityField from "../../components/ui/AntigravityField";
 import { ButtonLoader } from "../../components/ui/LoadingStates";
 import { useLanguage } from "../../context/LanguageContext";
 
@@ -126,6 +127,7 @@ export default function RecruiterProfileView({ user }) {
     <div className="recruiter-profile-view">
       {/* 1. Recruiter Hero */}
       <section className="profile-hero recruiter-hero">
+        <AntigravityField variant="subtle" />
         <div className="container profile-hero-inner">
           <div className="profile-identity">
             <div className="profile-avatar-wrap company-logo-wrap">

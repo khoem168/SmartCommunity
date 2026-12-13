@@ -17,6 +17,7 @@ import {
   IoChatbubbleEllipsesOutline,
   IoOpenOutline,
 } from "react-icons/io5";
+import AntigravityField from "../../components/ui/AntigravityField";
 import UserAvatar from "../../components/ui/UserAvatar";
 import ResumePreviewModal from "./ResumePreviewModal";
 import { useLanguage } from "../../context/LanguageContext";
@@ -89,6 +90,7 @@ export default function StudentProfileView({
     <div className="student-profile-view">
       {/* 1. Student Hero */}
       <section className="profile-hero">
+        <AntigravityField variant="subtle" />
         <div className="container profile-hero-inner">
           <div className="profile-identity">
             <div className="profile-avatar-wrap">

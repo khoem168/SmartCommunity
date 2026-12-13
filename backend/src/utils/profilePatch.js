@@ -44,6 +44,13 @@ const buildProfilePatch = (body = {}, currentSkills = {}) => {
     changedSkills = true;
   }
   if (changedSkills) updates.skills = JSON.stringify(skills);
+  if (Object.hasOwn(body, "experienceYears")) {
+    const yrs = Number(body.experienceYears);
+    if (!Number.isFinite(yrs) || yrs < 0 || yrs > 80) {
+      throw new Error("Invalid experienceYears.");
+    }
+    updates.experience_years = Math.round(yrs);
+  }
   if (Object.hasOwn(body, "interestedSkills")) updates.interested_skills = JSON.stringify(list(body.interestedSkills, "interestedSkills"));
   if (!Object.keys(updates).length) throw new Error("No editable profile fields provided.");
   return updates;
