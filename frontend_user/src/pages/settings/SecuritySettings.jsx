@@ -281,7 +281,7 @@ const SecuritySettings = () => {
   const formattedSecret = setup?.secret ? setup.secret.match(/.{1,4}/g)?.join(" ") || setup.secret : "";
 
   return (
-    <section className="settings-card security-card" aria-labelledby="security-heading">
+    <section id="security" className="settings-card security-card" aria-labelledby="security-heading">
       <p className="settings-kicker">{text.title}</p>
       <div className="security-head">
         <span className="security-icon" aria-hidden="true">

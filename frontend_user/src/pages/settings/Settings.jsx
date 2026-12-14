@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { FiBell, FiMoon, FiSave } from "react-icons/fi";
 import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
@@ -19,6 +19,7 @@ const preferenceOptions = [
 const Settings = () => {
   const { user, updateUser } = useGlobleContext();
   const { t, language } = useLanguage();
+  const location = useLocation();
   const isKm = language === "km";
   const { theme, setTheme } = useTheme();
   const [form, setForm] = useState({
@@ -59,6 +60,22 @@ const Settings = () => {
       .then((response) => setPreferences(response.preferences))
       .catch((cause) => setError(cause.message || t("refresh.settingsLoadError")));
   }, [t, user]);
+
+  useEffect(() => {
+    if (!user || location.hash !== "#security") return;
+    const scrollToSecurity = () => {
+      document.getElementById("security")?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    };
+    const t1 = window.setTimeout(scrollToSecurity, 260);
+    const t2 = window.setTimeout(scrollToSecurity, 550);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [user, location.hash, preferences]);
 
   if (!user) return <main className="settings-page"><div className="container"><section className="settings-empty"><h1>{t("refresh.settingsTitle")}</h1><p>{t("refresh.settingsText")}</p><Link to="/login" className="btn primary">{t("nav.signIn")}</Link></section></div></main>;
   const change = (key, value) => setForm((current) => ({ ...current, [key]: value }));

@@ -30,8 +30,9 @@ const RootLayout = () => {
   const [showButton, setShowButton] = useState(false);
 
   useEffect(() => {
+    if (location.hash) return;
     window.scrollTo({ top: 0, behavior: "instant" });
-  }, [location.pathname]);
+  }, [location.pathname, location.hash]);
 
   useEffect(() => {
     const handleScroll = () => {

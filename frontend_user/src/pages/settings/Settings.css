@@ -323,6 +323,7 @@
 /* Security: two-step verification */
 .security-card {
   margin-top: 24px;
+  scroll-margin-top: 96px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;

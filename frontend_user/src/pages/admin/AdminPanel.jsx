@@ -956,7 +956,7 @@ const AdminPanel = () => {
                 {isKm
                   ? "ដើម្បីការពារប្រព័ន្ធ ឧបករណ៍គ្រប់គ្រងត្រូវការ 2FA។ ចំណាយពេលប្រហែល ១ នាទី។ "
                   : "To protect the platform, admin tools require 2FA. It takes about a minute. "}
-                <Link to="/settings">{isKm ? "ទៅកាន់ការកំណត់ → សុវត្ថិភាព" : "Go to Settings → Security"}</Link>
+                <Link to="/settings#security">{isKm ? "ទៅកាន់ការកំណត់ → សុវត្ថិភាព" : "Go to Settings → Security"}</Link>
               </>
             }
           />

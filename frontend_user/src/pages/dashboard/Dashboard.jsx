@@ -19,11 +19,13 @@ import {
   FiGlobe,
   FiMail,
   FiUser,
+  FiX,
 } from "react-icons/fi";
 import { IoSwapHorizontalOutline } from "react-icons/io5";
 import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { fetchDashboard } from "../../services/platformService";
+import { twoFactorStatusRequest } from "../../services/authService";
 import AntigravityField from "../../components/ui/AntigravityField";
 import { RouteLoader } from "../../components/ui/LoadingStates";
 import {
@@ -389,6 +391,73 @@ const SmartActionCenter = ({ actions, isKm }) => {
   );
 };
 
+const TwoFactorSecurityBanner = ({ status, isKm, onDismiss }) => {
+  if (!status || status.enabled) return null;
+  const isRequired = Boolean(status.requiredForRole);
+
+  return (
+    <section
+      className={`sc-banner-glass sc-2fa-banner ${isRequired ? "pending" : "security"}`}
+      aria-label={isKm ? "ការណែនាំបើក 2FA" : "Two-factor security recommendation"}
+    >
+      <div className="sc-2fa-banner-main">
+        <div className="sc-banner-icon-wrap" aria-hidden="true">
+          <FiShield />
+        </div>
+        <div className="sc-banner-content">
+          <div className="sc-2fa-title-row">
+            <h4>
+              {isRequired
+                ? isKm
+                  ? "តម្រូវឱ្យបើក 2FA សម្រាប់គណនី Admin"
+                  : "2FA is required for Administrator accounts"
+                : isKm
+                  ? "ការពារគណនីរបស់អ្នកបន្ថែមជាមួយ 2FA"
+                  : "Protect your account with 2FA"}
+            </h4>
+            <span className="sc-2fa-pill">
+              {isRequired
+                ? isKm
+                  ? "ចាំបាច់"
+                  : "Required"
+                : isKm
+                  ? "ណែនាំ"
+                  : "Recommended"}
+            </span>
+          </div>
+          <p>
+            {isRequired
+              ? isKm
+                ? "គណនីអ្នកគ្រប់គ្រងត្រូវតែបើកការផ្ទៀងផ្ទាត់ ២ ជំហាន មុនពេលប្រើឧបករណ៍គ្រប់គ្រងប្រព័ន្ធ។"
+                : "Enable two-step verification (~1 minute) to unlock all Admin Panel security tools."
+              : isKm
+                ? "បើកការផ្ទៀងផ្ទាត់ ២ ជំហានដោយឥតគិតថ្លៃ (ប្រើពេលត្រឹម ១ នាទី) ដើម្បីការពារគណនីពីការលួចចូលប្រើ។"
+                : "Turn on free two-step verification (~1 minute) to guard your account against unauthorized sign-ins."}
+          </p>
+        </div>
+      </div>
+
+      <div className="sc-2fa-banner-actions">
+        <Link to="/settings#security" className="sc-2fa-cta">
+          <span>{isKm ? "បើក 2FA ឥឡូវនេះ" : "Enable 2FA"}</span>
+          <FiArrowRight />
+        </Link>
+        {!isRequired && (
+          <button
+            type="button"
+            className="sc-2fa-dismiss"
+            onClick={onDismiss}
+            aria-label={isKm ? "បិទការណែនាំនេះ" : "Dismiss recommendation"}
+            title={isKm ? "ធ្វើពេលក្រោយ" : "Remind me later"}
+          >
+            <FiX />
+          </button>
+        )}
+      </div>
+    </section>
+  );
+};
+
 export default function Dashboard() {
   const { user } = useGlobleContext();
   const { language, t } = useLanguage();
@@ -396,6 +465,45 @@ export default function Dashboard() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [twoFactorStatus, setTwoFactorStatus] = useState(null);
+  const [twoFactorDismissed, setTwoFactorDismissed] = useState(false);
+
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    let cancelled = false;
+    const storageKey = `sc_dismiss_2fa_prompt_${user.id}`;
+    try {
+      setTwoFactorDismissed(localStorage.getItem(storageKey) === "1");
+    } catch {
+      setTwoFactorDismissed(false);
+    }
+    twoFactorStatusRequest()
+      .then((res) => {
+        if (!cancelled) setTwoFactorStatus(res);
+      })
+      .catch(() => {
+        if (!cancelled) setTwoFactorStatus(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+
+  const handleDismiss2fa = useCallback(() => {
+    setTwoFactorDismissed(true);
+    if (user?.id) {
+      try {
+        localStorage.setItem(`sc_dismiss_2fa_prompt_${user.id}`, "1");
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
+  }, [user?.id]);
+
+  const showTwoFactorBanner =
+    twoFactorStatus &&
+    !twoFactorStatus.enabled &&
+    (twoFactorStatus.requiredForRole || !twoFactorDismissed);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -551,6 +659,13 @@ export default function Dashboard() {
         </section>
 
         <div className="container sc-dashboard-content">
+          {showTwoFactorBanner && (
+            <TwoFactorSecurityBanner
+              status={twoFactorStatus}
+              isKm={isKm}
+              onDismiss={handleDismiss2fa}
+            />
+          )}
           {/* Company Verification Banner */}
           {company && !isCompanyVerified ? (
             <div className="sc-banner-glass pending">
@@ -908,6 +1023,13 @@ export default function Dashboard() {
         </section>
 
         <div className="container sc-dashboard-content">
+          {showTwoFactorBanner && (
+            <TwoFactorSecurityBanner
+              status={twoFactorStatus}
+              isKm={isKm}
+              onDismiss={handleDismiss2fa}
+            />
+          )}
           {/* Mentor Verification Banner */}
           {isMentorPending && (
             <div className="sc-banner-glass pending">
@@ -1184,6 +1306,13 @@ export default function Dashboard() {
         </section>
 
         <div className="container sc-dashboard-content">
+          {showTwoFactorBanner && (
+            <TwoFactorSecurityBanner
+              status={twoFactorStatus}
+              isKm={isKm}
+              onDismiss={handleDismiss2fa}
+            />
+          )}
           <div className="sc-dashboard-top">
             <p>{isKm ? "ស្ថិតិប្រព័ន្ធទាំងមូល" : "Platform Overview"}</p>
             <button type="button" onClick={load}>
@@ -1351,6 +1480,13 @@ export default function Dashboard() {
       </section>
 
       <div className="container sc-dashboard-content">
+        {showTwoFactorBanner && (
+          <TwoFactorSecurityBanner
+            status={twoFactorStatus}
+            isKm={isKm}
+            onDismiss={handleDismiss2fa}
+          />
+        )}
         <section className="sc-dashboard-stats">
           {studentStats.map(([Icon, value, label, to]) => (
             <Link to={to} key={label}>
