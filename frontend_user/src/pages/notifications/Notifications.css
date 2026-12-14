@@ -194,7 +194,21 @@
 
 @media (max-width: 960px) {
   .notif-workspace-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .notif-workspace-grid > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .notif-sidebar-panel {
+    position: static;
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 14px;
   }
 }
 
@@ -276,9 +290,31 @@
 @media (max-width: 960px) {
   .notif-type-pills-list {
     flex-direction: row;
+    flex-wrap: nowrap;
     overflow-x: auto;
-    padding-bottom: 6px;
-    scrollbar-width: thin;
+    max-width: 100%;
+    gap: 6px;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .notif-type-pills-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .notif-type-pill {
+    width: auto !important;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 8px 13px !important;
+    gap: 7px !important;
+  }
+
+  .notif-pill-title {
+    flex: 0 0 auto;
+    overflow: visible;
+    text-overflow: clip;
   }
 }
 
@@ -568,9 +604,10 @@
 }
 
 [data-theme="dark"] .notification-mark-all-btn:disabled {
-  border-color: rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
-  color: #64748b;
+  opacity: 0.72;
+  border-color: rgba(148, 163, 184, 0.24);
+  background: rgba(255, 255, 255, 0.05);
+  color: #94a3b8;
 }
 
 /* --------------------------------------------------------------------------

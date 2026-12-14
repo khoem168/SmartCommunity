@@ -1251,7 +1251,28 @@
 
   .calendar-view-controls {
     width: 100%;
+    flex-wrap: wrap;
     justify-content: space-between;
+    gap: 8px;
+  }
+
+  .view-toggle-group {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .view-toggle-btn {
+    flex: 1 1 0;
+    padding: 0.48rem 0.65rem;
+    font-size: 0.82rem;
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  .calendar-refresh-btn {
+    white-space: nowrap;
+    padding: 0.5rem 0.85rem;
+    font-size: 0.82rem;
   }
 
   .agenda-items-list {

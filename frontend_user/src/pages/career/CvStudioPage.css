@@ -2369,21 +2369,33 @@
    ========================================================================== */
 @media (max-width: 1023px) {
   .cv-studio-header-inner {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .cv-header-right-cluster {
     align-items: stretch;
     width: 100%;
+    min-width: 0;
   }
 
   .cv-completion-box {
     width: 100%;
     min-width: 0;
+    box-sizing: border-box;
   }
 
   .cv-studio-main-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cv-studio-main-grid > *,
+  .cv-editor-panel,
+  .step-editor-card,
+  .cv-preview-sheet-wrapper {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
   }
 
   .cv-preview-sheet-wrapper {
@@ -2391,7 +2403,7 @@
   }
 
   .portfolio-two-column-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -2495,7 +2507,25 @@
 
   .color-picker-group {
     width: 100%;
+    flex-wrap: wrap;
     justify-content: space-between;
+    gap: 8px;
+  }
+
+  .step-editor-card {
+    padding: 16px 14px;
+  }
+
+  .step-actions-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .step-actions-footer > button,
+  .step-actions-footer > a {
+    flex: 1 1 100%;
+    width: 100%;
+    justify-content: center;
   }
 
   .stepper-tab-item {

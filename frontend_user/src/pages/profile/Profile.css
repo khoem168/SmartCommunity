@@ -417,6 +417,12 @@
   margin-top: 12px;
 }
 
+.profile-skill-group strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
 .profile-skill.interested {
   background: #eff6ff;
   color: #1d4ed8;

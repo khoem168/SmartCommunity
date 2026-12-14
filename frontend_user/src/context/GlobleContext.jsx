@@ -22,24 +22,45 @@ const GlobleContext = ({ children }) => {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
     const loadUser = async () => {
       if (!getAuthToken()) {
-        setUser(null);
-        setIsLoading(false);
+        if (active) {
+          setUser(null);
+          setIsLoading(false);
+        }
         return;
       }
       try {
-        const response = await fetchCurrentUser();
-        setUser(response.user);
-      } catch {
-        logoutRequest();
-        setUser(null);
+        let response;
+        try {
+          response = await fetchCurrentUser();
+        } catch (firstErr) {
+          const status = firstErr?.response?.status;
+          const isTransient =
+            firstErr?.code === "NETWORK_ERROR" || [502, 503, 504].includes(status);
+          if (!isTransient) throw firstErr;
+          await new Promise((r) => window.setTimeout(r, 900));
+          response = await fetchCurrentUser();
+        }
+        if (active) setUser(response.user);
+      } catch (err) {
+        const status = err?.response?.status;
+        // Only clear saved auth token when the server explicitly rejects it (401/403).
+        // Never wipe a user's session on a brief offline hiccup, 429, or cold-start 5xx.
+        if (status === 401) {
+          logoutRequest();
+          if (active) setUser(null);
+        }
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     };
 
     loadUser();
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
