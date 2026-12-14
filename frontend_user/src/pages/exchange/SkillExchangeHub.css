@@ -485,6 +485,9 @@
   font-size: 0.8125rem;
   color: var(--soft);
   margin-bottom: 0.25rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hub-card-loc {

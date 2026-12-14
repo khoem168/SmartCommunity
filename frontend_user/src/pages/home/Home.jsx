@@ -370,7 +370,7 @@ const PEER_SWAPS = [
   {
     id: "sw1",
     name: "Bopha Pich",
-    roleKm: "និស្សិតបច្ចេកវិទ្យា (Tech Learner)",
+    roleKm: "និស្សិតបច្ចេកវិទ្យា",
     roleEn: "Frontend Tech Learner",
     match: "94% ត្រូវគ្នា",
     avatar: "BP",
@@ -607,7 +607,7 @@ export default function Home() {
             <IoRocketOutline className="ck-hero-rocket" />
             <span>
               {isKm
-                ? "វេទិកាផ្លាស់ប្តូរជំនាញ សិក្សាបច្ចេកវិទ្យា និងអភិវឌ្ឍអាជីព"
+                ? "ប្តូរជំនាញ · សិក្សាបច្ចេកវិទ្យា · អាជីព"
                 : "Skill Swap · Tech Academy · Career"}
             </span>
           </motion.div>

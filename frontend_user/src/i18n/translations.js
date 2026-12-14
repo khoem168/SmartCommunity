@@ -568,7 +568,7 @@ export const translations = {
     },
     mentorshipPage: {
       eyebrow: "Verified Mentorship",
-      heroTitle: "Find an experienced guide for your next career step.",
+      heroTitle: "Find a Verified Mentor for Your Next Step",
       heroDescription:
         "Search verified mentors, request a session, meet through Jitsi, and share feedback after completing your appointment.",
       applyAgain: "Apply again",
@@ -669,7 +669,7 @@ export const translations = {
     },
     jobsPage: {
       eyebrow: "Internship Opportunities",
-      heroTitle: "Build experience with a company that matches your skills.",
+      heroTitle: "Build Real Experience with Top Companies",
       heroDescription:
         "Explore internships, upload your CV securely, and follow every application from pending to approved.",
       heroFeaturesLabel: "How internship matching works",

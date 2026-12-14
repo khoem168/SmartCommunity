@@ -22,6 +22,18 @@ import { fetchCourses } from "../../services/courseService";
 import { enrichCourseRecord } from "../../utils/bilingualCatalog";
 import "./Courses.css";
 
+const CATEGORY_CHIP_KM = {
+  Frontend: "Frontend",
+  Backend: "Backend",
+  Design: "UX/UI",
+  Data: "ទិន្នន័យ",
+  Career: "អាជីព IT",
+  Cloud: "Cloud",
+  Mobile: "Mobile",
+  "AI & Data": "AI & ទិន្នន័យ",
+  Security: "សន្តិសុខ",
+};
+
 const Courses = () => {
   const { language, t } = useLanguage();
   const isKm = language === "km";
@@ -91,7 +103,7 @@ const Courses = () => {
             <h1>
               {isKm
                 ? "រៀនជំនាញបច្ចេកវិទ្យា និងកសាងអាជីពឱ្យរីកចម្រើន"
-                : "Master Practical Tech Skills & Build Your Career"}
+                : "Master Practical Tech Skills for Your Career"}
             </h1>
             <p className="courses-hero-desc">
               {isKm
@@ -173,8 +185,8 @@ const Courses = () => {
                 ? isKm
                   ? "ទាំងអស់"
                   : "All Courses"
-                : isKm && matchedCourse?.catKm
-                  ? matchedCourse.catKm
+                : isKm
+                  ? CATEGORY_CHIP_KM[item] || matchedCourse?.catKm || item
                   : item;
 
             const isCatActive = category === item;

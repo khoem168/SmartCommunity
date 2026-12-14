@@ -469,7 +469,7 @@ const Forum = () => {
               <h1 className="social-main-title">
                 {isKm
                   ? "សហគមន៍ Smart Community"
-                  : "Smart Community"}
+                  : "Smart Community Forum"}
               </h1>
               <p className="social-main-sub">
                 {isKm

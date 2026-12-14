@@ -1186,46 +1186,46 @@ export function localizePeerHeadline(rawHeadline = "", isKm = false) {
     return rawHeadline;
   }
   if (!key || key === "student" || key === "beginner" || key.includes("tech learner")) {
-    return "និស្សិតបច្ចេកវិទ្យា (Tech Learner)";
+    return "និស្សិតបច្ចេកវិទ្យា";
   }
   if (key === "intermediate") {
-    return "អ្នកអភិវឌ្ឍន៍កម្រិតមធ្យម (Developer)";
+    return "អ្នកអភិវឌ្ឍន៍កម្រិតមធ្យម";
   }
   if (key === "advanced") {
-    return "អ្នកជំនាញបច្ចេកវិទ្យា (Senior Builder)";
+    return "អ្នកជំនាញបច្ចេកវិទ្យា";
   }
   if (key === "mentor" || key.includes("mentor")) {
-    return "អ្នកណែនាំបច្ចេកវិទ្យា (Tech Mentor)";
+    return "អ្នកណែនាំបច្ចេកវិទ្យា";
   }
   if (key.includes("project builder") || key.includes("full-stack")) {
-    return "អ្នកអភិវឌ្ឍន៍គម្រោង Full-Stack";
+    return "អ្នកអភិវឌ្ឍន៍ Full-Stack";
   }
   if (key.includes("design") || key.includes("content")) {
-    return "អ្នកសិក្សាផ្នែករចនា UX/UI និងមាតិកា";
+    return "អ្នករចនា UX/UI & មាតិកា";
   }
   if (key.includes("backend") || key.includes("api")) {
-    return "អ្នកសិក្សាប្រព័ន្ធ Backend & API";
+    return "អ្នកអភិវឌ្ឍន៍ Backend & API";
   }
   if (key.includes("computer science")) {
-    return "និស្សិតវិទ្យាសាស្ត្រកុំព្យូទ័រ (CS Student)";
+    return "និស្សិតវិទ្យាសាស្ត្រកុំព្យូទ័រ";
   }
   if (key.includes("cyber") || key.includes("security")) {
-    return "អ្នកសិក្សាសន្តិសុខសាយប័រ និងអាជីព IT";
+    return "អ្នកសិក្សាសន្តិសុខសាយប័រ";
   }
   if (key.includes("frontend")) {
-    return "ដៃគូសិក្សាផ្នែកអភិវឌ្ឍន៍ Frontend";
+    return "អ្នកអភិវឌ្ឍន៍ Frontend";
   }
   if (key.includes("data")) {
-    return "អ្នកសិក្សាវិភាគទិន្នន័យ (Data Learner)";
+    return "អ្នកវិភាគទិន្នន័យ";
   }
   if (key.includes("mobile")) {
-    return "អ្នកសិក្សាបង្កើតកម្មវិធីទូរស័ព្ទ";
+    return "អ្នកអភិវឌ្ឍន៍កម្មវិធីទូរស័ព្ទ";
   }
   if (key.includes("cloud") || key.includes("devops")) {
-    return "អ្នកសិក្សាប្រព័ន្ធ Cloud & DevOps";
+    return "អ្នកអភិវឌ្ឍន៍ Cloud & DevOps";
   }
   if (key.includes("talent") || key.includes("recruiter") || key.includes("hr")) {
-    return "ប្រធានជ្រើសរើសបុគ្គលិកបច្ចេកទេស (Technical Talent Lead)";
+    return "អ្នកជ្រើសរើសបុគ្គលិក IT";
   }
   return rawHeadline;
 }

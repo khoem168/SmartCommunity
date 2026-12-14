@@ -2049,7 +2049,7 @@ export default function CvStudioPage() {
 
               <div className="form-two-col">
                 <div className="form-group">
-                  <label>GitHub Profile URL</label>
+                  <label>{isKm ? "តំណ GitHub របស់អ្នក" : "GitHub Profile URL"}</label>
                   <input
                     type="url"
                     value={basicInfo.githubUrl}
@@ -2061,7 +2061,7 @@ export default function CvStudioPage() {
                 </div>
 
                 <div className="form-group">
-                  <label>LinkedIn Profile URL</label>
+                  <label>{isKm ? "តំណ LinkedIn របស់អ្នក" : "LinkedIn Profile URL"}</label>
                   <input
                     type="url"
                     value={basicInfo.linkedinUrl}

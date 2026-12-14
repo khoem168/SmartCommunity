@@ -111,8 +111,10 @@ html[data-theme="dark"] {
 
 html[lang="km"],
 html[data-language="km"] {
-  --font-body: "Kantumruy Pro", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-display: "Kantumruy Pro", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  /* Keep Plus Jakarta Sans FIRST so Latin/numbers/brand text stay 100% identical across EN & KM,
+     while Kantumruy Pro renders all Khmer glyphs cleanly! */
+  --font-body: "Plus Jakarta Sans", "Kantumruy Pro", "Kantumruy Pro Local", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Kantumruy Pro", "Kantumruy Pro Local", -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 16px;
 }
 
@@ -150,11 +152,22 @@ body {
 }
 
 html[lang="km"] body {
-  line-height: 1.72;
+  line-height: 1.68;
+  font-weight: 450;
 }
 
 html[lang="km"] :where(p, li, small, label, input, textarea, select) {
-  line-height: 1.72;
+  line-height: 1.68;
+}
+
+html[lang="km"] :where(.ck-hero-subtitle, .courses-hero-desc, .hub-hero p, .mentorship-hero p, .jobs-hero p, .ck-pillar-card p) {
+  color: #334155;
+  font-weight: 450;
+}
+
+[data-theme="dark"] html[lang="km"] :where(.ck-hero-subtitle, .courses-hero-desc, .hub-hero p, .mentorship-hero p, .jobs-hero p, .ck-pillar-card p),
+html[lang="km"][data-theme="dark"] :where(.ck-hero-subtitle, .courses-hero-desc, .hub-hero p, .mentorship-hero p, .jobs-hero p, .ck-pillar-card p) {
+  color: #cbd5e1;
 }
 
 html[lang="km"] h1,
@@ -2811,10 +2824,9 @@ html[data-language="km"]
     .page-hero
   )
   :where(h1, h2) {
-  max-width: 34ch !important;
-  font-size: clamp(1.68rem, 2.9vw, 2.32rem) !important;
-  line-height: 1.38 !important;
-  letter-spacing: 0;
+  max-width: 36ch !important;
+  line-height: 1.32 !important;
+  letter-spacing: 0 !important;
 }
 
 html[lang="km"]
@@ -3264,11 +3276,11 @@ html {
     .settings-header h1,
     .profile-identity h1
   ) {
-  line-height: 1.36 !important;
+  line-height: 1.3 !important;
 }
 
 :where(html[lang="km"], html[data-language="km"]) :where(h2, h3, h4) {
-  line-height: 1.44 !important;
+  line-height: 1.38 !important;
 }
 
 /* 2. Harmonized Luminous Royal-Blue Hero Surface across Public & Logged-In Pages */
