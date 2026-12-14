@@ -1480,13 +1480,29 @@
   .hub-matches-grid,
   .hub-requests-list,
   .hub-sessions-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
   }
 
-  .hub-match-card {
+  .hub-match-card,
+  .hub-request-card,
+  .hub-session-card {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     padding: 1.15rem;
     border-radius: 20px;
+  }
+
+  .hub-card-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  .hub-card-actions .btn {
+    min-width: 0;
+    padding: 10px 8px;
+    font-size: 0.78rem;
   }
 
   .hub-mentorship-bridge {
@@ -1555,5 +1571,11 @@
     line-height: 1.25;
     white-space: nowrap;
     min-width: 0;
+  }
+}
+
+@media (max-width: 360px) {
+  .hub-card-actions {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
