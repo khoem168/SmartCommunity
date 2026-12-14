@@ -1682,11 +1682,15 @@
 .social-search-bar {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   background: #f8fafc;
   border: 1px solid #cbd5e1;
   border-radius: 999px;
-  padding: 4px 6px 4px 14px;
+  padding: 4px 6px 4px 12px;
 }
 
 [data-theme="dark"] .social-search-bar {
@@ -1695,7 +1699,9 @@
 }
 
 .social-search-bar input {
-  flex: 1;
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
   border: none;
   background: transparent;
   outline: none;
@@ -1704,7 +1710,9 @@
 }
 
 .social-search-bar button {
-  padding: 7px 16px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  padding: 7px 14px;
   border-radius: 999px;
   border: none;
   background: #2563eb;
@@ -2237,9 +2245,15 @@
   }
 
   .social-three-col-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding-top: 16px;
     gap: 16px;
+  }
+
+  .social-three-col-layout > *,
+  .social-two-col-layout > * {
+    min-width: 0;
+    max-width: 100%;
   }
 
   .social-left-sidebar {
@@ -2302,9 +2316,12 @@
   }
 
   .mini-guest-btns .btn {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
     min-height: 42px;
-    padding: 8px 10px;
-    font-size: 0.81rem;
+    padding: 8px 8px;
+    font-size: 0.8rem;
     border-radius: 12px;
     text-align: center;
     line-height: 1.3;
