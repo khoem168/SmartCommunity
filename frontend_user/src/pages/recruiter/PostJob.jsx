@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { FiBriefcase, FiClock, FiLock, FiShield } from "react-icons/fi";
 import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
 import {
@@ -89,59 +90,87 @@ const PostJob = () => {
   if (!user)
     return (
       <main className="post-job-page">
-        <section className="section container">
-          <h1>{isKm ? "សូមចូលគណនីជាអ្នកជ្រើសរើសបុគ្គលិក" : "Login as a recruiter"}</h1>
-          <Link className="btn primary" to="/login">
-            {isKm ? "ចូលគណនី" : "Login"}
-          </Link>
+        <section className="section container post-job-state-wrap">
+          <div className="post-job-state-card">
+            <span className="post-job-state-icon"><FiLock /></span>
+            <h1>{isKm ? "សូមចូលគណនីជាអ្នកជ្រើសរើសបុគ្គលិក" : "Login as a recruiter"}</h1>
+            <p>
+              {isKm
+                ? "ចូលគណនីអ្នកជ្រើសរើសបុគ្គលិកដើម្បីប្រកាសឱកាសកម្មសិក្សា និងគ្រប់គ្រងបេក្ខជន។"
+                : "Sign in with your recruiter account to publish internships and manage candidates."}
+            </p>
+            <div className="post-job-state-actions">
+              <Link className="btn primary" to="/login">
+                {isKm ? "ចូលគណនី" : "Login"}
+              </Link>
+            </div>
+          </div>
         </section>
       </main>
     );
   if (!["recruiter", "admin"].includes(user.role))
     return (
       <main className="post-job-page">
-        <section className="section container">
-          <h1>
-            {isKm
-              ? "តម្រូវឱ្យមានសិទ្ធិជាអ្នកជ្រើសរើសបុគ្គលិក"
-              : "Recruiter access required"}
-          </h1>
-          <p>
-            {isKm
-              ? "សូមចុះឈ្មោះ ឬចូលប្រើប្រាស់ដោយគណនីក្រុមហ៊ុន/អ្នកជ្រើសរើសបុគ្គលិកដើម្បីប្រកាសការងារកម្មសិក្សា។"
-              : "Register or login with a recruiter account to publish internships."}
-          </p>
-          <Link className="btn outline" to="/jobs">
-            {isKm ? "ត្រឡប់ទៅទំព័រការងារ" : "Back to internships"}
-          </Link>
+        <section className="section container post-job-state-wrap">
+          <div className="post-job-state-card">
+            <span className="post-job-state-icon"><FiShield /></span>
+            <h1>
+              {isKm
+                ? "តម្រូវឱ្យមានសិទ្ធិជាអ្នកជ្រើសរើសបុគ្គលិក"
+                : "Recruiter access required"}
+            </h1>
+            <p>
+              {isKm
+                ? "សូមចុះឈ្មោះ ឬចូលប្រើប្រាស់ដោយគណនីក្រុមហ៊ុន/អ្នកជ្រើសរើសបុគ្គលិកដើម្បីប្រកាសការងារកម្មសិក្សា។"
+                : "Register or login with a recruiter account to publish internships."}
+            </p>
+            <div className="post-job-state-actions">
+              <Link className="btn outline" to="/jobs">
+                {isKm ? "ត្រឡប់ទៅទំព័រការងារ" : "Back to internships"}
+              </Link>
+            </div>
+          </div>
         </section>
       </main>
     );
   if (loadingCompany)
     return (
       <main className="post-job-page">
-        <section className="section container">
-          {isKm ? "កំពុងទាញយកព័ត៌មានក្រុមហ៊ុន..." : "Loading company profile..."}
+        <section className="section container post-job-state-wrap">
+          <div className="post-job-state-card">
+            <span className="post-job-state-icon"><FiClock /></span>
+            <p style={{ margin: 0 }}>
+              {isKm ? "កំពុងទាញយកព័ត៌មានក្រុមហ៊ុន..." : "Loading company profile..."}
+            </p>
+          </div>
         </section>
       </main>
     );
   if (!company)
     return (
       <main className="post-job-page">
-        <section className="section container company-required">
-          <h1>
-            {isKm
-              ? "សូមបង្កើតព័ត៌មានក្រុមហ៊ុនរបស់អ្នកជាមុនសិន"
-              : "Create your company profile first"}
-          </h1>
-          <p>
-            {isKm
-              ? "រាល់ឱកាសការងារកម្មសិក្សាត្រូវភ្ជាប់ជាមួយគណនីក្រុមហ៊ុនដែលបានផ្ទៀងផ្ទាត់ ដើម្បីផ្តល់ទំនុកចិត្តដល់និស្សិត។"
-              : "Internships are connected to a verified company account so students know who posted them."}
-          </p>
-          <Link className="btn primary" to="/profile">
-            {isKm ? "បង្កើតព័ត៌មានក្រុមហ៊ុន" : "Create company profile"}
-          </Link>
+        <section className="section container post-job-state-wrap">
+          <div className="post-job-state-card">
+            <span className="post-job-state-icon"><FiBriefcase /></span>
+            <h1>
+              {isKm
+                ? "សូមបង្កើតព័ត៌មានក្រុមហ៊ុនជាមុនសិន"
+                : "Create your company profile first"}
+            </h1>
+            <p>
+              {isKm
+                ? "រាល់ឱកាសការងារកម្មសិក្សាត្រូវភ្ជាប់ជាមួយគណនីក្រុមហ៊ុនដែលបានផ្ទៀងផ្ទាត់ ដើម្បីផ្តល់ទំនុកចិត្តដល់និស្សិត។"
+                : "Internships are connected to a verified company account so students know who posted them."}
+            </p>
+            <div className="post-job-state-actions">
+              <Link className="btn primary" to="/profile">
+                {isKm ? "បង្កើតព័ត៌មានក្រុមហ៊ុន" : "Create company profile"}
+              </Link>
+              <Link className="btn outline" to="/dashboard">
+                {isKm ? "ទៅកាន់ផ្ទាំងការងារ" : "Go to Dashboard"}
+              </Link>
+            </div>
+          </div>
         </section>
       </main>
     );

@@ -310,7 +310,7 @@ export default function RecruiterATS({ initialView = "candidates" }) {
                     )}
                     <div className="sc-candidate-card-footer">
                       <span>{formatDate(candidate.appliedAt, language)}</span>
-                      <span style={{ color: "#2563eb", fontWeight: "700" }}>
+                      <span className="sc-card-action-blue">
                         {isKm ? "ពិនិត្យ CV →" : "Review CV →"}
                       </span>
                     </div>
@@ -348,7 +348,7 @@ export default function RecruiterATS({ initialView = "candidates" }) {
                     </div>
                     <div className="sc-candidate-card-footer">
                       <span>{formatDate(candidate.appliedAt, language)}</span>
-                      <span style={{ color: "#2563eb", fontWeight: "700" }}>{isKm ? "ពិនិត្យ →" : "Review →"}</span>
+                      <span className="sc-card-action-blue">{isKm ? "ពិនិត្យ →" : "Review →"}</span>
                     </div>
                   </div>
                 ))}
@@ -383,26 +383,13 @@ export default function RecruiterATS({ initialView = "candidates" }) {
                       </div>
                     </div>
                     {candidate.interviewScheduledAt && (
-                      <div
-                        style={{
-                          padding: "6px 10px",
-                          borderRadius: "10px",
-                          background: "rgba(139, 92, 246, 0.12)",
-                          color: "#7c3aed",
-                          fontSize: "0.78rem",
-                          fontWeight: "700",
-                          margin: "6px 0",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "6px",
-                        }}
-                      >
-                        <FiVideo /> {formatDate(candidate.interviewScheduledAt, language)}
+                      <div className="sc-interview-pill">
+                        <FiVideo /> <span>{formatDate(candidate.interviewScheduledAt, language)}</span>
                       </div>
                     )}
                     <div className="sc-candidate-card-footer">
                       <span>{formatDate(candidate.appliedAt, language)}</span>
-                      <span style={{ color: "#7c3aed", fontWeight: "700" }}>{isKm ? "គ្រប់គ្រង →" : "Manage →"}</span>
+                      <span className="sc-card-action-purple">{isKm ? "គ្រប់គ្រង →" : "Manage →"}</span>
                     </div>
                   </div>
                 ))}

@@ -9,7 +9,7 @@ import {
   FiUsers,
 } from "react-icons/fi";
 import { FaTelegramPlane } from "react-icons/fa";
-import logo from "../assets/logo/logo1.png";
+import logo from "../assets/logo/logo-mark.png";
 import { useLanguage } from "../context/LanguageContext";
 
 const footerGroups = [

@@ -189,10 +189,27 @@
 .admin-content .ant-statistic-content {
   color: #0f172a;
   font-family: var(--font-display);
+  display: flex;
+  align-items: center;
+}
+
+.admin-content .ant-statistic-content-prefix {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-end: 10px;
+  color: #2563eb;
 }
 
 [data-theme="dark"] .admin-content .ant-statistic-content {
   color: #f8fafc;
+}
+
+[data-theme="dark"] .admin-content .ant-statistic-content-prefix {
+  color: #60a5fa;
+}
+
+[data-theme="dark"] .admin-content .ant-tabs-nav-more {
+  color: #cbd5e1;
 }
 
 .admin-content .ant-table-thead > tr > th {
