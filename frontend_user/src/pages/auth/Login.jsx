@@ -128,10 +128,12 @@ const Login = () => {
   return (
     <div className="auth-page">
       <section className="auth-card auth-card-unified auth-card-login ios-glass-card">
-        <div className="auth-header">
-          <h1>{t("auth.loginTitle")}</h1>
-          <p>{t("auth.loginDescription")}</p>
-        </div>
+        {!challenge && !telegramApproval && (
+          <div className="auth-header">
+            <h1>{t("auth.loginTitle")}</h1>
+            <p>{t("auth.loginDescription")}</p>
+          </div>
+        )}
 
         {challenge ? (
           <TwoFactorStep

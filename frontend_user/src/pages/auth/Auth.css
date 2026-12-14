@@ -1369,7 +1369,7 @@
 }
 
 /* Unified 12px Border Radius for All Inputs, Selects, Textareas & Buttons */
-.auth-form input:not([type="checkbox"]),
+.auth-form input:not([type="checkbox"]):not(.otp-box):not(.two-factor-input),
 .auth-form select,
 .auth-form textarea {
   min-height: 46px !important;
@@ -1390,7 +1390,7 @@
   padding-left: 42px !important;
 }
 
-.auth-form input:not([type="checkbox"]):focus,
+.auth-form input:not([type="checkbox"]):not(.otp-box):not(.two-factor-input):focus,
 .auth-form select:focus,
 .auth-form textarea:focus {
   background: #ffffff !important;
@@ -1398,7 +1398,7 @@
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12) !important;
 }
 
-[data-theme="dark"] .auth-form input:not([type="checkbox"]),
+[data-theme="dark"] .auth-form input:not([type="checkbox"]):not(.otp-box):not(.two-factor-input),
 [data-theme="dark"] .auth-form select,
 [data-theme="dark"] .auth-form textarea {
   background: rgba(15, 23, 42, 0.7) !important;
@@ -1406,7 +1406,7 @@
   color: #f8fafc !important;
 }
 
-[data-theme="dark"] .auth-form input:not([type="checkbox"]):focus,
+[data-theme="dark"] .auth-form input:not([type="checkbox"]):not(.otp-box):not(.two-factor-input):focus,
 [data-theme="dark"] .auth-form select:focus,
 [data-theme="dark"] .auth-form textarea:focus {
   background: rgba(15, 23, 42, 0.95) !important;
@@ -2025,7 +2025,7 @@
 }
 
 /* Unified 44px Height & 12px Radius across Inputs, Submit, Passkey & Google */
-.auth-form input:not([type="checkbox"]),
+.auth-form input:not([type="checkbox"]):not(.otp-box):not(.two-factor-input),
 .auth-form select,
 .auth-form textarea {
   min-height: 43px !important;
@@ -2140,13 +2140,15 @@
 
 /* Two-factor sign-in step */
 .two-factor-step {
+  margin-top: 0 !important;
   text-align: center;
+  gap: 14px !important;
 }
 
 .two-factor-icon {
   width: 56px;
   height: 56px;
-  margin: 0 auto 4px;
+  margin: 0 auto 2px;
   display: grid;
   place-items: center;
   border-radius: 16px;
@@ -2158,61 +2160,87 @@
 .two-factor-step h2 {
   margin: 0;
   font-size: 1.35rem;
+  line-height: 1.3;
 }
 
 .two-factor-text {
   margin: 0;
   color: #475569;
-  line-height: 1.6;
+  font-size: 0.92rem;
+  line-height: 1.65;
 }
 
 .two-factor-label {
+  font-size: 0.86rem;
   font-weight: 700;
-  text-align: left;
+  color: #334155;
+  text-align: center;
+}
+
+[data-theme="dark"] .two-factor-label {
+  color: #cbd5e1;
 }
 
 .two-factor-input {
   width: 100%;
-  min-height: 56px;
+  min-height: 54px;
   padding: 0 16px;
-  border: 1px solid #cbd5e1;
+  border: 1.5px solid #cbd5e1;
   border-radius: 14px;
   background: #ffffff;
   color: #0f172a;
-  font-size: 1.6rem;
+  font-size: 1.45rem;
   font-weight: 700;
-  letter-spacing: 0.45em;
+  letter-spacing: 0.35em;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
 .two-factor-input.recovery {
-  font-size: 1.15rem;
-  letter-spacing: 0.08em;
+  font-size: 1.12rem;
+  letter-spacing: 0.14em;
+  text-transform: lowercase;
 }
 
 .two-factor-input:focus {
   outline: none;
   border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.16);
 }
 
 .two-factor-trust {
-  justify-content: flex-start;
+  justify-content: center;
+  text-align: left;
 }
 
 .two-factor-links {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px 12px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+[data-theme="dark"] .two-factor-links {
+  border-top-color: rgba(255, 255, 255, 0.08);
 }
 
 .two-factor-links .auth-link-sm {
   border: 0;
   background: none;
+  padding: 0;
   cursor: pointer;
   gap: 6px;
+}
+
+@media (max-width: 420px) {
+  .two-factor-links {
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
 }
 
 [data-theme="dark"] .two-factor-icon {

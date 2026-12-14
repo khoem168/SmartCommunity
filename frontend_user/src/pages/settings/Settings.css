@@ -116,7 +116,7 @@
   font-weight: 600;
 }
 
-.settings-card input[type="text"],
+.settings-card input[type="text"]:not(.otp-box),
 .settings-card input[type="email"],
 .settings-card textarea,
 .settings-card select {
@@ -133,7 +133,7 @@
   box-sizing: border-box;
 }
 
-[data-theme="dark"] .settings-card input[type="text"],
+[data-theme="dark"] .settings-card input[type="text"]:not(.otp-box),
 [data-theme="dark"] .settings-card input[type="email"],
 [data-theme="dark"] .settings-card textarea,
 [data-theme="dark"] .settings-card select {
@@ -322,7 +322,21 @@
 .security-card {
   margin-top: 24px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
   gap: 16px;
+}
+
+.security-card > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.security-card > .settings-kicker {
+  justify-self: start;
+  width: max-content;
+  margin: 0;
 }
 
 .security-head {
@@ -385,6 +399,9 @@
 
 .security-setup {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
   gap: 18px;
 }
 
@@ -958,5 +975,497 @@
 
   .tg-soc-actions .btn {
     width: 100%;
+  }
+}
+
+/* ==========================================================================
+   CLEAN STEP-BY-STEP 2FA WIZARD (LAPTOP + ALL PHONES 320px–2560px)
+   ========================================================================== */
+.twofa-wizard {
+  gap: 16px;
+}
+
+.twofa-stepper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: 14px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+}
+
+.twofa-stepper-item {
+  min-width: 0;
+}
+
+.twofa-stepper-btn {
+  width: 100%;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #64748b;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.twofa-stepper-btn:hover {
+  color: #0f172a;
+}
+
+.twofa-stepper-item.is-active .twofa-stepper-btn {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.twofa-stepper-item.is-done .twofa-stepper-btn {
+  color: #15803d;
+}
+
+.twofa-step-dot {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.twofa-stepper-item.is-active .twofa-step-dot {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.twofa-stepper-item.is-done .twofa-step-dot {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.twofa-step-label {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.twofa-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.twofa-panel > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.twofa-panel-head {
+  display: grid;
+  gap: 4px;
+}
+
+.twofa-panel-head h3 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.35;
+}
+
+.twofa-panel-head p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: #475569;
+}
+
+.twofa-app-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.twofa-app-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  min-width: 0;
+}
+
+.twofa-app-icon {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 1.15rem;
+}
+
+.twofa-app-tile > div {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.twofa-app-tile strong {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.twofa-app-tile small {
+  font-size: 0.78rem;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.twofa-qr-layout {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.twofa-qr-layout .security-qr {
+  margin: 0;
+  padding: 12px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+  flex: 0 0 auto;
+}
+
+.twofa-qr-side {
+  flex: 1 1 240px;
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.twofa-open-app-btn {
+  width: 100%;
+  min-height: 44px;
+  text-decoration: none;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+  background: #eff6ff;
+  font-weight: 700;
+}
+
+.twofa-open-app-btn:hover {
+  background: #dbeafe;
+  border-color: #93c5fd;
+  color: #1e40af;
+}
+
+.twofa-secret-box {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  min-width: 0;
+}
+
+.twofa-secret-box small {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.twofa-secret-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.twofa-secret-row .security-secret {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.twofa-panel-verify .otp-boxes,
+.twofa-otp-field .otp-boxes {
+  margin-inline: 0;
+  justify-content: flex-start;
+}
+
+.twofa-nav-actions {
+  padding-top: 2px;
+}
+
+.security-enabled {
+  display: grid;
+  gap: 14px;
+}
+
+.twofa-status-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  padding: 13px 16px;
+  border-radius: 14px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.twofa-status-strip > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.twofa-otp-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
+  gap: 8px;
+}
+
+.twofa-field-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.security-setup input[type="password"],
+.security-recovery-input {
+  width: 100%;
+  max-width: 344px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.96rem;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.security-setup input[type="password"]:focus,
+.security-recovery-input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+  outline: none;
+}
+
+.security-recovery-input {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: lowercase;
+  text-align: center;
+}
+
+/* Dark Mode for 2FA Wizard */
+[data-theme="dark"] .twofa-stepper {
+  background: rgba(15, 23, 42, 0.7);
+  border-color: #334155;
+}
+
+[data-theme="dark"] .twofa-stepper-btn {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .twofa-stepper-btn:hover {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .twofa-stepper-item.is-active .twofa-stepper-btn {
+  background: #1e293b;
+  color: #f8fafc;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .twofa-stepper-item.is-done .twofa-stepper-btn {
+  color: #86efac;
+}
+
+[data-theme="dark"] .twofa-step-dot {
+  background: #334155;
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .twofa-stepper-item.is-active .twofa-step-dot {
+  background: #3b82f6;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .twofa-panel {
+  background: rgba(15, 23, 42, 0.65);
+  border-color: #334155;
+}
+
+[data-theme="dark"] .twofa-panel-head h3,
+[data-theme="dark"] .twofa-app-tile strong,
+[data-theme="dark"] .twofa-field-label {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .twofa-panel-head p,
+[data-theme="dark"] .twofa-app-tile small,
+[data-theme="dark"] .twofa-secret-box small {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .twofa-app-tile,
+[data-theme="dark"] .twofa-secret-box {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .twofa-app-icon {
+  background: rgba(59, 130, 246, 0.2);
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .twofa-open-app-btn {
+  background: rgba(37, 99, 235, 0.16);
+  border-color: rgba(96, 165, 250, 0.35);
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .twofa-open-app-btn:hover {
+  background: rgba(37, 99, 235, 0.26);
+  color: #bfdbfe;
+}
+
+[data-theme="dark"] .twofa-status-strip {
+  background: rgba(22, 101, 52, 0.22);
+  border-color: rgba(74, 222, 128, 0.28);
+  color: #bbf7d0;
+}
+
+[data-theme="dark"] .security-setup input[type="password"],
+[data-theme="dark"] .security-recovery-input {
+  background: #1e293b;
+  border-color: #475569;
+  color: #f8fafc;
+}
+
+/* Responsive Breakpoints: Tablet & All Phone Models (down to 320px) */
+@media (max-width: 600px) {
+  .twofa-panel {
+    padding: 16px 14px;
+    gap: 14px;
+  }
+
+  .twofa-app-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .twofa-qr-layout {
+    justify-content: center;
+    gap: 14px;
+  }
+
+  .twofa-qr-side {
+    flex: 1 1 100%;
+  }
+
+  .twofa-panel-verify .otp-boxes,
+  .twofa-otp-field .otp-boxes {
+    margin-inline: auto;
+    justify-content: center;
+  }
+
+  .twofa-nav-actions .btn,
+  .security-actions .btn {
+    min-height: 44px;
+    width: 100%;
+  }
+
+  .security-setup input[type="password"],
+  .security-recovery-input {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 520px) {
+  .twofa-stepper {
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .twofa-stepper-btn {
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 4px;
+    font-size: 0.72rem;
+    text-align: center;
+  }
+
+  .twofa-step-label {
+    white-space: normal;
+    line-height: 1.25;
+  }
+}
+
+@media (max-width: 380px) {
+  .twofa-panel {
+    padding: 14px 12px;
+  }
+
+  .twofa-qr-layout .security-qr {
+    padding: 10px;
+  }
+
+  .twofa-qr-layout .security-qr svg {
+    width: 152px;
+    height: 152px;
+  }
+
+  .security-codes {
+    gap: 6px;
+  }
+
+  .security-codes code {
+    font-size: 0.84rem;
+    padding: 7px 6px;
   }
 }
