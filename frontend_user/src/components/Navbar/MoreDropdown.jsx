@@ -18,22 +18,29 @@ export default function MoreDropdown({ items = [], language }) {
     return location.pathname.startsWith(item.path);
   });
 
+  const openTimerRef = useRef(null);
+
   const handleMouseEnter = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
     if (window.innerWidth > 1040 && !isOpen) {
-      openedByHoverAtRef.current = Date.now();
-      setIsOpen(true);
+      if (openTimerRef.current) clearTimeout(openTimerRef.current);
+      openTimerRef.current = setTimeout(() => {
+        openedByHoverAtRef.current = Date.now();
+        setIsOpen(true);
+      }, 120);
     }
   };
 
   const handleMouseLeave = () => {
+    if (openTimerRef.current) clearTimeout(openTimerRef.current);
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
       setIsOpen(false);
-    }, 200);
+    }, 180);
   };
 
   const handleTriggerClick = () => {
+    if (openTimerRef.current) clearTimeout(openTimerRef.current);
     if (timerRef.current) clearTimeout(timerRef.current);
     // If hover opened the menu right before the user clicked, keep it open cleanly instead of slamming it shut
     if (isOpen && Date.now() - openedByHoverAtRef.current < 450) {
@@ -76,6 +83,7 @@ export default function MoreDropdown({ items = [], language }) {
 
   useEffect(() => {
     return () => {
+      if (openTimerRef.current) clearTimeout(openTimerRef.current);
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, []);

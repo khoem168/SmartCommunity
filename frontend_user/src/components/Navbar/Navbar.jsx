@@ -11,6 +11,7 @@ import {
 } from "react-icons/fi";
 import logo from "../../assets/logo/logo-mark.png";
 import { useGlobleContext } from "../../context/GlobleContext";
+import { getAuthToken } from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
 import { useTheme } from "../../context/ThemeContext";
 import { NavProfile } from "./NavProfile";
@@ -25,7 +26,8 @@ import MobileNavDrawer from "./MobileNavDrawer";
 import "./navbar.css";
 
 export default function Navbar() {
-  const { user, logout } = useGlobleContext();
+  const { user, isLoading, logout } = useGlobleContext();
+  const hasSessionToken = Boolean(getAuthToken());
   const { language, setLanguage, t } = useLanguage();
   const { isDark, toggleTheme } = useTheme();
   const location = useLocation();
@@ -295,6 +297,8 @@ export default function Navbar() {
             <div className="nav-acct-wrap">
               <NavProfile user={user} onLogout={logout} />
             </div>
+          ) : isLoading && hasSessionToken ? (
+            <div className="nav-auth-skeleton" aria-hidden="true" />
           ) : (
             <div className="nav-guest-auth-group">
               <Link to="/login" className="nav-login-pill">

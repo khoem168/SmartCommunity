@@ -342,7 +342,7 @@
   border-color: #334155;
 }
 
-@media (max-width: 1520px) {
+@media (max-width: 1640px) {
   .nav-search-kbd {
     display: none;
   }
@@ -891,16 +891,17 @@
   color: #ffffff;
 }
 
-/* Laptop & Desktop Intermediate Screens (1381px–1520px): Keep Signed-in Profile Pill Inside Frame */
-@media (max-width: 1520px) {
+/* Laptop & Desktop Intermediate Screens (1381px–1640px, incl. 1440px Mac & 1536px Windows 125%):
+   Keep Signed-in Profile Pill Symmetrically Inside Frame with Zero Clipping */
+@media (max-width: 1640px) {
   .profile-inline-role {
     display: none;
   }
   .profile-text strong {
-    max-width: 132px;
+    max-width: 136px;
   }
   .profile-pill {
-    max-width: 196px;
+    max-width: 198px;
   }
 }
 
@@ -2576,6 +2577,26 @@
   background: #ef4444;
   color: #ffffff;
   border-color: #ef4444;
+}
+
+.nav-auth-skeleton {
+  width: 132px;
+  height: 36px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .nav-auth-skeleton {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+@media (max-width: 1140px) {
+  .nav-auth-skeleton {
+    width: 36px;
+  }
 }
 
 /* ==========================================================================
