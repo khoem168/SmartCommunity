@@ -6,23 +6,39 @@ const TOKEN_STORAGE_KEY = "smartCommunityToken";
 
 export const getAuthToken = () => {
   if (typeof window === "undefined") return null;
-  return (
-    window.sessionStorage.getItem(TOKEN_STORAGE_KEY) ||
-    window.localStorage.getItem(TOKEN_STORAGE_KEY)
-  );
+  try {
+    return (
+      window.localStorage.getItem(TOKEN_STORAGE_KEY) ||
+      window.sessionStorage.getItem(TOKEN_STORAGE_KEY)
+    );
+  } catch {
+    return null;
+  }
 };
 
-export const saveAuthToken = (token, rememberMe = false) => {
+export const saveAuthToken = (token, rememberMe = true) => {
   if (typeof window === "undefined") return;
   clearAuthToken();
-  const storage = rememberMe ? window.localStorage : window.sessionStorage;
-  storage.setItem(TOKEN_STORAGE_KEY, token);
+  try {
+    const storage = rememberMe ? window.localStorage : window.sessionStorage;
+    storage.setItem(TOKEN_STORAGE_KEY, token);
+  } catch {
+    try {
+      window.sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } catch {
+      // Ignore storage quota / privacy mode restrictions
+    }
+  }
 };
 
 export const clearAuthToken = () => {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(TOKEN_STORAGE_KEY);
-  window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+  try {
+    window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    window.sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // Ignore storage restrictions
+  }
 };
 
 export const apiFetch = async (path, options = {}) => {

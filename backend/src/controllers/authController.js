@@ -142,10 +142,11 @@ const pollTelegramApproval = async (req, res, next) => {
       ? await twoFactor.createTrustedDevice(account.id, req.headers["user-agent"])
       : null;
 
+    const persistSession = Boolean(outcome.record.remember_me || trustDevice);
     noteSignIn(req, account);
     return res.json({
       status: "approved",
-      ...buildAuthResponse(account, Boolean(outcome.record.remember_me)),
+      ...buildAuthResponse(account, persistSession),
       ...(trustedDevice ? { trustedDevice } : {}),
     });
   } catch (err) {
@@ -233,7 +234,8 @@ const verifyTwoFactorLogin = async (req, res, next) => {
       });
     }
 
-    const response = buildAuthResponse(account, Boolean(challenge.rememberMe));
+    const persistSession = Boolean(challenge.rememberMe || req.body.trustDevice === true);
+    const response = buildAuthResponse(account, persistSession);
     if (req.body.trustDevice === true) {
       response.trustedDevice = await twoFactor.createTrustedDevice(account.id, req.headers["user-agent"]);
     }

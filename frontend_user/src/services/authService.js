@@ -35,7 +35,7 @@ const deviceId = () => {
   }
 };
 
-const saveSession = (response, rememberMe = false) => {
+const saveSession = (response, rememberMe = true) => {
   if (response.token) saveAuthToken(response.token, rememberMe);
   return response;
 };
@@ -43,7 +43,7 @@ const saveSession = (response, rememberMe = false) => {
 const wait = (milliseconds) =>
   new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 
-export const loginRequest = async ({ email, password, rememberMe = false }) => {
+export const loginRequest = async ({ email, password, rememberMe = true }) => {
   const retryDelays = [0, 1500, 3000];
   let lastError;
 
@@ -69,7 +69,7 @@ export const loginRequest = async ({ email, password, rememberMe = false }) => {
   throw lastError;
 };
 
-export const googleLoginRequest = async ({ credential, rememberMe = false }) =>
+export const googleLoginRequest = async ({ credential, rememberMe = true }) =>
   saveSession(
     await apiFetch("/auth/google", {
       method: "POST",
@@ -85,7 +85,8 @@ export const verifyTwoFactorRequest = async ({ challengeToken, code, recoveryCod
     body: JSON.stringify({ challengeToken, code, recoveryCode, trustDevice: Boolean(trustDevice), deviceId: deviceId() }),
   });
   if (response.trustedDevice?.token) saveTrustedDevice(response.trustedDevice.token);
-  return saveSession(response, response.rememberMe ?? rememberMe);
+  const persist = Boolean(response.rememberMe ?? rememberMe ?? trustDevice);
+  return saveSession(response, persist);
 };
 
 // Second step for Super Admin 1-Tap Telegram approval on untrusted devices.
@@ -96,7 +97,7 @@ export const pollTelegramApprovalRequest = async ({ approvalToken, trustDevice =
   });
   if (response?.status === "approved") {
     if (response.trustedDevice?.token) saveTrustedDevice(response.trustedDevice.token);
-    return saveSession(response, Boolean(response.rememberMe));
+    return saveSession(response, Boolean(response.rememberMe || trustDevice));
   }
   return response;
 };
@@ -104,7 +105,7 @@ export const pollTelegramApprovalRequest = async ({ approvalToken, trustDevice =
 // Passkeys: the browser and phone handle the fingerprint/face prompt.
 export const passkeysSupported = () => browserSupportsWebAuthn();
 
-export const passkeyLoginRequest = async ({ rememberMe = false } = {}) => {
+export const passkeyLoginRequest = async ({ rememberMe = true } = {}) => {
   const { options, token } = await apiFetch("/auth/passkeys/login/options", {
     method: "POST",
     body: JSON.stringify({ rememberMe }),

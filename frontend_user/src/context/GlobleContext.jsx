@@ -58,8 +58,21 @@ const GlobleContext = ({ children }) => {
     };
 
     loadUser();
+
+    const handleStorage = (event) => {
+      if (event.key !== "smartCommunityToken") return;
+      if (!event.newValue) {
+        disconnectSocket();
+        if (active) setUser(null);
+      } else {
+        loadUser();
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+
     return () => {
       active = false;
+      window.removeEventListener("storage", handleStorage);
     };
   }, []);
 
