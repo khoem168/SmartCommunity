@@ -1385,8 +1385,8 @@
   transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease !important;
 }
 
-.ios-field-wrap .ios-field-icon ~ input,
-.ios-field-wrap .ios-field-icon ~ select {
+.auth-form .ios-field-wrap .ios-field-icon ~ input:not([type="checkbox"]):not(.otp-box):not(.two-factor-input),
+.auth-form .ios-field-wrap .ios-field-icon ~ select {
   padding-left: 42px !important;
 }
 
@@ -2040,13 +2040,13 @@
   min-height: 82px !important;
 }
 
-.ios-field-wrap .ios-field-icon ~ input,
-.ios-field-wrap .ios-field-icon ~ select {
-  padding-left: 38px !important;
+.auth-form .ios-field-wrap .ios-field-icon ~ input:not([type="checkbox"]):not(.otp-box):not(.two-factor-input),
+.auth-form .ios-field-wrap .ios-field-icon ~ select {
+  padding-left: 42px !important;
 }
 
-.ios-field-wrap:has(.ios-field-eye) input,
-.ios-field-wrap input[type="password"] {
+.auth-form .ios-field-wrap:has(.ios-field-eye) input:not([type="checkbox"]):not(.otp-box):not(.two-factor-input),
+.auth-form .ios-field-wrap input[type="password"]:not(.otp-box):not(.two-factor-input) {
   padding-right: 44px !important;
 }
 
