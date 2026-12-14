@@ -13,7 +13,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 max(20px, calc((100% - 1340px) / 2));
+  padding: 0 max(18px, calc((100% - 1400px) / 2));
   box-sizing: border-box;
   background: rgba(255, 255, 255, 0.98) !important;
   backdrop-filter: blur(12px) saturate(160%);
@@ -342,7 +342,7 @@
   border-color: #334155;
 }
 
-@media (max-width: 1419px) {
+@media (max-width: 1520px) {
   .nav-search-kbd {
     display: none;
   }
@@ -522,7 +522,8 @@
   color: var(--text, #0f172a);
   cursor: pointer;
   transition: all 0.18s ease;
-  max-width: 330px;
+  min-width: 0;
+  max-width: 260px;
   box-shadow: none;
   user-select: none;
   outline: none;
@@ -602,7 +603,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 180px;
+  max-width: 150px;
   display: block;
   letter-spacing: -0.01em;
 }
@@ -890,6 +891,19 @@
   color: #ffffff;
 }
 
+/* Laptop & Desktop Intermediate Screens (1381px–1520px): Keep Signed-in Profile Pill Inside Frame */
+@media (max-width: 1520px) {
+  .profile-inline-role {
+    display: none;
+  }
+  .profile-text strong {
+    max-width: 132px;
+  }
+  .profile-pill {
+    max-width: 196px;
+  }
+}
+
 /* Laptop & Intermediate Screens: Compact Spacing to Prevent Overflow on 1024px–1380px Laptops */
 @media (max-width: 1380px) {
   .nav-glass-header {
@@ -950,7 +964,17 @@
   }
 }
 
-/* Narrow Laptop / Landscape Tablet (1024px–1120px): Keep all 7 icons visible with 0px overflow */
+/* Narrow Laptop / Landscape Tablet (1024px–1140px): Keep all 7 icons visible with 0px overflow */
+@media (max-width: 1140px) and (min-width: 1024px) {
+  .profile-text {
+    display: none;
+  }
+  .profile-pill {
+    padding: 3px 8px 3px 3px;
+    gap: 4px;
+  }
+}
+
 @media (max-width: 1120px) and (min-width: 1024px) {
   .nav-glass-header {
     padding: 0 10px;
