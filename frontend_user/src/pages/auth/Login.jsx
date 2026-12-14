@@ -138,6 +138,10 @@ const Login = () => {
         {challenge ? (
           <TwoFactorStep
             challenge={challenge}
+            onTelegramApproval={(approval) => {
+              setChallenge(null);
+              setTelegramApproval(approval);
+            }}
             onSuccess={(notice) => navigate(redirectTo, notice ? { state: { notice } } : undefined)}
             onCancel={() => {
               setChallenge(null);

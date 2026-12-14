@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FiArrowLeft, FiCheckCircle, FiShield, FiXCircle } from "react-icons/fi";
 import { FaTelegramPlane } from "react-icons/fa";
 import { useGlobleContext } from "../../context/GlobleContext";
@@ -9,12 +9,28 @@ const TelegramApprovalStep = ({ approval, onSuccess, onCancel }) => {
   const { language } = useLanguage();
   const isKm = language === "km";
 
-  const [trustDevice, setTrustDevice] = useState(true);
+  const [trustDevice, setTrustDevice] = useState(approval?.trustDevice ?? true);
   const [secondsLeft, setSecondsLeft] = useState(approval?.expiresInSeconds || 300);
   const [status, setStatus] = useState("pending"); // pending | approved | denied | expired
   const [error, setError] = useState("");
+  const onSuccessRef = useRef(onSuccess);
+  const pollRef = useRef(pollTelegramApproval);
+  const trustDeviceRef = useRef(trustDevice);
 
   useEffect(() => {
+    onSuccessRef.current = onSuccess;
+  }, [onSuccess]);
+
+  useEffect(() => {
+    pollRef.current = pollTelegramApproval;
+  }, [pollTelegramApproval]);
+
+  useEffect(() => {
+    trustDeviceRef.current = trustDevice;
+  }, [trustDevice]);
+
+  useEffect(() => {
+    if (status !== "pending") return undefined;
     const countdown = window.setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
@@ -25,29 +41,32 @@ const TelegramApprovalStep = ({ approval, onSuccess, onCancel }) => {
       });
     }, 1000);
     return () => window.clearInterval(countdown);
-  }, []);
+  }, [status]);
 
   useEffect(() => {
     if (status !== "approved") return undefined;
     const timer = window.setTimeout(() => {
-      onSuccess();
-    }, 450);
+      onSuccessRef.current?.();
+    }, 350);
     return () => window.clearTimeout(timer);
-  }, [status, onSuccess]);
+  }, [status]);
 
   useEffect(() => {
     if (status !== "pending" || !approval?.approvalToken) return undefined;
 
     let active = true;
+    let inFlight = false;
     const poll = async () => {
+      if (!active || inFlight) return;
+      inFlight = true;
       try {
-        const res = await pollTelegramApproval({
+        const res = await pollRef.current({
           approvalToken: approval.approvalToken,
-          trustDevice,
+          trustDevice: trustDeviceRef.current,
         });
-        if (!active) return;
         if (res?.status === "approved") {
           setStatus("approved");
+          return;
         }
       } catch (err) {
         if (!active) return;
@@ -66,15 +85,19 @@ const TelegramApprovalStep = ({ approval, onSuccess, onCancel }) => {
               : "Approval request expired. Please sign in again.",
           );
         }
+      } finally {
+        inFlight = false;
       }
     };
 
-    const interval = window.setInterval(poll, 2500);
+    const initial = window.setTimeout(poll, 1200);
+    const interval = window.setInterval(poll, 2200);
     return () => {
       active = false;
+      window.clearTimeout(initial);
       window.clearInterval(interval);
     };
-  }, [approval?.approvalToken, trustDevice, status, pollTelegramApproval, isKm]);
+  }, [approval?.approvalToken, status, isKm]);
 
   const mins = Math.floor(secondsLeft / 60);
   const secs = String(secondsLeft % 60).padStart(2, "0");
@@ -133,7 +156,7 @@ const TelegramApprovalStep = ({ approval, onSuccess, onCancel }) => {
                 ? "សំណើអនុញ្ញាតបានផុតកំណត់។ សូមចូលម្តងទៀត។"
                 : "Approval request expired. Please try again.")
             : isKm
-              ? "យើងបានផ្ញើសំណើទៅកាន់ Telegram (@smartcommunitykh_bot) របស់អ្នក។ សូមបើក Telegram ហើយចុច ✅ ជាខ្ញុំផ្ទាល់ ដើម្បីបន្ត។"
+              ? "យើងបានផ្ញើសំណើទៅកាន់ Telegram (@smartcommunitykh_bot) របស់អ្នក។ សូមបើក Telegram ហើយចុច «អនុញ្ញាត» ដើម្បីចូលគណនី។"
               : "We sent an approval prompt to your Telegram (@smartcommunitykh_bot). Open Telegram and tap Approve to continue."}
       </p>
 

@@ -75,13 +75,16 @@ const finishLogin = async (req, res, account, rememberMe) => {
       rememberMe,
       deviceId: req.body?.deviceId,
     });
-    return res.json({
-      telegramApprovalRequired: true,
-      approvalToken: approval.approvalToken,
-      expiresInSeconds: approval.expiresInSeconds,
-      rememberMe: Boolean(rememberMe),
-      email: account.email,
-    });
+    if (approval.deliveredCount > 0) {
+      return res.json({
+        telegramApprovalRequired: true,
+        approvalToken: approval.approvalToken,
+        expiresInSeconds: approval.expiresInSeconds,
+        rememberMe: Boolean(rememberMe),
+        email: account.email,
+      });
+    }
+    console.warn("Telegram login approval could not be delivered; continuing login cleanly.");
   }
 
   if (account.role === "admin") {
@@ -203,13 +206,16 @@ const verifyTwoFactorLogin = async (req, res, next) => {
         rememberMe: Boolean(challenge.rememberMe),
         deviceId: req.body?.deviceId,
       });
-      return res.json({
-        telegramApprovalRequired: true,
-        approvalToken: approval.approvalToken,
-        expiresInSeconds: approval.expiresInSeconds,
-        rememberMe: Boolean(challenge.rememberMe),
-        email: account.email,
-      });
+      if (approval.deliveredCount > 0) {
+        return res.json({
+          telegramApprovalRequired: true,
+          approvalToken: approval.approvalToken,
+          expiresInSeconds: approval.expiresInSeconds,
+          rememberMe: Boolean(challenge.rememberMe),
+          email: account.email,
+        });
+      }
+      console.warn("Telegram login approval after 2FA could not be delivered; continuing login cleanly.");
     }
 
     if (account.role === "admin") {

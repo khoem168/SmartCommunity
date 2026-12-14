@@ -555,7 +555,7 @@ const createAdminLoginApproval = async ({ req, account, rememberMe = false, devi
     `តើនេះជាបងផ្ទាល់មែនទេ?`,
   ].join("\n");
 
-  const { results } = await sendToAllAdmins(text, {
+  const { sent, results } = await sendToAllAdmins(text, {
     reply_markup: {
       inline_keyboard: [
         [
@@ -578,6 +578,7 @@ const createAdminLoginApproval = async ({ req, account, rememberMe = false, devi
     approvalId,
     approvalToken,
     expiresInSeconds: APPROVAL_TTL_SECONDS,
+    deliveredCount: sent,
   };
 };
 

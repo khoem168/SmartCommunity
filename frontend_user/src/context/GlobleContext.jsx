@@ -1,4 +1,4 @@
-import { useEffect, useState, createContext, useContext } from "react";
+import { useCallback, useEffect, useState, createContext, useContext } from "react";
 import {
   fetchCurrentUser,
   googleLoginRequest,
@@ -63,69 +63,70 @@ const GlobleContext = ({ children }) => {
 
   // Returns the user, or { twoFactorRequired, challengeToken } when the
   // account needs its authenticator code (see completeTwoFactor).
-  const loginUser = async (credentials) => {
+  const loginUser = useCallback(async (credentials) => {
     const response = await loginRequest(credentials);
     if (response.twoFactorRequired || response.telegramApprovalRequired) return response;
     setUser(response.user);
     return response.user;
-  };
+  }, []);
 
-  const loginWithPasskey = async (options) => {
+  const loginWithPasskey = useCallback(async (options) => {
     const response = await passkeyLoginRequest(options);
     setUser(response.user);
     return response.user;
-  };
+  }, []);
 
-  const completeTwoFactor = async (details) => {
+  const completeTwoFactor = useCallback(async (details) => {
     const response = await verifyTwoFactorRequest(details);
-    setUser(response.user);
+    if (response?.telegramApprovalRequired) return response;
+    if (response?.user) setUser(response.user);
     return response;
-  };
+  }, []);
 
-  const pollTelegramApproval = async (details) => {
+  const pollTelegramApproval = useCallback(async (details) => {
     const response = await pollTelegramApprovalRequest(details);
     if (response?.status === "approved" && response.user) {
       setUser(response.user);
     }
     return response;
-  };
+  }, []);
 
-  const refreshUser = async () => {
+  const refreshUser = useCallback(async () => {
     const response = await fetchCurrentUser();
     setUser(response.user);
     return response.user;
-  };
+  }, []);
 
-  const googleLogin = async (credentials) => {
+  const googleLogin = useCallback(async (credentials) => {
     const response = await googleLoginRequest(credentials);
     if (response.twoFactorRequired || response.telegramApprovalRequired) return response;
     setUser(response.user);
     return response.user;
-  };
+  }, []);
 
-  const registerUser = async (userData) => {
+  const registerUser = useCallback(async (userData) => {
     const response = await registerRequest(userData);
     setUser(response.token ? response.user : null);
     return response;
-  };
+  }, []);
 
-  const updateUser = async (updates) => {
+  const updateUser = useCallback(async (updates) => {
     const response = await updateProfileRequest(updates);
     setUser(response.user);
     return response.user;
-  };
+  }, []);
 
-  const deleteAccount = () => {
+  const deleteAccount = useCallback(() => {
     disconnectSocket();
     logoutRequest();
     setUser(null);
-  };
+  }, []);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     disconnectSocket();
     logoutRequest();
     setUser(null);
-  };
+  }, []);
 
   return (
     <context.Provider

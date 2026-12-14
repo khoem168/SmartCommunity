@@ -47,7 +47,7 @@ const copy = {
 /**
  * The second sign-in step for accounts with two-factor authentication.
  */
-const TwoFactorStep = ({ challenge, onSuccess, onCancel }) => {
+const TwoFactorStep = ({ challenge, onSuccess, onTelegramApproval, onCancel }) => {
   const { completeTwoFactor } = useGlobleContext();
   const { language } = useLanguage();
   const text = copy[language === "en" ? "en" : "km"];
@@ -76,6 +76,14 @@ const TwoFactorStep = ({ challenge, onSuccess, onCancel }) => {
         trustDevice,
         ...(useRecovery ? { recoveryCode: clean } : { code: clean }),
       });
+      if (response?.telegramApprovalRequired) {
+        onTelegramApproval?.({ ...response, trustDevice });
+        return;
+      }
+      if (!response?.user || !response?.token) {
+        setError(text.expired);
+        return;
+      }
       onSuccess(
         response.recoveryCodesLeft !== undefined
           ? text.recoveryLeft(response.recoveryCodesLeft)
