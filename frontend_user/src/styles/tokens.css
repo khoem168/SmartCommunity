@@ -96,7 +96,7 @@ body {
   background-size: 48px 48px;
   color: var(--text);
   transition: background-color 0.3s ease, color 0.3s ease;
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 

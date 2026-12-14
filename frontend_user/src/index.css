@@ -133,7 +133,7 @@ body {
   min-width: 320px;
   min-height: 100vh;
   min-height: 100dvh;
-  overflow-x: hidden;
+  overflow-x: clip;
   background: var(--color-bg);
   color: var(--text-body);
   font-family: var(--font-body);
@@ -3809,10 +3809,8 @@ main.notifications-page .notif-top-hero {
   box-shadow: 0 6px 18px -4px rgba(59, 130, 246, 0.48);
 }
 
-/* Smooth Mobile Scroll & Native Touch Feel across iOS Safari & Android Chrome */
-html,
-body {
-  overscroll-behavior-y: none;
+/* Native Touch Feel across iOS Safari & Android Chrome */
+html {
   -webkit-text-size-adjust: 100%;
 }
 
