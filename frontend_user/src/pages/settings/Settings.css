@@ -68,7 +68,9 @@
    SETTINGS CARD (iOS 27 Inset Grouped)
    -------------------------------------------------------------------------- */
 .settings-card {
+  width: 100%;
   max-width: 820px;
+  box-sizing: border-box;
   margin: 0 auto;
   padding: 32px;
   border-radius: 22px;
@@ -324,7 +326,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  max-width: 100%;
+  width: 100%;
+  max-width: 820px;
+  box-sizing: border-box;
   gap: 16px;
 }
 
@@ -665,11 +669,21 @@
 
 .passkey-add input {
   flex: 1 1 220px;
+  min-width: 0;
   min-height: 44px;
   padding: 0 14px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid rgba(15, 23, 42, 0.14);
   border-radius: 12px;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--text, #0f172a);
   font: inherit;
+  box-sizing: border-box;
+}
+
+[data-theme="dark"] .passkey-add input {
+  background: rgba(18, 24, 38, 0.8);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
 }
 
 [data-theme="dark"] .passkey-list li {
