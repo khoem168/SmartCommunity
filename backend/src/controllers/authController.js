@@ -52,12 +52,10 @@ const buildAuthResponse = (row, rememberMe = false) => {
 };
 
 // After the password (or Google) check: accounts with two-factor
-// authentication get a short-lived challenge instead of a session, unless
-// this browser was trusted within the last 30 days.
+// authentication always receive a short-lived 2FA challenge before signing in
+// (no 30-day trusted-device bypass).
 const finishLogin = async (req, res, account, rememberMe, extraPayload = {}) => {
-  const trusted = await twoFactor.isTrustedDevice(account.id, req.body.trustedDeviceToken);
-
-  if ((await twoFactor.isEnabled(account.id)) && !trusted) {
+  if (await twoFactor.isEnabled(account.id)) {
     return res.json({
       twoFactorRequired: true,
       challengeToken: twoFactor.signChallenge(account.id, rememberMe),
@@ -65,10 +63,9 @@ const finishLogin = async (req, res, account, rememberMe, extraPayload = {}) => 
     });
   }
 
-  // Super Admin / Admin 1-Tap Telegram Verification on untrusted browsers
+  // Super Admin / Admin 1-Tap Telegram Verification on every sign-in
   if (
     account.role === "admin" &&
-    !trusted &&
     (await securityAlerts.shouldRequireTelegramApproval())
   ) {
     const approval = await securityAlerts.createAdminLoginApproval({
@@ -97,7 +94,7 @@ const finishLogin = async (req, res, account, rememberMe, extraPayload = {}) => 
       userId: account.id,
       email: account.email,
       title: "Super Admin បានចូលប្រព័ន្ធជោគជ័យ",
-      details: { trustedDevice: trusted ? "Yes" : "No" },
+      details: { verifiedVia: "Strict Sign-In" },
       alertSettingKey: "admin_login_notify",
       cooldownKey: `admin_ok:${account.id}:${securityAlerts.extractClientIp(req)}`,
       cooldownMs: 5_000,
@@ -113,7 +110,7 @@ const finishLogin = async (req, res, account, rememberMe, extraPayload = {}) => 
 
 const pollTelegramApproval = async (req, res, next) => {
   try {
-    const { approvalToken, trustDevice = true } = req.body || {};
+    const { approvalToken } = req.body || {};
     const outcome = await securityAlerts.pollAdminLoginApproval(approvalToken);
 
     if (outcome.status === "pending") {
@@ -143,16 +140,11 @@ const pollTelegramApproval = async (req, res, next) => {
       return res.status(401).json({ error: "Invalid account.", code: "TELEGRAM_APPROVAL_EXPIRED" });
     }
 
-    const trustedDevice = trustDevice
-      ? await twoFactor.createTrustedDevice(account.id, req.headers["user-agent"])
-      : null;
-
-    const persistSession = Boolean(outcome.record.remember_me || trustDevice);
+    const persistSession = Boolean(outcome.record.remember_me ?? true);
     noteSignIn(req, account);
     return res.json({
       status: "approved",
       ...buildAuthResponse(account, persistSession),
-      ...(trustedDevice ? { trustedDevice } : {}),
     });
   } catch (err) {
     return next(err);
@@ -239,11 +231,8 @@ const verifyTwoFactorLogin = async (req, res, next) => {
       });
     }
 
-    const persistSession = Boolean(challenge.rememberMe || req.body.trustDevice === true);
+    const persistSession = Boolean(challenge.rememberMe ?? true);
     const response = buildAuthResponse(account, persistSession);
-    if (req.body.trustDevice === true) {
-      response.trustedDevice = await twoFactor.createTrustedDevice(account.id, req.headers["user-agent"]);
-    }
     if (result.usedRecovery) response.recoveryCodesLeft = result.recoveryCodesLeft;
     noteSignIn(req, account);
     return res.json(response);

@@ -12,7 +12,6 @@ const copy = {
     recoveryText: "បញ្ចូលលេខកូដសង្គ្រោះមួយក្នុងចំណោមលេខកូដ ១០ តួអក្សរដែលអ្នកបានរក្សាទុក។ ប្រើបានតែម្តងប៉ុណ្ណោះ។",
     codeLabel: "លេខកូដ ៦ ខ្ទង់",
     recoveryLabel: "លេខកូដសង្គ្រោះ (១០ តួអក្សរ)",
-    trust: "ទុកចិត្តឧបករណ៍នេះរយៈពេល ៣០ ថ្ងៃ",
     submit: "ផ្ទៀងផ្ទាត់",
     useRecovery: "បាត់ទូរសព្ទ? ប្រើលេខកូដសង្គ្រោះ",
     useApp: "ប្រើលេខកូដ ៦ ខ្ទង់ពីកម្មវិធីវិញ",
@@ -32,7 +31,6 @@ const copy = {
     recoveryText: "Enter one of your saved 10-character recovery codes. Each code works once.",
     codeLabel: "6-digit code",
     recoveryLabel: "Recovery code (10 characters)",
-    trust: "Trust this device for 30 days",
     submit: "Verify & Sign In",
     useRecovery: "Lost your phone? Use a recovery code",
     useApp: "Use a 6-digit code from the app instead",
@@ -53,7 +51,6 @@ const TwoFactorStep = ({ challenge, onSuccess, onTelegramApproval, onCancel }) =
   const text = copy[language === "en" ? "en" : "km"];
   const [useRecovery, setUseRecovery] = useState(false);
   const [value, setValue] = useState("");
-  const [trustDevice, setTrustDevice] = useState(true);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const recoveryRef = useRef(null);
@@ -73,11 +70,10 @@ const TwoFactorStep = ({ challenge, onSuccess, onTelegramApproval, onCancel }) =
       const response = await completeTwoFactor({
         challengeToken: challenge.challengeToken,
         rememberMe: challenge.rememberMe,
-        trustDevice,
         ...(useRecovery ? { recoveryCode: clean } : { code: clean }),
       });
       if (response?.telegramApprovalRequired) {
-        onTelegramApproval?.({ ...response, trustDevice });
+        onTelegramApproval?.(response);
         return;
       }
       if (!response?.user || !response?.token) {
@@ -154,16 +150,6 @@ const TwoFactorStep = ({ challenge, onSuccess, onTelegramApproval, onCancel }) =
           idPrefix="login-otp"
         />
       )}
-
-      <label className="auth-checkbox ios-checkbox-label two-factor-trust">
-        <input
-          type="checkbox"
-          checked={trustDevice}
-          onChange={(event) => setTrustDevice(event.target.checked)}
-        />
-        <span className="ios-checkbox-custom" />
-        <span>{text.trust}</span>
-      </label>
 
       <button
         type="submit"

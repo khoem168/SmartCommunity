@@ -226,20 +226,8 @@ const createTrustedDevice = async (userId, userAgent) => {
   return { token, days: TRUSTED_DEVICE_DAYS };
 };
 
-const isTrustedDevice = async (userId, token) => {
-  if (typeof token !== "string" || token.length < 20 || token.length > 100) return false;
-  try {
-    await ensureTables();
-    const [rows] = await db.query(
-      "SELECT id FROM user_trusted_devices WHERE user_id = ? AND token_hash = ? AND expires_at > NOW() LIMIT 1",
-      [userId, totp.hashToken(token)],
-    );
-    return rows.length > 0;
-  } catch (err) {
-    if (err?.code === "ER_NO_SUCH_TABLE") return false;
-    throw err;
-  }
-};
+// 30-day trusted-device 2FA bypass is intentionally disabled for security.
+const isTrustedDevice = async () => false;
 
 const signChallenge = (userId, rememberMe) =>
   jwt.sign({ purpose: "2fa", rememberMe: Boolean(rememberMe) }, JWT_SECRET, {

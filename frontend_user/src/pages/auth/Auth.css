@@ -2208,11 +2208,6 @@
   box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.16);
 }
 
-.two-factor-trust {
-  justify-content: center;
-  text-align: left;
-}
-
 .two-factor-links {
   display: flex;
   flex-wrap: wrap;

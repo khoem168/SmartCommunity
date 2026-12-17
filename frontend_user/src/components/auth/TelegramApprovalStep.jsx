@@ -9,13 +9,11 @@ const TelegramApprovalStep = ({ approval, onSuccess, onCancel }) => {
   const { language } = useLanguage();
   const isKm = language === "km";
 
-  const [trustDevice, setTrustDevice] = useState(approval?.trustDevice ?? true);
   const [secondsLeft, setSecondsLeft] = useState(approval?.expiresInSeconds || 300);
   const [status, setStatus] = useState("pending"); // pending | approved | denied | expired
   const [error, setError] = useState("");
   const onSuccessRef = useRef(onSuccess);
   const pollRef = useRef(pollTelegramApproval);
-  const trustDeviceRef = useRef(trustDevice);
 
   useEffect(() => {
     onSuccessRef.current = onSuccess;
@@ -24,10 +22,6 @@ const TelegramApprovalStep = ({ approval, onSuccess, onCancel }) => {
   useEffect(() => {
     pollRef.current = pollTelegramApproval;
   }, [pollTelegramApproval]);
-
-  useEffect(() => {
-    trustDeviceRef.current = trustDevice;
-  }, [trustDevice]);
 
   useEffect(() => {
     if (status !== "pending") return undefined;
@@ -62,7 +56,6 @@ const TelegramApprovalStep = ({ approval, onSuccess, onCancel }) => {
       try {
         const res = await pollRef.current({
           approvalToken: approval.approvalToken,
-          trustDevice: trustDeviceRef.current,
         });
         if (res?.status === "approved") {
           setStatus("approved");
@@ -182,20 +175,6 @@ const TelegramApprovalStep = ({ approval, onSuccess, onCancel }) => {
               {isKm ? `កំពុងរង់ចាំការចុចអនុញ្ញាត · ${mins}:${secs}` : `Waiting for 1-Tap approval · ${mins}:${secs}`}
             </span>
           </div>
-
-          <label className="auth-checkbox ios-checkbox-label two-factor-trust">
-            <input
-              type="checkbox"
-              checked={trustDevice}
-              onChange={(event) => setTrustDevice(event.target.checked)}
-            />
-            <span className="ios-checkbox-custom" />
-            <span>
-              {isKm
-                ? "ទុកចិត្តឧបករណ៍នេះរយៈពេល ៣០ ថ្ងៃ"
-                : "Trust this device for 30 days"}
-            </span>
-          </label>
         </>
       )}
 

@@ -1,21 +1,14 @@
 import { browserSupportsWebAuthn, startAuthentication, startRegistration } from "@simplewebauthn/browser";
 import { apiFetch, clearAuthToken, saveAuthToken } from "./api";
 
-// "Trust this device for 30 days" token from the two-factor step. It only
-// skips the code; the password (or Google) is still required.
-const TRUSTED_DEVICE_KEY = "smartCommunityTrustedDevice";
-const readTrustedDevice = () => {
+// Security hardening: never persist 30-day 2FA bypass tokens in browser storage.
+// Proactively remove any legacy key left over from earlier sessions.
+const LEGACY_TRUSTED_DEVICE_KEY = "smartCommunityTrustedDevice";
+const clearLegacyTrustedDevice = () => {
   try {
-    return window.localStorage.getItem(TRUSTED_DEVICE_KEY) || undefined;
+    window.localStorage.removeItem(LEGACY_TRUSTED_DEVICE_KEY);
   } catch {
-    return undefined;
-  }
-};
-const saveTrustedDevice = (token) => {
-  try {
-    if (token) window.localStorage.setItem(TRUSTED_DEVICE_KEY, token);
-  } catch {
-    // Storage blocked: the user is simply asked for a code next time.
+    // Ignore storage access errors.
   }
 };
 
@@ -44,6 +37,7 @@ const wait = (milliseconds) =>
   new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 
 export const loginRequest = async ({ email, password, rememberMe = true }) => {
+  clearLegacyTrustedDevice();
   const retryDelays = [0, 1500, 3000];
   let lastError;
 
@@ -52,7 +46,7 @@ export const loginRequest = async ({ email, password, rememberMe = true }) => {
     try {
       const response = await apiFetch("/auth/login", {
         method: "POST",
-        body: JSON.stringify({ email, password, rememberMe, trustedDeviceToken: readTrustedDevice(), deviceId: deviceId() }),
+        body: JSON.stringify({ email, password, rememberMe, deviceId: deviceId() }),
       });
       return saveSession(response, rememberMe);
     } catch (error) {
@@ -69,41 +63,42 @@ export const loginRequest = async ({ email, password, rememberMe = true }) => {
   throw lastError;
 };
 
-export const googleLoginRequest = async ({ credential, rememberMe = true, role }) =>
-  saveSession(
+export const googleLoginRequest = async ({ credential, rememberMe = true, role }) => {
+  clearLegacyTrustedDevice();
+  return saveSession(
     await apiFetch("/auth/google", {
       method: "POST",
       body: JSON.stringify({
         credential,
         rememberMe,
         ...(role ? { role } : {}),
-        trustedDeviceToken: readTrustedDevice(),
         deviceId: deviceId(),
       }),
     }),
     rememberMe,
   );
+};
 
 // Second step of a sign-in for accounts with two-factor authentication.
-export const verifyTwoFactorRequest = async ({ challengeToken, code, recoveryCode, trustDevice, rememberMe }) => {
+export const verifyTwoFactorRequest = async ({ challengeToken, code, recoveryCode, rememberMe }) => {
+  clearLegacyTrustedDevice();
   const response = await apiFetch("/auth/2fa/verify", {
     method: "POST",
-    body: JSON.stringify({ challengeToken, code, recoveryCode, trustDevice: Boolean(trustDevice), deviceId: deviceId() }),
+    body: JSON.stringify({ challengeToken, code, recoveryCode, deviceId: deviceId() }),
   });
-  if (response.trustedDevice?.token) saveTrustedDevice(response.trustedDevice.token);
-  const persist = Boolean(response.rememberMe ?? rememberMe ?? trustDevice);
+  const persist = Boolean(response.rememberMe ?? rememberMe ?? true);
   return saveSession(response, persist);
 };
 
-// Second step for Super Admin 1-Tap Telegram approval on untrusted devices.
-export const pollTelegramApprovalRequest = async ({ approvalToken, trustDevice = true }) => {
+// Second step for Super Admin 1-Tap Telegram approval.
+export const pollTelegramApprovalRequest = async ({ approvalToken }) => {
+  clearLegacyTrustedDevice();
   const response = await apiFetch("/auth/telegram-approval/poll", {
     method: "POST",
-    body: JSON.stringify({ approvalToken, trustDevice: Boolean(trustDevice), deviceId: deviceId() }),
+    body: JSON.stringify({ approvalToken, deviceId: deviceId() }),
   });
   if (response?.status === "approved") {
-    if (response.trustedDevice?.token) saveTrustedDevice(response.trustedDevice.token);
-    return saveSession(response, Boolean(response.rememberMe || trustDevice));
+    return saveSession(response, Boolean(response.rememberMe ?? true));
   }
   return response;
 };
@@ -184,4 +179,7 @@ export const updateProfileRequest = async (updates) =>
     body: JSON.stringify(updates),
   });
 
-export const logoutRequest = () => clearAuthToken();
+export const logoutRequest = () => {
+  clearLegacyTrustedDevice();
+  return clearAuthToken();
+};
