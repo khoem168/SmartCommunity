@@ -1,8 +1,18 @@
 const db = require("../config/db");
-const { createNotification } = require("../services/notificationDeliveryService");
+const {
+  createNotification,
+  createNotifications,
+} = require("../services/notificationDeliveryService");
+const securityAlerts = require("../services/securityAlertService");
+const { hashPassword, validatePassword } = require("../utils/auth");
 
 const allowedRoles = new Set(["user", "student", "mentor", "recruiter", "admin"]);
+const allowedCreatableRoles = new Set(["user", "student", "mentor", "recruiter"]);
 const allowedInternshipStatuses = new Set(["open", "closed", "filled"]);
+const allowedCourseLevels = new Set(["beginner", "intermediate", "advanced", "all"]);
+const allowedCourseCurrencies = new Set(["USD", "KHR"]);
+
+const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || "").trim());
 
 const logAdminAction = async (
   req,
@@ -40,9 +50,52 @@ const withPagination = (page, limit, total) => ({
   pages: Math.max(1, Math.ceil(Number(total || 0) / limit)),
 });
 
+const safeJsonParse = (value) => {
+  if (!value) return null;
+  if (typeof value === "object") return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+};
+
+// Helper: safely delete a non-admin user inside an open DB transaction.
+const deleteUserInTransaction = async (connection, userId) => {
+  // Null out non-FK audit/review pointers so parent history stays intact.
+  await connection.query("UPDATE users SET suspended_by = NULL WHERE suspended_by = ?", [userId]);
+  await connection.query("UPDATE company_profiles SET reviewed_by = NULL WHERE reviewed_by = ?", [userId]);
+
+  // Clean up dynamic security/telegram tables that reference user_id without an FK.
+  const optionalStatements = [
+    ["DELETE FROM admin_login_approvals WHERE user_id = ?", [userId]],
+    ["DELETE FROM telegram_link_tokens WHERE user_id = ?", [userId]],
+    ["DELETE FROM telegram_user_links WHERE user_id = ?", [userId]],
+    ["UPDATE security_events SET user_id = NULL WHERE user_id = ?", [userId]],
+  ];
+  for (const [sql, params] of optionalStatements) {
+    try {
+      await connection.query(sql, params);
+    } catch (err) {
+      if (err?.code !== "ER_NO_SUCH_TABLE") throw err;
+    }
+  }
+
+  // Delete user — all 45 DB FKs cascade or set null cleanly.
+  const [result] = await connection.query("DELETE FROM users WHERE id = ?", [userId]);
+  return result.affectedRows > 0;
+};
+
 const getAdminDashboard = async (req, res, next) => {
   try {
-    const [[summary], [recentActions]] = await Promise.all([
+    await securityAlerts.ensureSecurityTables();
+    const [
+      [summary],
+      [roleRows],
+      [recentActions],
+      [pendingMentorsList],
+      [pendingCompaniesList],
+    ] = await Promise.all([
       db.query(
         `SELECT
           (SELECT COUNT(*) FROM users) AS users,
@@ -51,31 +104,60 @@ const getAdminDashboard = async (req, res, next) => {
           (SELECT COUNT(*) FROM company_profiles WHERE verification_status = 'pending') AS pendingCompanies,
           (SELECT COUNT(*) FROM internships WHERE status = 'open') AS openInternships,
           (SELECT COUNT(*) FROM internship_applications) AS applications,
+          (SELECT COUNT(*) FROM courses) AS courses,
+          (SELECT COUNT(*) FROM courses WHERE is_published = 1) AS publishedCourses,
+          (SELECT COUNT(*) FROM blocked_ips WHERE expires_at IS NULL OR expires_at > NOW()) AS blockedIps,
+          (SELECT COUNT(*) FROM security_events WHERE severity IN ('warning', 'critical') AND created_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)) AS securityEvents24h,
           (SELECT COUNT(*) FROM forum_posts WHERE status = 'hidden') AS hiddenPosts,
           (SELECT COUNT(*) FROM notifications WHERE is_read = 0) AS unreadNotifications`,
       ),
+      db.query("SELECT role, COUNT(*) AS count FROM users GROUP BY role"),
       db.query(
         `SELECT l.id, l.action, l.entity_type AS entityType,
                 l.entity_id AS entityId, l.details,
                 l.created_at AS createdAt, u.full_name AS adminName
          FROM user_activity_logs l
          JOIN users u ON u.id = l.user_id
-         ORDER BY l.created_at DESC LIMIT 8`,
+         ORDER BY l.created_at DESC LIMIT 10`,
+      ),
+      db.query(
+        `SELECT ma.id, ma.user_id AS userId, u.full_name AS name, u.email,
+                ma.professional_title AS professionalTitle, ma.company,
+                ma.experience_years AS experienceYears, ma.created_at AS createdAt
+         FROM mentor_applications ma
+         JOIN users u ON u.id = ma.user_id
+         WHERE ma.status = 'pending'
+         ORDER BY ma.created_at DESC LIMIT 5`,
+      ),
+      db.query(
+        `SELECT cp.id, cp.name, cp.industry, cp.location,
+                cp.created_at AS createdAt,
+                owner.full_name AS ownerName, owner.email AS ownerEmail
+         FROM company_profiles cp
+         JOIN users owner ON owner.id = cp.owner_id
+         WHERE cp.verification_status = 'pending'
+         ORDER BY cp.created_at DESC LIMIT 5`,
       ),
     ]);
+
+    const roleBreakdown = { student: 0, mentor: 0, recruiter: 0, admin: 0, user: 0 };
+    for (const row of roleRows) {
+      roleBreakdown[row.role] = Number(row.count || 0);
+    }
+
     return res.json({
       summary: Object.fromEntries(
         Object.entries(summary[0] || {}).map(([key, value]) => [key, Number(value || 0)]),
       ),
-      recentActions: recentActions.map((row) => {
-        let details = null;
-        try {
-          details = row.details ? JSON.parse(row.details) : null;
-        } catch {
-          details = null;
-        }
-        return { ...row, details };
-      }),
+      roleBreakdown,
+      pendingQueue: {
+        mentors: pendingMentorsList,
+        companies: pendingCompaniesList,
+      },
+      recentActions: recentActions.map((row) => ({
+        ...row,
+        details: safeJsonParse(row.details),
+      })),
     });
   } catch (err) {
     return next(err);
@@ -91,28 +173,36 @@ const listAdminUsers = async (req, res, next) => {
     const conditions = ["1 = 1"];
     const params = [];
     if (query) {
-      conditions.push("(full_name LIKE ? OR email LIKE ?)");
-      params.push(`%${query}%`, `%${query}%`);
+      conditions.push("(u.full_name LIKE ? OR u.email LIKE ? OR u.phone LIKE ?)");
+      params.push(`%${query}%`, `%${query}%`, `%${query}%`);
     }
     if (allowedRoles.has(role)) {
-      conditions.push("role = ?");
+      conditions.push("u.role = ?");
       params.push(role);
     }
     if (status === "active" || status === "suspended") {
-      conditions.push("is_active = ?");
+      conditions.push("u.is_active = ?");
       params.push(status === "active" ? 1 : 0);
     }
     const where = conditions.join(" AND ");
     const [[countRows], [users]] = await Promise.all([
-      db.query(`SELECT COUNT(*) AS total FROM users WHERE ${where}`, params),
+      db.query(`SELECT COUNT(*) AS total FROM users u WHERE ${where}`, params),
       db.query(
-        `SELECT id, full_name AS fullName, email, role, is_verified AS isVerified,
-                is_active AS isActive, auth_provider AS authProvider,
-                suspension_reason AS suspensionReason,
-                suspended_at AS suspendedAt, last_login AS lastLogin,
-                created_at AS createdAt
-         FROM users WHERE ${where}
-         ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+        `SELECT u.id, u.full_name AS fullName, u.email, u.phone, u.role,
+                u.profession, u.location, u.avatar_url AS avatarUrl,
+                u.is_verified AS isVerified, u.is_active AS isActive,
+                u.auth_provider AS authProvider,
+                u.suspension_reason AS suspensionReason,
+                u.suspended_at AS suspendedAt, u.last_login AS lastLogin,
+                u.created_at AS createdAt,
+                EXISTS(
+                  SELECT 1 FROM user_two_factor tf
+                  WHERE tf.user_id = u.id AND tf.enabled_at IS NOT NULL
+                ) AS twoFactorEnabled
+         FROM users u
+         WHERE ${where}
+         ORDER BY u.created_at DESC
+         LIMIT ? OFFSET ?`,
         [...params, limit, offset],
       ),
     ]);
@@ -121,8 +211,137 @@ const listAdminUsers = async (req, res, next) => {
         ...user,
         isVerified: Boolean(user.isVerified),
         isActive: Boolean(user.isActive),
+        twoFactorEnabled: Boolean(user.twoFactorEnabled),
       })),
       pagination: withPagination(page, limit, countRows[0]?.total),
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const getAdminUserDetail = async (req, res, next) => {
+  try {
+    const userId = Number(req.params.userId);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(400).json({ error: "Invalid user ID." });
+    }
+    await securityAlerts.ensureSecurityTables();
+
+    const [[account]] = await db.query(
+      `SELECT u.id, u.full_name AS fullName, u.email, u.phone, u.role,
+              u.bio, u.avatar_url AS avatarUrl, u.skills, u.profession,
+              u.company, u.experience_years AS experienceYears, u.location,
+              u.career_goal AS careerGoal, u.is_verified AS isVerified,
+              u.is_active AS isActive, u.auth_provider AS authProvider,
+              u.suspension_reason AS suspensionReason, u.suspended_at AS suspendedAt,
+              u.last_login AS lastLogin, u.created_at AS createdAt,
+              EXISTS(
+                SELECT 1 FROM user_two_factor tf
+                WHERE tf.user_id = u.id AND tf.enabled_at IS NOT NULL
+              ) AS twoFactorEnabled,
+              EXISTS(
+                SELECT 1 FROM telegram_user_links tl
+                WHERE tl.user_id = u.id
+              ) AS telegramLinked
+       FROM users u
+       WHERE u.id = ?`,
+      [userId],
+    );
+    if (!account) return res.status(404).json({ error: "User account not found." });
+
+    const [[metrics], [recentActivity]] = await Promise.all([
+      db.query(
+        `SELECT
+          (SELECT COUNT(*) FROM course_enrollments WHERE user_id = ?) AS coursesEnrolled,
+          (SELECT COUNT(*) FROM course_certificates WHERE user_id = ?) AS certificates,
+          (SELECT COUNT(*) FROM internship_applications WHERE student_id = ?) AS applications,
+          (SELECT COUNT(*) FROM skill_exchanges WHERE requester_id = ? OR provider_id = ?) AS skillSwaps,
+          (SELECT COUNT(*) FROM mentorships WHERE student_id = ? OR mentor_id = ?) AS mentorships,
+          (SELECT COUNT(*) FROM company_profiles WHERE owner_id = ?) AS companiesOwned,
+          (SELECT COUNT(*) FROM internships WHERE posted_by = ?) AS internshipsPosted,
+          (SELECT COUNT(*) FROM forum_posts WHERE author_id = ?) AS forumPosts`,
+        [userId, userId, userId, userId, userId, userId, userId, userId, userId, userId],
+      ),
+      db.query(
+        `SELECT id, action, entity_type AS entityType, entity_id AS entityId,
+                ip_address AS ipAddress, details, created_at AS createdAt
+         FROM user_activity_logs
+         WHERE user_id = ?
+         ORDER BY created_at DESC LIMIT 8`,
+        [userId],
+      ),
+    ]);
+
+    return res.json({
+      user: {
+        ...account,
+        isVerified: Boolean(account.isVerified),
+        isActive: Boolean(account.isActive),
+        twoFactorEnabled: Boolean(account.twoFactorEnabled),
+        telegramLinked: Boolean(account.telegramLinked),
+        skills: safeJsonParse(account.skills) || account.skills || "",
+      },
+      metrics: Object.fromEntries(
+        Object.entries(metrics[0] || {}).map(([k, v]) => [k, Number(v || 0)]),
+      ),
+      recentActivity: recentActivity.map((item) => ({
+        ...item,
+        details: safeJsonParse(item.details),
+      })),
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const createAdminUser = async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const fullName = String(body.fullName || "").trim();
+    const email = String(body.email || "").trim().toLowerCase();
+    const password = String(body.password || "");
+    const role = String(body.role || "student").trim().toLowerCase();
+    const isVerified = body.isVerified !== false;
+
+    if (fullName.length < 2 || fullName.length > 100) {
+      return res.status(400).json({ error: "Full name must be 2 to 100 characters." });
+    }
+    if (!isValidEmail(email)) {
+      return res.status(400).json({ error: "Please enter a valid email address." });
+    }
+    if (!allowedCreatableRoles.has(role)) {
+      return res.status(400).json({ error: "Choose Student, Mentor, Recruiter, or User." });
+    }
+    const passwordError = validatePassword(password);
+    if (passwordError) {
+      return res.status(400).json({ error: passwordError });
+    }
+
+    const [[existing]] = await db.query("SELECT id FROM users WHERE email = ?", [email]);
+    if (existing) {
+      return res.status(409).json({ error: "An account with this email already exists." });
+    }
+
+    const passwordHash = await hashPassword(password);
+    const [result] = await db.query(
+      `INSERT INTO users
+         (email, password_hash, full_name, role, is_verified, is_active, auth_provider, email_verified_at)
+       VALUES (?, ?, ?, ?, ?, 1, 'local', IF(?, NOW(), NULL))`,
+      [email, passwordHash, fullName, role, isVerified ? 1 : 0, isVerified ? 1 : 0],
+    );
+
+    const newUserId = result.insertId;
+    await logAdminAction(req, "admin.user.create", "user", newUserId, {
+      email,
+      fullName,
+      role,
+      isVerified,
+    });
+
+    return res.status(201).json({
+      message: "User account created.",
+      user: { id: newUserId, fullName, email, role, isVerified, isActive: true },
     });
   } catch (err) {
     return next(err);
@@ -134,7 +353,7 @@ const updateAdminUser = async (req, res, next) => {
     const body = req.body || {};
     const userId = Number(req.params.userId);
     const [[target]] = await db.query(
-      "SELECT id, full_name, role, is_active, is_verified FROM users WHERE id = ?",
+      "SELECT id, full_name, email, role, is_active, is_verified FROM users WHERE id = ?",
       [userId],
     );
     if (!target) return res.status(404).json({ error: "User account not found." });
@@ -213,6 +432,165 @@ const updateAdminUser = async (req, res, next) => {
     return res.json({ message: "User account updated." });
   } catch (err) {
     return next(err);
+  }
+};
+
+const deleteAdminUser = async (req, res, next) => {
+  const connection = await db.getConnection();
+  try {
+    const userId = Number(req.params.userId);
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(400).json({ error: "Invalid user ID." });
+    }
+    if (userId === req.user.id) {
+      return res.status(400).json({ error: "You cannot delete your own administrator account." });
+    }
+
+    await connection.beginTransaction();
+    const [[target]] = await connection.query(
+      "SELECT id, full_name, email, role FROM users WHERE id = ? FOR UPDATE",
+      [userId],
+    );
+    if (!target) {
+      await connection.rollback();
+      return res.status(404).json({ error: "User account not found." });
+    }
+    if (target.role === "admin") {
+      await connection.rollback();
+      return res.status(403).json({ error: "Another administrator account cannot be deleted." });
+    }
+
+    await deleteUserInTransaction(connection, userId);
+    await connection.commit();
+
+    await logAdminAction(req, "admin.user.delete", "user", userId, {
+      deletedName: target.full_name,
+      deletedEmail: target.email,
+      deletedRole: target.role,
+    });
+
+    securityAlerts.triggerSecurityAlert({
+      eventType: "ADMIN_USER_DELETED",
+      severity: "info",
+      req,
+      userId: req.user.id,
+      email: target.email,
+      title: "Super Admin បានលុបគណនីអ្នកប្រើប្រាស់",
+      details: {
+        deletedUser: `${target.full_name} (${target.email})`,
+        role: target.role,
+        byAdmin: req.user.email,
+      },
+      alertSettingKey: "admin_login_notify",
+      cooldownMs: 0,
+    });
+
+    return res.json({
+      message: `Account ${target.email} deleted permanently.`,
+      deletedId: userId,
+    });
+  } catch (err) {
+    try {
+      await connection.rollback();
+    } catch {}
+    return next(err);
+  } finally {
+    connection.release();
+  }
+};
+
+const bulkAdminUsers = async (req, res, next) => {
+  const connection = await db.getConnection();
+  try {
+    const action = String(req.body?.action || "").toLowerCase();
+    const rawIds = Array.isArray(req.body?.userIds) ? req.body.userIds : [];
+    const reason = String(req.body?.reason || "").trim().slice(0, 500);
+    const userIds = [...new Set(rawIds.map(Number).filter((id) => Number.isInteger(id) && id > 0))].slice(0, 50);
+
+    if (!["suspend", "activate", "delete"].includes(action)) {
+      return res.status(400).json({ error: "Choose suspend, activate, or delete." });
+    }
+    if (!userIds.length) {
+      return res.status(400).json({ error: "Select at least one user account." });
+    }
+
+    const placeholders = userIds.map(() => "?").join(",");
+    const [targets] = await db.query(
+      `SELECT id, full_name, email, role FROM users WHERE id IN (${placeholders})`,
+      userIds,
+    );
+
+    const eligible = targets.filter((t) => t.id !== req.user.id && t.role !== "admin");
+    const skippedCount = userIds.length - eligible.length;
+
+    if (!eligible.length) {
+      return res.status(400).json({
+        error: "Protected administrator accounts cannot be modified in bulk.",
+      });
+    }
+
+    await connection.beginTransaction();
+    const eligibleIds = eligible.map((t) => t.id);
+    const eligiblePlaceholders = eligibleIds.map(() => "?").join(",");
+
+    if (action === "delete") {
+      for (const target of eligible) {
+        await deleteUserInTransaction(connection, target.id);
+      }
+    } else if (action === "suspend") {
+      await connection.query(
+        `UPDATE users
+         SET is_active = 0, suspension_reason = ?, suspended_at = NOW(), suspended_by = ?
+         WHERE id IN (${eligiblePlaceholders})`,
+        [reason || "Bulk suspended by administrator.", req.user.id, ...eligibleIds],
+      );
+    } else if (action === "activate") {
+      await connection.query(
+        `UPDATE users
+         SET is_active = 1, suspension_reason = NULL, suspended_at = NULL, suspended_by = NULL
+         WHERE id IN (${eligiblePlaceholders})`,
+        eligibleIds,
+      );
+    }
+
+    await connection.commit();
+
+    await logAdminAction(req, `admin.users.bulk_${action}`, "user", null, {
+      count: eligible.length,
+      skippedCount,
+      emails: eligible.map((t) => t.email).slice(0, 20),
+      ...(action === "suspend" && reason ? { reason } : {}),
+    });
+
+    if (action === "delete") {
+      securityAlerts.triggerSecurityAlert({
+        eventType: "ADMIN_USERS_BULK_DELETED",
+        severity: "warning",
+        req,
+        userId: req.user.id,
+        email: req.user.email,
+        title: `Super Admin បានលុបគណនីចំនួន ${eligible.length} ព្រមគ្នា`,
+        details: {
+          count: eligible.length,
+          emails: eligible.map((t) => t.email).slice(0, 5).join(", "),
+        },
+        alertSettingKey: "admin_login_notify",
+        cooldownMs: 0,
+      });
+    }
+
+    return res.json({
+      affectedCount: eligible.length,
+      skippedCount,
+      message: `${eligible.length} user account(s) updated.`,
+    });
+  } catch (err) {
+    try {
+      await connection.rollback();
+    } catch {}
+    return next(err);
+  } finally {
+    connection.release();
   }
 };
 
@@ -438,6 +816,41 @@ const reviewAdminCompany = async (req, res, next) => {
   }
 };
 
+const deleteAdminCompany = async (req, res, next) => {
+  const connection = await db.getConnection();
+  try {
+    const companyId = Number(req.params.companyId);
+    await connection.beginTransaction();
+    const [[company]] = await connection.query(
+      "SELECT id, name, owner_id FROM company_profiles WHERE id = ? FOR UPDATE",
+      [companyId],
+    );
+    if (!company) {
+      await connection.rollback();
+      return res.status(404).json({ error: "Company not found." });
+    }
+    await connection.query(
+      "UPDATE internships SET company_profile_id = NULL WHERE company_profile_id = ?",
+      [companyId],
+    );
+    await connection.query("DELETE FROM company_profiles WHERE id = ?", [companyId]);
+    await connection.commit();
+
+    await logAdminAction(req, "admin.company.delete", "company", companyId, {
+      name: company.name,
+      ownerId: company.owner_id,
+    });
+    return res.json({ message: `Company ${company.name} deleted.` });
+  } catch (err) {
+    try {
+      await connection.rollback();
+    } catch {}
+    return next(err);
+  } finally {
+    connection.release();
+  }
+};
+
 const listAdminInternships = async (req, res, next) => {
   try {
     const { page, limit, offset } = pagination(req.query);
@@ -517,6 +930,346 @@ const updateAdminInternship = async (req, res, next) => {
   }
 };
 
+const deleteAdminInternship = async (req, res, next) => {
+  try {
+    const internshipId = Number(req.params.internshipId);
+    const [[internship]] = await db.query(
+      "SELECT id, title, company FROM internships WHERE id = ?",
+      [internshipId],
+    );
+    if (!internship) return res.status(404).json({ error: "Internship not found." });
+
+    await db.query("DELETE FROM internships WHERE id = ?", [internshipId]);
+    await logAdminAction(req, "admin.internship.delete", "internship", internshipId, {
+      title: internship.title,
+      company: internship.company,
+    });
+    return res.json({ message: `Internship "${internship.title}" deleted.` });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const listAdminCourses = async (req, res, next) => {
+  try {
+    const { page, limit, offset } = pagination(req.query);
+    const query = String(req.query.q || "").trim();
+    const level = String(req.query.level || "");
+    const published = String(req.query.published || "");
+    const conditions = ["1 = 1"];
+    const params = [];
+
+    if (query) {
+      conditions.push("(c.title LIKE ? OR c.category LIKE ? OR c.instructor_name LIKE ?)");
+      params.push(`%${query}%`, `%${query}%`, `%${query}%`);
+    }
+    if (allowedCourseLevels.has(level)) {
+      conditions.push("c.level = ?");
+      params.push(level);
+    }
+    if (published === "published" || published === "draft") {
+      conditions.push("c.is_published = ?");
+      params.push(published === "published" ? 1 : 0);
+    }
+
+    const where = conditions.join(" AND ");
+    const [[countRows], [courses]] = await Promise.all([
+      db.query(`SELECT COUNT(*) AS total FROM courses c WHERE ${where}`, params),
+      db.query(
+        `SELECT c.id, c.slug, c.title, c.description, c.category, c.level,
+                c.instructor_name AS instructorName, c.price, c.currency,
+                c.duration_text AS durationText, c.sort_order AS sortOrder,
+                c.is_published AS isPublished, c.created_at AS createdAt,
+                (SELECT COUNT(*) FROM course_lessons cl WHERE cl.course_id = c.id) AS lessonCount,
+                (SELECT COUNT(*) FROM course_enrollments ce WHERE ce.course_id = c.id) AS enrollmentCount
+         FROM courses c
+         WHERE ${where}
+         ORDER BY c.sort_order ASC, c.id ASC
+         LIMIT ? OFFSET ?`,
+        [...params, limit, offset],
+      ),
+    ]);
+
+    return res.json({
+      courses: courses.map((c) => ({
+        ...c,
+        price: Number(c.price || 0),
+        isPublished: Boolean(c.isPublished),
+        lessonCount: Number(c.lessonCount || 0),
+        enrollmentCount: Number(c.enrollmentCount || 0),
+      })),
+      pagination: withPagination(page, limit, countRows[0]?.total),
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const updateAdminCourse = async (req, res, next) => {
+  try {
+    const courseId = Number(req.params.courseId);
+    const body = req.body || {};
+    const [[course]] = await db.query(
+      "SELECT id, title, price, is_published FROM courses WHERE id = ?",
+      [courseId],
+    );
+    if (!course) return res.status(404).json({ error: "Course not found." });
+
+    const changes = [];
+    const values = [];
+    const details = {};
+
+    if (Object.hasOwn(body, "title")) {
+      const title = String(body.title || "").trim();
+      if (title.length < 3 || title.length > 220) {
+        return res.status(400).json({ error: "Title must be 3 to 220 characters." });
+      }
+      changes.push("title = ?");
+      values.push(title);
+      details.title = title;
+    }
+    if (Object.hasOwn(body, "category")) {
+      const category = String(body.category || "").trim().slice(0, 100);
+      if (category) {
+        changes.push("category = ?");
+        values.push(category);
+        details.category = category;
+      }
+    }
+    if (Object.hasOwn(body, "instructorName")) {
+      const instructorName = String(body.instructorName || "").trim().slice(0, 160);
+      if (instructorName) {
+        changes.push("instructor_name = ?");
+        values.push(instructorName);
+        details.instructorName = instructorName;
+      }
+    }
+    if (Object.hasOwn(body, "level")) {
+      const level = String(body.level || "").toLowerCase();
+      if (!allowedCourseLevels.has(level)) {
+        return res.status(400).json({ error: "Invalid course level." });
+      }
+      changes.push("level = ?");
+      values.push(level);
+      details.level = level;
+    }
+    if (Object.hasOwn(body, "price")) {
+      const price = Number(body.price);
+      if (!Number.isFinite(price) || price < 0 || price > 100000) {
+        return res.status(400).json({ error: "Invalid course price." });
+      }
+      changes.push("price = ?");
+      values.push(price);
+      details.price = price;
+    }
+    if (Object.hasOwn(body, "currency")) {
+      const currency = String(body.currency || "USD").toUpperCase();
+      if (!allowedCourseCurrencies.has(currency)) {
+        return res.status(400).json({ error: "Choose USD or KHR." });
+      }
+      changes.push("currency = ?");
+      values.push(currency);
+      details.currency = currency;
+    }
+    if (Object.hasOwn(body, "durationText")) {
+      changes.push("duration_text = ?");
+      values.push(String(body.durationText || "").trim().slice(0, 80) || null);
+    }
+    if (Object.hasOwn(body, "description")) {
+      const description = String(body.description || "").trim();
+      if (description.length >= 10) {
+        changes.push("description = ?");
+        values.push(description);
+      }
+    }
+    if (Object.hasOwn(body, "isPublished")) {
+      const isPublished = body.isPublished ? 1 : 0;
+      changes.push("is_published = ?");
+      values.push(isPublished);
+      details.isPublished = Boolean(isPublished);
+    }
+
+    if (!changes.length) {
+      return res.status(400).json({ error: "No course changes were provided." });
+    }
+
+    await db.query(`UPDATE courses SET ${changes.join(", ")} WHERE id = ?`, [
+      ...values,
+      courseId,
+    ]);
+    await logAdminAction(req, "admin.course.update", "course", courseId, {
+      title: details.title || course.title,
+      ...details,
+    });
+
+    return res.json({ message: "Course updated." });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const deleteAdminCourse = async (req, res, next) => {
+  try {
+    const courseId = Number(req.params.courseId);
+    const [[course]] = await db.query("SELECT id, title FROM courses WHERE id = ?", [courseId]);
+    if (!course) return res.status(404).json({ error: "Course not found." });
+
+    await db.query("DELETE FROM courses WHERE id = ?", [courseId]);
+    await logAdminAction(req, "admin.course.delete", "course", courseId, {
+      title: course.title,
+    });
+    return res.json({ message: `Course "${course.title}" deleted.` });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const getAdminSecurityOverview = async (req, res, next) => {
+  try {
+    await securityAlerts.ensureSecurityTables();
+    const [blockedIps, [recentEvents], [statsRows]] = await Promise.all([
+      securityAlerts.listBlockedIps(),
+      db.query(
+        `SELECT id, event_type AS eventType, severity, ip_address AS ipAddress,
+                user_id AS userId, email, request_path AS requestPath,
+                user_agent AS userAgent, details_json AS details,
+                telegram_sent AS telegramSent, created_at AS createdAt
+         FROM security_events
+         ORDER BY created_at DESC LIMIT 30`,
+      ),
+      db.query(
+        `SELECT
+          (SELECT COUNT(*) FROM blocked_ips WHERE expires_at IS NULL OR expires_at > NOW()) AS blockedCount,
+          (SELECT COUNT(*) FROM security_events WHERE severity = 'critical' AND created_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)) AS critical24h,
+          (SELECT COUNT(*) FROM security_events WHERE severity = 'warning' AND created_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)) AS warning24h,
+          (SELECT COUNT(*) FROM security_events) AS totalEvents`,
+      ),
+    ]);
+
+    return res.json({
+      blockedIps: blockedIps.map((row) => ({
+        ipAddress: row.ip_address,
+        reason: row.reason,
+        blockedBy: row.blocked_by,
+        expiresAt: row.expires_at,
+        createdAt: row.created_at,
+      })),
+      recentEvents: recentEvents.map((row) => ({
+        ...row,
+        telegramSent: Boolean(row.telegramSent),
+        details: safeJsonParse(row.details),
+      })),
+      stats: Object.fromEntries(
+        Object.entries(statsRows[0] || {}).map(([k, v]) => [k, Number(v || 0)]),
+      ),
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const blockAdminIp = async (req, res, next) => {
+  try {
+    const ip = String(req.body?.ipAddress || "").trim().slice(0, 64);
+    const reason = String(req.body?.reason || "Blocked via Super Admin Security Center").trim().slice(0, 250);
+    const durationHours = Number(req.body?.durationHours ?? 24);
+
+    if (!ip || !/^[0-9a-fA-F:.]{3,64}$/.test(ip)) {
+      return res.status(400).json({ error: "Enter a valid IPv4 or IPv6 address." });
+    }
+    const myIp = securityAlerts.extractClientIp(req);
+    if (ip === myIp) {
+      return res.status(400).json({ error: "You cannot block your own current IP address." });
+    }
+
+    const durationMinutes = Number.isFinite(durationHours) && durationHours > 0
+      ? Math.round(durationHours * 60)
+      : null;
+
+    const result = await securityAlerts.blockIp(
+      ip,
+      reason,
+      `admin:${req.user.email}`,
+      durationMinutes,
+    );
+    if (!result?.ok) {
+      return res.status(400).json({ error: result?.reason || "Unable to block this IP." });
+    }
+    await logAdminAction(req, "admin.security.block_ip", "ip", null, {
+      ipAddress: ip,
+      reason,
+      durationHours: durationMinutes ? durationHours : "permanent",
+    });
+
+    return res.status(201).json({ message: `IP ${ip} blocked.` });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const unblockAdminIp = async (req, res, next) => {
+  try {
+    const ip = decodeURIComponent(String(req.params.ip || "")).trim();
+    if (!ip) return res.status(400).json({ error: "IP address required." });
+    await securityAlerts.unblockIp(ip);
+    await logAdminAction(req, "admin.security.unblock_ip", "ip", null, { ipAddress: ip });
+    return res.json({ message: `IP ${ip} unblocked.` });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const sendAdminBroadcast = async (req, res, next) => {
+  try {
+    const targetRole = String(req.body?.targetRole || "all").toLowerCase();
+    const title = String(req.body?.title || "").trim().slice(0, 180);
+    const message = String(req.body?.message || "").trim().slice(0, 1200);
+    const rawLink = String(req.body?.link || "/notifications").trim();
+    const link = rawLink.startsWith("/") ? rawLink.slice(0, 200) : "/notifications";
+
+    if (!["all", "student", "mentor", "recruiter"].includes(targetRole)) {
+      return res.status(400).json({ error: "Choose a valid audience." });
+    }
+    if (title.length < 3) {
+      return res.status(400).json({ error: "Announcement title must be at least 3 characters." });
+    }
+    if (message.length < 5) {
+      return res.status(400).json({ error: "Announcement message must be at least 5 characters." });
+    }
+
+    const where =
+      targetRole === "all"
+        ? "WHERE is_active = 1"
+        : "WHERE is_active = 1 AND role = ?";
+    const params = targetRole === "all" ? [] : [targetRole];
+    const [recipients] = await db.query(`SELECT id FROM users ${where}`, params);
+    const userIds = recipients.map((r) => r.id);
+
+    if (userIds.length > 0) {
+      await createNotifications(req, userIds, {
+        type: "system",
+        title,
+        message,
+        link,
+        metadata: { broadcast: true, targetRole, sentBy: req.user.id },
+      });
+    }
+
+    await logAdminAction(req, "admin.broadcast.send", "broadcast", null, {
+      targetRole,
+      title,
+      recipientCount: userIds.length,
+    });
+
+    return res.json({
+      recipientCount: userIds.length,
+      message: `Announcement sent to ${userIds.length} active member(s).`,
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
 const listAdminAuditLogs = async (req, res, next) => {
   try {
     const { page, limit, offset } = pagination(req.query);
@@ -534,15 +1287,10 @@ const listAdminAuditLogs = async (req, res, next) => {
       ),
     ]);
     return res.json({
-      logs: logs.map((row) => {
-        let details = null;
-        try {
-          details = row.details ? JSON.parse(row.details) : null;
-        } catch {
-          details = null;
-        }
-        return { ...row, details };
-      }),
+      logs: logs.map((row) => ({
+        ...row,
+        details: safeJsonParse(row.details),
+      })),
       pagination: withPagination(page, limit, countRows[0]?.total),
     });
   } catch (err) {
@@ -591,6 +1339,9 @@ const exportAdminReport = async (req, res, next) => {
                   FROM company_profiles cp
                   JOIN users owner ON owner.id = cp.owner_id
                   ORDER BY cp.created_at DESC`,
+      courses: `SELECT id, slug, title, category, level, instructor_name,
+                       price, currency, is_published, created_at
+                FROM courses ORDER BY sort_order ASC, id ASC`,
       audit: `SELECT l.id, u.full_name AS administrator, l.action,
                      l.entity_type, l.entity_id, l.ip_address,
                      l.details, l.created_at
@@ -623,15 +1374,28 @@ const exportAdminReport = async (req, res, next) => {
 };
 
 module.exports = {
+  blockAdminIp,
+  bulkAdminUsers,
+  createAdminUser,
+  deleteAdminCompany,
+  deleteAdminCourse,
+  deleteAdminInternship,
+  deleteAdminUser,
   exportAdminReport,
   getAdminDashboard,
+  getAdminSecurityOverview,
+  getAdminUserDetail,
   listAdminAuditLogs,
   listAdminCompanies,
+  listAdminCourses,
   listAdminInternships,
   listAdminMentorApplications,
   listAdminUsers,
   reviewAdminCompany,
   reviewAdminMentorApplication,
+  sendAdminBroadcast,
+  unblockAdminIp,
+  updateAdminCourse,
   updateAdminInternship,
   updateAdminUser,
 };

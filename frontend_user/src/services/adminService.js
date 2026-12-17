@@ -13,11 +13,18 @@ const queryString = (filters = {}) => {
 
 export const fetchAdminDashboard = () => apiFetch("/admin/dashboard");
 
+// Users
 export const fetchAdminUsers = (filters) =>
   apiFetch(`/admin/users${queryString(filters)}`);
 
-export const resetAdminUserTwoFactor = (userId) =>
-  apiFetch(`/admin/users/${userId}/two-factor/reset`, { method: "POST", body: "{}" });
+export const fetchAdminUserDetail = (userId) =>
+  apiFetch(`/admin/users/${userId}`);
+
+export const createAdminUser = (payload) =>
+  apiFetch("/admin/users", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 
 export const updateAdminUser = (userId, updates) =>
   apiFetch(`/admin/users/${userId}`, {
@@ -25,6 +32,22 @@ export const updateAdminUser = (userId, updates) =>
     body: JSON.stringify(updates),
   });
 
+export const deleteAdminUser = (userId) =>
+  apiFetch(`/admin/users/${userId}`, { method: "DELETE" });
+
+export const bulkAdminUsers = (payload) =>
+  apiFetch("/admin/users/bulk", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const resetAdminUserTwoFactor = (userId) =>
+  apiFetch(`/admin/users/${userId}/two-factor/reset`, {
+    method: "POST",
+    body: "{}",
+  });
+
+// Mentors
 export const fetchAdminMentorApplications = (filters) =>
   apiFetch(`/admin/mentor-applications${queryString(filters)}`);
 
@@ -34,6 +57,7 @@ export const reviewAdminMentorApplication = (applicationId, review) =>
     body: JSON.stringify(review),
   });
 
+// Companies
 export const fetchAdminCompanies = (filters) =>
   apiFetch(`/admin/companies${queryString(filters)}`);
 
@@ -43,6 +67,10 @@ export const reviewAdminCompany = (companyId, review) =>
     body: JSON.stringify(review),
   });
 
+export const deleteAdminCompany = (companyId) =>
+  apiFetch(`/admin/companies/${companyId}`, { method: "DELETE" });
+
+// Internships / Jobs
 export const fetchAdminInternships = (filters) =>
   apiFetch(`/admin/internships${queryString(filters)}`);
 
@@ -52,6 +80,44 @@ export const updateAdminInternship = (internshipId, updates) =>
     body: JSON.stringify(updates),
   });
 
+export const deleteAdminInternship = (internshipId) =>
+  apiFetch(`/admin/internships/${internshipId}`, { method: "DELETE" });
+
+// Courses
+export const fetchAdminCourses = (filters) =>
+  apiFetch(`/admin/courses${queryString(filters)}`);
+
+export const updateAdminCourse = (courseId, updates) =>
+  apiFetch(`/admin/courses/${courseId}`, {
+    method: "PATCH",
+    body: JSON.stringify(updates),
+  });
+
+export const deleteAdminCourse = (courseId) =>
+  apiFetch(`/admin/courses/${courseId}`, { method: "DELETE" });
+
+// Security Center
+export const fetchAdminSecurity = () => apiFetch("/admin/security");
+
+export const blockAdminIp = (payload) =>
+  apiFetch("/admin/security/block-ip", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const unblockAdminIp = (ip) =>
+  apiFetch(`/admin/security/blocked-ips/${encodeURIComponent(ip)}`, {
+    method: "DELETE",
+  });
+
+// Broadcast
+export const sendAdminBroadcast = (payload) =>
+  apiFetch("/admin/broadcast", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+// Audit & Reports
 export const fetchAdminAuditLogs = (filters) =>
   apiFetch(`/admin/audit-logs${queryString(filters)}`);
 
