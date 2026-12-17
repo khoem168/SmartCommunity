@@ -785,21 +785,6 @@ const Register = () => {
                     </div>
                   </div>
 
-                  <div className="ios-input-group">
-                    <label htmlFor="job-title">{t("auth.internshipJobTitle")}</label>
-                    <div className="ios-field-wrap">
-                      <FiUser className="ios-field-icon" aria-hidden="true" />
-                      <input
-                        id="job-title"
-                        type="text"
-                        name="jobTitle"
-                        value={formData.jobTitle}
-                        onChange={handleChange}
-                        placeholder={t("auth.jobTitlePlaceholder")}
-                      />
-                    </div>
-                  </div>
-
                   <QuickSkillChipPicker
                     label={t("auth.candidateSkills")}
                     hint={isKm ? "ជ្រើសរើស ១ ឬច្រើន" : "Select 1 or more"}
