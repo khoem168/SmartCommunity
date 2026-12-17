@@ -11,11 +11,28 @@ const addColumn = async (table, column, definition) => {
   }
 };
 
+const ensureEnumValues = async (table, column, requiredValues, defaultVal) => {
+  const [rows] = await db.query(`SHOW COLUMNS FROM \`${table}\` LIKE ?`, [column]);
+  if (!rows.length) return;
+  const currentType = String(rows[0].Type || "");
+  const existing = Array.from(currentType.matchAll(/'([^']+)'/g), (m) => m[1]);
+  const missing = requiredValues.filter((v) => !existing.includes(v));
+  if (!missing.length) return;
+  // Append missing values to the end so both MySQL 8 and TiDB Cloud succeed without reorg errors.
+  const merged = [...existing, ...missing];
+  const enumSql = merged.map((v) => `'${v}'`).join(",");
+  await db.query(
+    `ALTER TABLE \`${table}\` MODIFY \`${column}\` enum(${enumSql}) DEFAULT '${defaultVal}'`,
+  );
+};
+
 const run = async () => {
-  await db.query(`
-    ALTER TABLE users
-    MODIFY role enum('user','student','mentor','recruiter','admin') DEFAULT 'student'
-  `);
+  await ensureEnumValues(
+    "users",
+    "role",
+    ["user", "student", "mentor", "recruiter", "admin"],
+    "student",
+  );
 
   await addColumn(
     "users",
@@ -637,11 +654,12 @@ const run = async () => {
     "interview_note text DEFAULT NULL AFTER interview_meeting_link",
   );
 
-  await db.query(`
-    ALTER TABLE internship_applications
-    MODIFY status enum('pending','reviewed','shortlisted','approved','accepted','rejected')
-      DEFAULT 'pending'
-  `);
+  await ensureEnumValues(
+    "internship_applications",
+    "status",
+    ["pending", "reviewed", "shortlisted", "approved", "accepted", "rejected"],
+    "pending",
+  );
 
   await db.query(`
     CREATE TABLE IF NOT EXISTS career_paths (
@@ -855,11 +873,12 @@ const run = async () => {
     UNION ALL SELECT id, 8, 'Career Readiness', 'I regularly practice interviews, networking, or applications.', '["Not yet","Occasionally","Weekly","With a tracked system"]' FROM career_assessments WHERE slug = 'career-readiness'
   `);
 
-  await db.query(`
-    ALTER TABLE notifications
-    MODIFY type enum('mentorship','session','internship','message','skill_exchange','forum','system')
-      DEFAULT 'system'
-  `);
+  await ensureEnumValues(
+    "notifications",
+    "type",
+    ["mentorship", "session", "internship", "message", "skill_exchange", "forum", "system"],
+    "system",
+  );
 
   await db.query(`
     CREATE TABLE IF NOT EXISTS forum_categories (

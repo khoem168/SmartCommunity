@@ -5,21 +5,26 @@ const isEnabled = (value) =>
 // hosted-database scripts cannot connect with different TLS settings.
 const connectionOptions = (env = process.env) => {
   const ca = String(env.DB_SSL_CA || "").replace(/\\n/g, "\n").trim();
-  // DB_SSL_CA verifies the server certificate (Aiven and similar providers).
-  // DB_SSL=true only encrypts the connection: Railway's MySQL presents a
-  // self-signed certificate, so there is no public CA to verify it against.
+  const host = String(env.DB_HOST || "127.0.0.1").trim();
+  const isTiDbCloud = /\.tidbcloud\.com$/i.test(host);
+
+  // - DB_SSL_CA verifies the server certificate against a custom CA (Aiven, etc.).
+  // - TiDB Cloud uses a public CA already trusted by Node.js and requires TLS 1.2+.
+  // - DB_SSL=true encrypts connections to providers with self-signed certs (Railway).
   const ssl = ca
-    ? { ca, rejectUnauthorized: true }
-    : isEnabled(env.DB_SSL)
-      ? { rejectUnauthorized: false }
-      : null;
+    ? { ca, minVersion: "TLSv1.2", rejectUnauthorized: true }
+    : isTiDbCloud
+      ? { minVersion: "TLSv1.2", rejectUnauthorized: true }
+      : isEnabled(env.DB_SSL)
+        ? { minVersion: "TLSv1.2", rejectUnauthorized: false }
+        : null;
 
   return {
-    host: env.DB_HOST || "127.0.0.1",
+    host,
     user: env.DB_USER || "root",
     password: env.DB_PASSWORD || "",
     database: env.DB_NAME || "final_pro",
-    port: Number(env.DB_PORT || 3306),
+    port: Number(env.DB_PORT || (isTiDbCloud ? 4000 : 3306)),
     ...(ssl ? { ssl } : {}),
   };
 };

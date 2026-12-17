@@ -1,3 +1,13 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const dotenv = require("dotenv");
+
+const envIdx = process.argv.indexOf("--env-file");
+if (envIdx >= 0 && process.argv[envIdx + 1]) {
+  const target = dotenv.parse(fs.readFileSync(path.resolve(process.argv[envIdx + 1])));
+  Object.assign(process.env, target);
+}
+
 const db = require("../config/db");
 const { hashPassword } = require("../utils/auth");
 

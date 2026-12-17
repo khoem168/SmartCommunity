@@ -10,6 +10,7 @@
 **/.env.*
 !**/.env.example
 !**/.env.railway.example
+!**/.env.tidb.example
 
 # Runtime data and generated files
 backend/uploads/
