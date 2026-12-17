@@ -4,17 +4,21 @@ import {
   IoArrowForwardOutline,
   IoBookOutline,
   IoBriefcaseOutline,
+  IoBusinessOutline,
   IoCalendarOutline,
   IoCheckmarkCircleOutline,
+  IoCloseOutline,
   IoCloudUploadOutline,
   IoCompassOutline,
   IoDocumentTextOutline,
+  IoEyeOutline,
   IoFlashOutline,
   IoLocationOutline,
   IoPeopleOutline,
   IoRocketOutline,
   IoSearchOutline,
   IoSparklesOutline,
+  IoTimeOutline,
   IoWarningOutline,
 } from "react-icons/io5";
 import {
@@ -83,11 +87,14 @@ const formatDate = (value) =>
 
 const Jobs = () => {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const targetJobId = searchParams.get("jobId") || "";
+  const openDetailParam = searchParams.get("detail") === "1";
+  const openApplyParam = searchParams.get("apply") === "1";
   const { user } = useGlobleContext();
   const { t, language } = useLanguage();
   const isKm = language === "km";
+  const canApplyAsStudent = !user || user.role === "student";
   const [internships, setInternships] = useState([]);
   const [applications, setApplications] = useState([]);
   const [query, setQuery] = useState(() => searchParams.get("q") || "");
@@ -96,7 +103,8 @@ const Jobs = () => {
   const [currentTime] = useState(() => Date.now());
   const [matchFilter, setMatchFilter] = useState("");
   const [expandedBridgeId, setExpandedBridgeId] = useState(null);
-  const [applyingId, setApplyingId] = useState(null);
+  const [detailJob, setDetailJob] = useState(null);
+  const [applyingJob, setApplyingJob] = useState(null);
   const [applicationForm, setApplicationForm] = useState({
     resume: null,
     coverLetter: "",
@@ -132,12 +140,58 @@ const Jobs = () => {
   }, [searchParams]);
 
   useEffect(() => {
-    if (!targetJobId || isLoading) return;
+    if (!targetJobId || isLoading || internships.length === 0) return;
     const el = document.getElementById(`job-card-${targetJobId}`);
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "center" });
     }
-  }, [targetJobId, isLoading, internships.length]);
+    const matchedIdx = internships.findIndex((j) => String(j.id) === String(targetJobId));
+    if (matchedIdx < 0) return;
+    const matchedJob = internships[matchedIdx];
+    const enriched = enrichInternshipRecord(matchedJob, matchedIdx);
+    if (openDetailParam) {
+      setDetailJob({ ...matchedJob, _enriched: enriched });
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete("detail");
+          return next;
+        },
+        { replace: true },
+      );
+    } else if (openApplyParam) {
+      if (!user) {
+        navigate(`/register?redirect=${encodeURIComponent(`/jobs?jobId=${matchedJob.id}&apply=1`)}`);
+        return;
+      }
+      if (user.role === "student" && !matchedJob.isFeaturedPreview) {
+        setApplyingJob({ ...matchedJob, _enriched: enriched });
+        setApplicationForm({ resume: null, coverLetter: "", portfolioUrl: "" });
+      } else {
+        setDetailJob({ ...matchedJob, _enriched: enriched });
+      }
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete("apply");
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  }, [targetJobId, openDetailParam, openApplyParam, isLoading, internships, user, navigate, setSearchParams]);
+
+  useEffect(() => {
+    if (!detailJob && !applyingJob) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setDetailJob(null);
+        setApplyingJob(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [detailJob, applyingJob]);
 
   useEffect(() => {
     Promise.resolve()
@@ -183,32 +237,46 @@ const Jobs = () => {
     [applications],
   );
 
-  const openApplication = (internship) => {
+  const openApplication = (internship, enriched) => {
     if (!user) {
-      navigate(`/register?redirect=${encodeURIComponent("/jobs")}`);
+      navigate(`/register?redirect=${encodeURIComponent(`/jobs?jobId=${internship.id}&apply=1`)}`);
       return;
     }
     if (user.role !== "student") {
-      setError("Only student accounts can apply for internships.");
+      setError(
+        isKm
+          ? "មានតែគណនីសិស្សប៉ុណ្ណោះដែលអាចដាក់ពាក្យកម្មសិក្សាបាន។"
+          : "Only student accounts can apply for internships.",
+      );
       return;
     }
-    setApplyingId(internship.id);
+    if (internship.isFeaturedPreview) {
+      navigate("/cv-studio");
+      return;
+    }
+    setDetailJob(null);
+    setApplyingJob({ ...internship, _enriched: enriched });
     setApplicationForm({ resume: null, coverLetter: "", portfolioUrl: "" });
     setError("");
     setSuccess("");
   };
 
+  const openJobDetail = (internship, enriched) => {
+    setApplyingJob(null);
+    setDetailJob({ ...internship, _enriched: enriched });
+  };
+
   const submitApplication = async (event, internship) => {
     event.preventDefault();
     if (!applicationForm.resume) {
-      setError("Choose your CV in PDF format.");
+      setError(isKm ? "សូមជ្រើសរើសឯកសារ CV ជាប្រភេទ PDF។" : "Choose your CV in PDF format.");
       return;
     }
     if (
-      applicationForm.resume.type !== "application/pdf" ||
+      applicationForm.resume.type !== "application/pdf" &&
       !applicationForm.resume.name.toLowerCase().endsWith(".pdf")
     ) {
-      setError("Your CV must be a PDF file.");
+      setError(isKm ? "ឯកសារ CV ត្រូវតែជាប្រភេទ PDF។" : "Your CV must be a PDF file.");
       return;
     }
     try {
@@ -218,8 +286,11 @@ const Jobs = () => {
         internship.id,
         applicationForm,
       );
-      setSuccess(response.message);
-      setApplyingId(null);
+      setSuccess(
+        response.message ||
+          (isKm ? "បានដាក់ពាក្យការងារដោយជោគជ័យ!" : "Application submitted successfully!"),
+      );
+      setApplyingJob(null);
       await loadJobs();
     } catch (err) {
       setError(err.message || "Unable to submit your application.");
@@ -650,108 +721,40 @@ const Jobs = () => {
                     </div>
                   )}
                   <div className="internship-card-footer">
-                    {internship.isFeaturedPreview ? (
-                      <Link
-                        to="/cv-studio"
-                        className="btn primary job-card-cta-full"
-                      >
-                        {isKm ? "រៀបចំ PDF CV ដើម្បីដាក់ពាក្យ" : "Build PDF CV to Apply"}{" "}
-                        <IoArrowForwardOutline aria-hidden="true" />
-                      </Link>
-                    ) : (
+                    <div className={`job-card-actions-row${canApplyAsStudent ? "" : " single-action"}`}>
                       <button
-                        className="btn primary job-card-cta-full"
                         type="button"
-                        disabled={applied || expired}
-                        onClick={() => openApplication(internship)}
+                        className="btn outline job-card-readmore-btn"
+                        onClick={() => openJobDetail(internship, enriched)}
                       >
-                        {applied
-                          ? t("jobsPage.applied")
-                          : expired
-                            ? t("jobsPage.deadlinePassed")
-                            : `${t("jobsPage.applyOnline")} →`}
+                        <IoEyeOutline aria-hidden="true" />
+                        <span>{isKm ? "មើលលម្អិត" : "Read More"}</span>
                       </button>
-                    )}
-                  </div>
 
-                  {applyingId === internship.id && (
-                    <form
-                      className="internship-application-form"
-                      onSubmit={(event) => submitApplication(event, internship)}
-                    >
-                      <div className="application-form-heading">
-                        <div>
-                          <h4>
-                            {t("jobsPage.applyTo", {
-                              company: internship.company,
-                            })}
-                          </h4>
-                          <p>{t("jobsPage.pdfOnly")}</p>
-                        </div>
+                      {canApplyAsStudent && (
                         <button
+                          className={`btn primary job-card-apply-btn${applied ? " is-applied" : ""}`}
                           type="button"
-                          onClick={() => setApplyingId(null)}
+                          disabled={applied || expired}
+                          onClick={() => openApplication(internship, enriched)}
                         >
-                          ×
+                          {applied ? (
+                            <>
+                              <IoCheckmarkCircleOutline aria-hidden="true" />
+                              <span>{isKm ? "បានដាក់ពាក្យរួច" : "Applied"}</span>
+                            </>
+                          ) : expired ? (
+                            <span>{t("jobsPage.deadlinePassed")}</span>
+                          ) : (
+                            <>
+                              <span>{isKm ? "ដាក់ពាក្យការងារ" : "Apply Job"}</span>
+                              <IoArrowForwardOutline aria-hidden="true" />
+                            </>
+                          )}
                         </button>
-                      </div>
-                      <label>
-                        {t("jobsPage.cv")}
-                        <input
-                          required
-                          type="file"
-                          accept="application/pdf,.pdf"
-                          onChange={(event) =>
-                            setApplicationForm((current) => ({
-                              ...current,
-                              resume: event.target.files?.[0] || null,
-                            }))
-                          }
-                        />
-                        <span className="cv-studio-shortcut-hint" style={{ fontSize: "0.82rem", marginTop: "4px", display: "block" }}>
-                          ⚡ <Link to="/cv-studio" target="_blank" rel="noreferrer" style={{ color: "#2563eb", fontWeight: 600 }}>
-                            {isKm
-                              ? "ត្រូវការ PDF CV មែនទេ? បើក CV Studio ដើម្បីបង្កើត និងទាញយកឥតគិតថ្លៃ →"
-                              : "Need a PDF CV? Open CV Studio to create & export →"}
-                          </Link>
-                        </span>
-                      </label>
-                      <label>
-                        {t("jobsPage.portfolio")}
-                        <input
-                          type="url"
-                          value={applicationForm.portfolioUrl}
-                          onChange={(event) =>
-                            setApplicationForm((current) => ({
-                              ...current,
-                              portfolioUrl: event.target.value,
-                            }))
-                          }
-                          placeholder="https://your-portfolio.com"
-                        />
-                      </label>
-                      <label>
-                        {t("jobsPage.coverLetter")}
-                        <textarea
-                          value={applicationForm.coverLetter}
-                          onChange={(event) =>
-                            setApplicationForm((current) => ({
-                              ...current,
-                              coverLetter: event.target.value,
-                            }))
-                          }
-                          placeholder={t("jobsPage.coverPlaceholder")}
-                        />
-                      </label>
-                      <button className="btn primary" disabled={isSubmitting}>
-                        {isSubmitting ? (
-                          <ButtonLoader>{t("jobsPage.uploading")}</ButtonLoader>
-                        ) : (
-                          t("jobsPage.submit")
-                        )}
-                      </button>
-                    </form>
-                  )}
+                      )}
+                    </div>
+                  </div>
                 </article>
               );
             })}
@@ -760,6 +763,327 @@ const Jobs = () => {
           <div className="internship-empty">{t("jobsPage.noMatch")}</div>
         )}
       </section>
+
+      {/* JOB DETAIL MODAL ("Read More") */}
+      {detailJob && (() => {
+        const dEnriched = detailJob._enriched || enrichInternshipRecord(detailJob, 0);
+        const dTitle = isKm ? dEnriched.titleKm : detailJob.title;
+        const dDesc = isKm ? dEnriched.descKm : detailJob.description;
+        const dLocation = isKm
+          ? dEnriched.locationKm
+          : detailJob.isRemote
+            ? t("jobsPage.remote")
+            : detailJob.location;
+        const dReqs = cleanRequirements(detailJob.requirements || dEnriched.skills);
+        const dResp = cleanRequirements(detailJob.responsibilities);
+        const defaultResponsibilities = isKm
+          ? [
+              "សហការជាមួយក្រុមវិស្វករជាន់ខ្ពស់លើគម្រោងជាក់ស្តែងរបស់ក្រុមហ៊ុន",
+              "អភិវឌ្ឍ និងសាកល្បងមុខងារថ្មីៗដោយប្រើបច្ចេកវិទ្យាទំនើប និងស្តង់ដារកូដស្អាត",
+              "ចូលរួមការត្រួតពិនិត្យកូដ (Code Review) និងរៀនពីអ្នកណែនាំប្រចាំសប្តាហ៍",
+            ]
+          : [
+              "Collaborate directly with senior engineers on real production features",
+              "Build, test, and ship clean solutions following modern engineering standards",
+              "Participate in weekly code reviews, sprint standups, and mentor check-ins",
+            ];
+        const responsibilitiesList = dResp.length > 0 ? dResp : defaultResponsibilities;
+        const dApplied = appliedIds.has(Number(detailJob.id));
+        const dIsDemo = ["1", "2", "3", "4", "35"].includes(String(detailJob.id));
+        const dDeadline = dIsDemo
+          ? "2027-01-15T23:59:59.000Z"
+          : detailJob.applicationDeadline;
+        const dExpired =
+          !dIsDemo &&
+          detailJob.applicationDeadline &&
+          new Date(`${String(detailJob.applicationDeadline).slice(0, 10)}T23:59:59`).getTime() <
+            currentTime;
+
+        return (
+          <div
+            className="job-modal-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="job-detail-modal-title"
+            onClick={() => setDetailJob(null)}
+          >
+            <div className="job-modal-card job-detail-modal glass" onClick={(e) => e.stopPropagation()}>
+              <div className="job-modal-header">
+                <div className="job-modal-title-group">
+                  {detailJob.companyLogo ? (
+                    <img src={detailJob.companyLogo} alt="" className="company-avatar-img" />
+                  ) : (
+                    <span className="company-avatar-squircle">
+                      <IoBriefcaseOutline />
+                    </span>
+                  )}
+                  <div>
+                    <div className="job-modal-badges">
+                      <span className="job-type">
+                        {isKm ? "កម្មសិក្សា" : formatType(detailJob.internshipType)}
+                      </span>
+                      <span className="job-stipend-tag">
+                        {isKm ? dEnriched.stipendKm || "$200/ខែ" : dEnriched.stipendEn || "$200/mo"}
+                      </span>
+                      {detailJob.matchScore !== null && detailJob.matchScore !== undefined && (
+                        <span className="job-modal-match-badge">
+                          <IoSparklesOutline aria-hidden="true" /> {detailJob.matchScore}%{" "}
+                          {isKm ? "ត្រូវគ្នា" : "Match"}
+                        </span>
+                      )}
+                    </div>
+                    <h2 id="job-detail-modal-title">{dTitle}</h2>
+                    <p className="job-modal-company">
+                      <IoBusinessOutline aria-hidden="true" /> {detailJob.company} · {dLocation}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="job-modal-close"
+                  onClick={() => setDetailJob(null)}
+                  aria-label={isKm ? "បិទ" : "Close"}
+                >
+                  <IoCloseOutline />
+                </button>
+              </div>
+
+              <div className="job-modal-body">
+                <div className="job-detail-specs-grid">
+                  <div className="job-detail-spec">
+                    <IoLocationOutline />
+                    <div>
+                      <small>{isKm ? "ទីតាំង" : "Location"}</small>
+                      <strong>{dLocation}</strong>
+                    </div>
+                  </div>
+                  <div className="job-detail-spec">
+                    <IoTimeOutline />
+                    <div>
+                      <small>{isKm ? "រយៈពេល" : "Duration"}</small>
+                      <strong>
+                        {detailJob.durationWeeks
+                          ? t("jobsPage.weeks", { count: detailJob.durationWeeks })
+                          : t("jobsPage.flexibleDuration")}
+                      </strong>
+                    </div>
+                  </div>
+                  <div className="job-detail-spec">
+                    <IoPeopleOutline />
+                    <div>
+                      <small>{isKm ? "ចំនួនជ្រើសរើស" : "Openings"}</small>
+                      <strong>
+                        {t("jobsPage.openings", {
+                          openings: detailJob.openings,
+                          applicants: detailJob.applicationCount,
+                        })}
+                      </strong>
+                    </div>
+                  </div>
+                  <div className="job-detail-spec">
+                    <IoCalendarOutline />
+                    <div>
+                      <small>{isKm ? "ផុតកំណត់ដាក់ពាក្យ" : "Deadline"}</small>
+                      <strong>{formatDate(dDeadline)}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <section className="job-detail-section">
+                  <h3>{isKm ? "អំពីតួនាទីការងារ" : "About This Role"}</h3>
+                  <p>{dDesc}</p>
+                </section>
+
+                <section className="job-detail-section">
+                  <h3>{isKm ? "ទំនួលខុសត្រូវសំខាន់ៗ" : "Key Responsibilities"}</h3>
+                  <ul className="job-detail-bullets">
+                    {responsibilitiesList.map((item, idx) => (
+                      <li key={idx}>
+                        <IoCheckmarkCircleOutline aria-hidden="true" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+
+                {dReqs.length > 0 && (
+                  <section className="job-detail-section">
+                    <h3>{isKm ? "ជំនាញ និងលក្ខខណ្ឌតម្រូវ" : "Required Skills & Qualifications"}</h3>
+                    <div className="internship-requirements">
+                      {dReqs.map((req) => {
+                        const isMatched = (detailJob.matchedSkills || []).some(
+                          (m) => m.toLowerCase() === req.toLowerCase(),
+                        );
+                        return (
+                          <span
+                            key={req}
+                            className={isMatched ? "is-matched-skill" : undefined}
+                          >
+                            {isMatched ? `✓ ${req}` : req}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
+
+                {detailJob.companyDescription && (
+                  <section className="job-detail-section job-detail-company-box">
+                    <h3>
+                      {isKm ? `អំពីក្រុមហ៊ុន ${detailJob.company}` : `About ${detailJob.company}`}
+                    </h3>
+                    <p>{detailJob.companyDescription}</p>
+                  </section>
+                )}
+              </div>
+
+              <div className="job-modal-footer">
+                <button
+                  type="button"
+                  className="btn outline"
+                  onClick={() => setDetailJob(null)}
+                >
+                  {isKm ? "បិទ" : "Close"}
+                </button>
+                {canApplyAsStudent && (
+                  <button
+                    type="button"
+                    className="btn primary"
+                    disabled={dApplied || dExpired}
+                    onClick={() => openApplication(detailJob, dEnriched)}
+                  >
+                    {dApplied ? (
+                      <>
+                        <IoCheckmarkCircleOutline aria-hidden="true" />
+                        <span>{isKm ? "បានដាក់ពាក្យរួច" : "Applied"}</span>
+                      </>
+                    ) : dExpired ? (
+                      <span>{t("jobsPage.deadlinePassed")}</span>
+                    ) : (
+                      <>
+                        <span>{isKm ? "ដាក់ពាក្យការងារឥឡូវនេះ" : "Apply Job Now"}</span>
+                        <IoArrowForwardOutline aria-hidden="true" />
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* QUICK APPLY JOB MODAL ("Apply Job") */}
+      {applyingJob && (
+        <div
+          className="job-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="job-apply-modal-title"
+          onClick={() => setApplyingJob(null)}
+        >
+          <div className="job-modal-card job-apply-modal glass" onClick={(e) => e.stopPropagation()}>
+            <div className="job-modal-header">
+              <div>
+                <span className="job-type">
+                  {isKm ? "ដាក់ពាក្យការងារភ្លាមៗ" : "Quick Apply"}
+                </span>
+                <h2 id="job-apply-modal-title">
+                  {isKm
+                    ? applyingJob._enriched?.titleKm || applyingJob.title
+                    : applyingJob.title}
+                </h2>
+                <p className="job-modal-company">
+                  <IoBusinessOutline aria-hidden="true" /> {applyingJob.company}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="job-modal-close"
+                onClick={() => setApplyingJob(null)}
+                aria-label={isKm ? "បិទ" : "Close"}
+              >
+                <IoCloseOutline />
+              </button>
+            </div>
+
+            <form
+              className="internship-application-form job-modal-form"
+              onSubmit={(event) => submitApplication(event, applyingJob)}
+            >
+              {error && <div className="auth-error">{error}</div>}
+              <label>
+                {t("jobsPage.cv")} *
+                <input
+                  required
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  onChange={(event) =>
+                    setApplicationForm((current) => ({
+                      ...current,
+                      resume: event.target.files?.[0] || null,
+                    }))
+                  }
+                />
+                <span className="cv-studio-shortcut-hint">
+                  <IoCloudUploadOutline aria-hidden="true" />{" "}
+                  <Link to="/cv-studio" target="_blank" rel="noreferrer">
+                    {isKm
+                      ? "មិនទាន់មាន PDF CV មែនទេ? បើក CV Studio បង្កើតឥតគិតថ្លៃ →"
+                      : "Need a PDF CV? Open Free CV Studio to export →"}
+                  </Link>
+                </span>
+              </label>
+              <label>
+                {t("jobsPage.portfolio")}
+                <input
+                  type="url"
+                  value={applicationForm.portfolioUrl}
+                  onChange={(event) =>
+                    setApplicationForm((current) => ({
+                      ...current,
+                      portfolioUrl: event.target.value,
+                    }))
+                  }
+                  placeholder="https://github.com/username or https://portfolio.dev"
+                />
+              </label>
+              <label>
+                {t("jobsPage.coverLetter")}
+                <textarea
+                  value={applicationForm.coverLetter}
+                  onChange={(event) =>
+                    setApplicationForm((current) => ({
+                      ...current,
+                      coverLetter: event.target.value,
+                    }))
+                  }
+                  placeholder={t("jobsPage.coverPlaceholder")}
+                />
+              </label>
+              <div className="job-modal-footer">
+                <button
+                  type="button"
+                  className="btn outline"
+                  onClick={() => setApplyingJob(null)}
+                >
+                  {isKm ? "បោះបង់" : "Cancel"}
+                </button>
+                <button className="btn primary" type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? (
+                    <ButtonLoader>{t("jobsPage.uploading")}</ButtonLoader>
+                  ) : (
+                    <>
+                      <span>{t("jobsPage.submit")}</span>
+                      <IoArrowForwardOutline aria-hidden="true" />
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </main>
   );
 };
