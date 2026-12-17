@@ -28,6 +28,7 @@ export const getHybridNav = (user) => {
         { path: "/", labelEn: "Home", labelKm: "ទំព័រដើម", icon: FiHome },
         { path: "/my-posts", labelEn: "My Jobs", labelKm: "ការងារដែលបានបង្ហោះ", icon: FiBriefcase },
         { path: "/recruiter/candidates", labelEn: "Candidates", labelKm: "បេក្ខជន ATS", icon: FiUsers },
+        { path: "/skill-exchange", labelEn: "Skill Swap", labelKm: "ប្តូរជំនាញ", icon: FiRepeat },
         { path: "/profile", labelEn: "Company", labelKm: "ក្រុមហ៊ុន", icon: FiCheckCircle },
       ],
       moreItems: [
@@ -100,6 +101,7 @@ export const getHybridNav = (user) => {
           items: [
             { path: "/my-posts", labelEn: "My Job Postings", labelKm: "ការងារដែលបានបង្ហោះ", descEn: "Manage posted roles", descKm: "គ្រប់គ្រងការងារ", icon: FiBriefcase, color: "indigo" },
             { path: "/recruiter/candidates", labelEn: "Candidate ATS Pipeline", labelKm: "បំពង់បេក្ខជន (ATS)", descEn: "Screen and advance candidates", descKm: "ពិនិត្យពាក្យសុំបេក្ខជន", icon: FiUsers, color: "blue" },
+            { path: "/skill-exchange", labelEn: "Skill Swap / Talent", labelKm: "ប្តូរជំនាញ / ស្វែងរកសមាជិក", descEn: "Discover skilled members and message directly", descKm: "ស្វែងរកសមាជិកមានជំនាញ និងផ្ញើសារផ្ទាល់", icon: FiRepeat, color: "purple" },
             { path: "/post-job", labelEn: "Post an Opportunity", labelKm: "បង្ហោះការងារថ្មី", descEn: "Create new job listing", descKm: "ផ្សព្វផ្សាយការងារ", icon: FiPlusCircle, color: "emerald" },
           ],
         },

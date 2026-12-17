@@ -14,7 +14,7 @@ const run = async () => {
     process.exit(1);
   }
   const publicBase = String(
-    process.argv[2] || process.env.PUBLIC_APP_URL || "https://smartcommunity-one.vercel.app",
+    process.argv[2] || process.env.PUBLIC_APP_URL || "https://www.smartcommunity.dev",
   ).replace(/\/+$/, "");
   const webhookUrl = `${publicBase}/api/telegram/webhook`;
   const secret = telegram.getWebhookSecret();

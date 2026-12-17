@@ -14,6 +14,7 @@ import {
 } from "../../services/platformService";
 import { createConversation } from "../../services/messageService";
 import {
+  CMU_SKILL_SWAP_TEAM,
   FEATURED_MENTORS_ROSTER,
   localizePeerHeadline,
 } from "../../utils/bilingualCatalog";
@@ -131,10 +132,14 @@ const DiscoverProfile = () => {
   const member = useMemo(() => {
     const found =
       rawMembers.find((item) => String(item.id) === String(memberId)) ||
+      CMU_SKILL_SWAP_TEAM.find(
+        (item) => String(item.id) === String(memberId),
+      ) ||
       FEATURED_MENTORS_ROSTER.find(
         (item) => String(item.id) === String(memberId),
       ) ||
-      rawMembers[0];
+      rawMembers[0] ||
+      CMU_SKILL_SWAP_TEAM[0];
     return found ? normalizeMember(found, isKm) : null;
   }, [isKm, memberId, rawMembers]);
 

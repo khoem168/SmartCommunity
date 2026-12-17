@@ -58,17 +58,7 @@ const MentorDetail = () => {
           ? "ថ្ងៃចន្ទ - សុក្រ (6:00 PM - 9:00 PM ICT)"
           : "Mon – Fri (6:00 PM – 9:00 PM ICT)",
       });
-      setReviews([
-        {
-          id: "rev-1",
-          studentName: "Sopheap Chan",
-          rating: 5,
-          review: isKm
-            ? "ការណែនាំច្បាស់លាស់ និងជួយកែលម្អគម្រោង Portfolio របស់ខ្ញុំឱ្យទទួលបានការសម្ភាសន៍ការងារពិតប្រាកដ។"
-            : "Clear, practical guidance that helped me structure my portfolio and land internship interviews.",
-          createdAt: "2026-10-25T10:00:00.000Z",
-        },
-      ]);
+      setReviews([]);
     };
 
     // Curated roster mentors (slug IDs like "muy-kalin") resolve immediately with zero 404 console noise
@@ -84,30 +74,7 @@ const MentorDetail = () => {
       const response = await fetchMentorDetail(mentorId);
       setRawMentor(response.mentor);
       const dbReviews = Array.isArray(response.reviews) ? response.reviews : [];
-      if (dbReviews.length > 0) {
-        setReviews(dbReviews);
-      } else {
-        setReviews([
-          {
-            id: "rev-fallback-1",
-            studentName: "Sopheap Chan",
-            rating: 5,
-            review: isKm
-              ? "គ្រូណែនាំពន្យល់បានច្បាស់លាស់ណាស់ អំពីការរៀបចំស្ថាបត្យកម្មកូដ និងជួយកែសម្រួលគម្រោង Portfolio របស់ខ្ញុំឱ្យត្រូវតាមស្តង់ដារក្រុមហ៊ុន។"
-              : "Clear, practical guidance that helped me structure my portfolio and land internship interviews.",
-            createdAt: "2026-10-28T10:00:00.000Z",
-          },
-          {
-            id: "rev-fallback-2",
-            studentName: "Muy Kalin",
-            rating: 5,
-            review: isKm
-              ? "ការណែនាំផ្ទាល់ 1:1 លើការរចនា REST API និង Database ពិតជាមានប្រយោជន៍ខ្លាំងណាស់សម្រាប់ការត្រៀមសម្ភាសន៍ការងារ!"
-              : "1:1 mentorship on REST API design and database schema was super helpful for technical interview prep!",
-            createdAt: "2026-10-22T14:30:00.000Z",
-          },
-        ]);
-      }
+      setReviews(dbReviews);
     } catch (err) {
       const rosterMatch =
         FEATURED_MENTORS_ROSTER[

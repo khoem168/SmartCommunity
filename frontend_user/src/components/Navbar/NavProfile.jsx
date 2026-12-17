@@ -278,6 +278,13 @@ export const NavProfile = ({ user = {}, onLogout }) => {
                 {isKm ? "បេក្ខជន (Candidate ATS)" : "Candidate ATS"}
               </Link>
               <Link
+                to="/skill-exchange"
+                className="profile-menu-item"
+                onClick={() => setOpen(false)}
+              >
+                {isKm ? "ប្តូរជំនាញ / ស្វែងរកសមាជិក" : "Skill Swap / Talent"}
+              </Link>
+              <Link
                 to="/post-job"
                 className="profile-menu-item"
                 onClick={() => setOpen(false)}

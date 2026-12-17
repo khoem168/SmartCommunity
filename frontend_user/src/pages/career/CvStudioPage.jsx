@@ -1075,8 +1075,12 @@ export default function CvStudioPage() {
           profileUser.avatarUrl ||
           profileUser.avatar ||
           profileUser.profilePicture ||
-          defaultSample.basicInfo.photoUrl,
-        showPhoto: true,
+          "",
+        showPhoto: Boolean(
+          profileUser.avatarUrl ||
+            profileUser.avatar ||
+            profileUser.profilePicture,
+        ),
         dateOfBirth: profileUser.dateOfBirth
           ? translateCvField(profileUser.dateOfBirth, isCvKm)
           : defaultSample.basicInfo.dateOfBirth,

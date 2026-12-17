@@ -1,33 +1,4 @@
-import heangChhengKhoemPhoto from "../assets/team/heang-chheng-khoem.jpg";
-import hornPiseyPhoto from "../assets/team/horn-pisey.jpg";
-import krySoranuthPhoto from "../assets/team/kry-soranuth.jpg";
-import muyKalinPhoto from "../assets/team/muy-kalin.jpg";
-import samrithRatanaPhoto from "../assets/team/samrith-ratana.jpg";
 import { API_BASE_URL } from "../services/api";
-
-const teamProfiles = {
-  MUYKALIN: { name: "MUY KALIN", avatarUrl: muyKalinPhoto },
-  MUTKALIN: { name: "MUY KALIN", avatarUrl: muyKalinPhoto },
-  HORNPISEY: { name: "HORN PISEY", avatarUrl: hornPiseyPhoto },
-  KRYSORANUTH: { name: "KRY SORANUTH", avatarUrl: krySoranuthPhoto },
-  SAMRITHRATANA: { name: "SAMRITH RATANA", avatarUrl: samrithRatanaPhoto },
-  HEANGCHHENGKHOEM: {
-    name: "HEANG CHHENGKHOEM",
-    avatarUrl: heangChhengKhoemPhoto,
-  },
-  VANNAKSENG: {
-    name: "Vannak Seng",
-    avatarUrl: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80",
-  },
-  SOPHEAPCHAN: {
-    name: "Sopheap Chan",
-    avatarUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80",
-  },
-  BOPHAPICH: {
-    name: "Bopha Pich",
-    avatarUrl: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=300&q=80",
-  },
-};
 
 const apiOrigin = API_BASE_URL.replace(/\/api\/?$/, "");
 
@@ -72,7 +43,6 @@ export const resolveMediaUrl = (value = "") => {
 };
 
 export const getAvatarCandidates = (user = {}) => {
-  const teamProfile = teamProfiles[userKey(getUserName(user))];
   const suppliedAvatar =
     user.avatarUrl ||
     user.avatar_url ||
@@ -84,19 +54,14 @@ export const getAvatarCandidates = (user = {}) => {
     user.image ||
     "";
 
-  return [
-    ...new Set(
-      [resolveMediaUrl(suppliedAvatar), teamProfile?.avatarUrl].filter(Boolean),
-    ),
-  ];
+  return [...new Set([resolveMediaUrl(suppliedAvatar)].filter(Boolean))];
 };
 
 export const presentUser = (user = {}) => {
   const originalName = getUserName(user);
-  const teamProfile = teamProfiles[userKey(originalName)];
   return {
     ...user,
-    name: teamProfile?.name || originalName,
+    name: originalName,
     avatarUrl: getAvatarCandidates(user)[0] || "",
   };
 };

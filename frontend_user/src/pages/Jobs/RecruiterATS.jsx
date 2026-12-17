@@ -27,6 +27,7 @@ import {
 } from "../../services/platformService";
 import { RouteLoader } from "../../components/ui/LoadingStates";
 import AntigravityField from "../../components/ui/AntigravityField";
+import UserAvatar from "../../components/ui/UserAvatar";
 import "./RecruiterATS.css";
 
 const formatDate = (dateStr, language) => {
@@ -290,12 +291,12 @@ export default function RecruiterATS({ initialView = "candidates" }) {
                     onClick={() => openCandidateModal(candidate)}
                   >
                     <div className="sc-candidate-card-top">
-                      <img
-                        src={
-                          candidate.studentAvatar ||
-                          "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
-                        }
-                        alt={candidate.studentName}
+                      <UserAvatar
+                        user={{
+                          fullName: candidate.studentName,
+                          avatarUrl: candidate.studentAvatar || "",
+                        }}
+                        size={38}
                         className="sc-candidate-avatar"
                       />
                       <div>
@@ -333,12 +334,12 @@ export default function RecruiterATS({ initialView = "candidates" }) {
                     onClick={() => openCandidateModal(candidate)}
                   >
                     <div className="sc-candidate-card-top">
-                      <img
-                        src={
-                          candidate.studentAvatar ||
-                          "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
-                        }
-                        alt={candidate.studentName}
+                      <UserAvatar
+                        user={{
+                          fullName: candidate.studentName,
+                          avatarUrl: candidate.studentAvatar || "",
+                        }}
+                        size={38}
                         className="sc-candidate-avatar"
                       />
                       <div>
@@ -369,12 +370,12 @@ export default function RecruiterATS({ initialView = "candidates" }) {
                     onClick={() => openCandidateModal(candidate)}
                   >
                     <div className="sc-candidate-card-top">
-                      <img
-                        src={
-                          candidate.studentAvatar ||
-                          "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
-                        }
-                        alt={candidate.studentName}
+                      <UserAvatar
+                        user={{
+                          fullName: candidate.studentName,
+                          avatarUrl: candidate.studentAvatar || "",
+                        }}
+                        size={38}
                         className="sc-candidate-avatar"
                       />
                       <div>
@@ -410,12 +411,12 @@ export default function RecruiterATS({ initialView = "candidates" }) {
                     onClick={() => openCandidateModal(candidate)}
                   >
                     <div className="sc-candidate-card-top">
-                      <img
-                        src={
-                          candidate.studentAvatar ||
-                          "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
-                        }
-                        alt={candidate.studentName}
+                      <UserAvatar
+                        user={{
+                          fullName: candidate.studentName,
+                          avatarUrl: candidate.studentAvatar || "",
+                        }}
+                        size={38}
                         className="sc-candidate-avatar"
                       />
                       <div>
@@ -445,12 +446,12 @@ export default function RecruiterATS({ initialView = "candidates" }) {
                     onClick={() => openCandidateModal(candidate)}
                   >
                     <div className="sc-candidate-card-top">
-                      <img
-                        src={
-                          candidate.studentAvatar ||
-                          "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
-                        }
-                        alt={candidate.studentName}
+                      <UserAvatar
+                        user={{
+                          fullName: candidate.studentName,
+                          avatarUrl: candidate.studentAvatar || "",
+                        }}
+                        size={38}
                         className="sc-candidate-avatar"
                       />
                       <div>
@@ -554,13 +555,13 @@ export default function RecruiterATS({ initialView = "candidates" }) {
           <div className="sc-ats-modal" onClick={(e) => e.stopPropagation()}>
             <div className="sc-modal-header">
               <div style={{ display: "flex", gap: "14px", alignItems: "center" }}>
-                <img
-                  src={
-                    selectedCandidate.studentAvatar ||
-                    "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
-                  }
-                  alt={selectedCandidate.studentName}
-                  style={{ width: "56px", height: "56px", borderRadius: "16px", objectFit: "cover" }}
+                <UserAvatar
+                  user={{
+                    fullName: selectedCandidate.studentName,
+                    avatarUrl: selectedCandidate.studentAvatar || "",
+                  }}
+                  size={56}
+                  style={{ borderRadius: "16px" }}
                 />
                 <div>
                   <h2 style={{ margin: 0, fontSize: "1.3rem" }}>{selectedCandidate.studentName}</h2>

@@ -370,37 +370,34 @@ const TEAM_MENTORS = [
 
 const PEER_SWAPS = [
   {
-    id: "sw1",
-    name: "Bopha Pich",
-    roleKm: "និស្សិតបច្ចេកវិទ្យា",
-    roleEn: "Frontend Tech Learner",
-    match: "94% ត្រូវគ្នា",
-    avatar: "BP",
-    color: "#2563eb",
-    descKm: "អាចបង្រៀន React.js, JavaScript និង Tailwind CSS ហើយចង់រៀនបន្ថែមពីការរចនា UX/UI ក្នុង Figma។",
-    descEn: "Can teach React.js, JavaScript & Tailwind CSS; looking to practice UX/UI Figma.",
+    id: "muy-kalin",
+    name: "MUY KALIN",
+    roleKm: "អ្នកអភិវឌ្ឍ Full-Stack & Frontend",
+    roleEn: "Full-Stack & Frontend Developer",
+    match: "98% ត្រូវគ្នា",
+    photo: muyKalinPhoto,
+    descKm: "អាចចែករំលែក React.js, Node.js និង MySQL ហើយរីករាយផ្លាស់ប្តូរជំនាញ Cloud Architecture និង System Design។",
+    descEn: "Can share React.js, Node.js & MySQL; open to swapping Cloud Architecture and System Design insights.",
   },
   {
-    id: "sw2",
-    name: "Vanna Sok",
-    roleKm: "និស្សិតឆ្នាំទី 3 ផ្នែក Computer Science",
-    roleEn: "Year 3 CS Student",
-    match: "91% ត្រូវគ្នា",
-    avatar: "VS",
-    color: "#1d4ed8",
-    descKm: "អាចចែករំលែកមូលដ្ឋានគ្រឹះ Python និង SQL Queries ហើយចង់ផ្លាស់ប្តូរចំណេះដឹងផ្នែក Node.js REST API។",
-    descEn: "Can teach Python & SQL queries; looking to collaborate on Node.js REST APIs.",
+    id: "horn-pisey",
+    name: "HORN PISEY",
+    roleKm: "សវនកម្ម IT និងហានិភ័យប្រព័ន្ធ",
+    roleEn: "IT Audit & Cyber Risk Specialist",
+    match: "95% ត្រូវគ្នា",
+    photo: hornPiseyPhoto,
+    descKm: "អាចចែករំលែក IT Audit, Cyber Risk និង Power BI ហើយចង់ផ្លាស់ប្តូរចំណេះដឹង Python និង SQL & MySQL។",
+    descEn: "Can share IT Audit, Cyber Risk & Power BI; eager to exchange Python and SQL & MySQL skills.",
   },
   {
-    id: "sw3",
-    name: "Rina Chan",
-    roleKm: "អ្នករចនាផលិតផលឌីជីថល (UI/UX)",
-    roleEn: "Junior Product Designer",
-    match: "89% ត្រូវគ្នា",
-    avatar: "RC",
-    color: "#4f46e5",
-    descKm: "អាចជួយពិនិត្យ Figma Prototype និង Design System ហើយចង់រៀនមូលដ្ឋាន HTML5 & CSS3។",
-    descEn: "Can teach Figma prototyping & Design Systems; wants to learn HTML5 & CSS3.",
+    id: "heang-chheng-khoem",
+    name: "HEANG CHHENG KHOEM",
+    roleKm: "ទីផ្សារឌីជីថល និងគាំទ្រប្រព័ន្ធ IT",
+    roleEn: "Digital Marketing & IT Support",
+    match: "96% ត្រូវគ្នា",
+    photo: heangChhengKhoemPhoto,
+    descKm: "អាចចែករំលែក Digital Marketing, SEO និង IT Support ហើយចង់ផ្លាស់ប្តូរជំនាញ React.js និង Node.js & API។",
+    descEn: "Can share Digital Marketing, SEO & IT Support; looking to exchange React.js and Node.js & API.",
   },
 ];
 
@@ -1072,8 +1069,8 @@ export default function Home() {
               {PEER_SWAPS.map((peer) => (
                 <article key={peer.id} className="ck-hub-card">
                   <div className="ck-swap-top">
-                    <div className="ck-monogram" style={{ background: peer.color }}>
-                      {peer.avatar}
+                    <div className="ck-avatar-ring">
+                      <img src={peer.photo} alt={peer.name} />
                     </div>
                     <div className="ck-mentor-info">
                       <span className="ck-free-pill">{peer.match}</span>

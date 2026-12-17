@@ -8,7 +8,7 @@ const getPublicAppUrl = () =>
   String(
     process.env.PUBLIC_APP_URL ||
       process.env.APP_URL ||
-      "https://smartcommunity-one.vercel.app",
+      "https://www.smartcommunity.dev",
   )
     .trim()
     .replace(/\/+$/, "");

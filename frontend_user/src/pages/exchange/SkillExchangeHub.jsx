@@ -25,7 +25,7 @@ import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
 import AntigravityField from "../../components/ui/AntigravityField";
 import UserAvatar from "../../components/ui/UserAvatar";
-import { localizePeerHeadline } from "../../utils/bilingualCatalog";
+import { CMU_SKILL_SWAP_TEAM, localizePeerHeadline } from "../../utils/bilingualCatalog";
 import { ButtonLoader, SkeletonGrid } from "../../components/ui/LoadingStates";
 import {
   fetchSkillMatches,
@@ -192,104 +192,58 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
     };
   }, [loadHubData, user]);
 
-  // Tab 1: Combine matches and filtered members (deduplicated & balanced roster)
+  // Tab 1: Show our 5 CMU Team Members + real registered DB members (zero fake demo peers)
   const effectiveMatches = useMemo(() => {
-    const rawList = matches && matches.length > 0 ? matches : allMembers || [];
-    const seenNames = new Set();
-    const deduped = [];
-    for (const m of rawList) {
-      const nameKey = String(m.name || m.full_name || "")
-        .replace(/\s+/g, "")
+    const rawDbList = matches && matches.length > 0 ? matches : allMembers || [];
+    const normalizeKey = (val) =>
+      String(val || "")
+        .replace(/[^a-z0-9]/gi, "")
         .toLowerCase();
-      if (!nameKey || seenNames.has(nameKey)) continue;
-      seenNames.add(nameKey);
-      deduped.push(m);
+
+    const dbByKey = new Map();
+    const otherRealMembers = [];
+    const teamKeys = new Set(CMU_SKILL_SWAP_TEAM.map((t) => normalizeKey(t.name)));
+
+    for (const m of rawDbList) {
+      const k = normalizeKey(m.name || m.full_name);
+      if (!k || dbByKey.has(k)) continue;
+      dbByKey.set(k, m);
+      if (!teamKeys.has(k)) {
+        otherRealMembers.push(m);
+      }
     }
 
-    const fallbackTeach = [
-      ["React.js", "JavaScript", "Tailwind CSS"],
-      ["Python", "SQL & MySQL", "Data Analysis"],
-      ["UX/UI Figma", "Design System", "Prototyping"],
-      ["Node.js", "REST API", "Git & GitHub"],
-      ["HTML & CSS", "JavaScript", "Responsive Web"],
-      ["Cybersecurity", "Linux", "Networking"],
-    ];
-    const fallbackLearn = [
-      ["Node.js & API", "MySQL"],
-      ["React.js", "TypeScript"],
-      ["Frontend Web", "HTML & CSS"],
-      ["Docker", "Cloud Deployment"],
-      ["UX/UI Figma", "React.js"],
-      ["Python", "Automation"],
-    ];
+    // 5 CMU Team Members (preserving real DB id/activeRequest when registered, and clean curated team profile)
+    const teamPool = CMU_SKILL_SWAP_TEAM.map((teamMember) => {
+      const dbMatch = dbByKey.get(normalizeKey(teamMember.name));
+      return {
+        ...teamMember,
+        ...(dbMatch
+          ? {
+              id: dbMatch.id,
+              activeRequest: dbMatch.activeRequest,
+              matchScore: dbMatch.matchScore || teamMember.matchScore,
+              avatarUrl: dbMatch.avatarUrl || dbMatch.avatar_url || teamMember.avatarUrl,
+              avatar: dbMatch.avatarUrl || dbMatch.avatar_url || teamMember.avatar,
+            }
+          : {}),
+      };
+    });
 
-    const peers = [
-      {
-        id: "peer-bopha",
-        name: "Bopha Pich",
-        profession: "Frontend Learner",
-        location: "Phnom Penh, Cambodia",
-        matchScore: 94,
-      },
-      {
-        id: "peer-sokha",
-        name: "Sokha Dara",
-        profession: "Backend & Database Learner",
-        location: "Phnom Penh, Cambodia",
-        matchScore: 91,
-      },
-      {
-        id: "peer-chantha",
-        name: "Chantha Soun",
-        profession: "UI/UX Design Learner",
-        location: "Siem Reap, Cambodia",
-        matchScore: 88,
-      },
-      {
-        id: "peer-kosal",
-        name: "Kosal Vorn",
-        profession: "Mobile App Developer",
-        location: "Phnom Penh, Cambodia",
-        matchScore: 85,
-      },
-      {
-        id: "peer-sreypov",
-        name: "Sreypov Meas",
-        profession: "Cloud & DevOps Learner",
-        location: "Battambang, Cambodia",
-        matchScore: 82,
-      },
-      {
-        id: "peer-ratanak",
-        name: "Ratanak Keo",
-        profession: "Data Science Learner",
-        location: "Phnom Penh, Cambodia",
-        matchScore: 80,
-      },
-    ];
-
-    const finalPool =
-      deduped.length >= 4
-        ? deduped
-        : [
-            ...deduped,
-            ...peers.filter((p) => !seenNames.has(p.name.toLowerCase())),
-          ];
-
-    return finalPool.map((m, idx) => ({
+    // Real DB members beyond the 5 CMU team members keep strictly their own uploaded avatar (or clean initials)
+    const normalizedOthers = otherRealMembers.map((m, idx) => ({
       ...m,
       teachSkills:
         m.teachSkills?.length > 0
           ? m.teachSkills
           : m.skills?.length > 0
             ? m.skills
-            : fallbackTeach[idx % fallbackTeach.length],
-      learnSkills:
-        m.learnSkills?.length > 0
-          ? m.learnSkills
-          : fallbackLearn[idx % fallbackLearn.length],
+            : [],
+      learnSkills: m.learnSkills?.length > 0 ? m.learnSkills : [],
       matchScore: m.matchScore || [94, 91, 88, 85, 82, 79][idx % 6],
     }));
+
+    return [...teamPool, ...normalizedOthers];
   }, [matches, allMembers]);
 
   const availableFilterSkills = useMemo(() => {
@@ -762,7 +716,9 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
                         <div className="hub-card-bio">
                           <h3>{match.name}</h3>
                           <p>
-                            {localizePeerHeadline(match.profession || match.role, isKm)}
+                            {isKm && match.professionKm
+                              ? match.professionKm
+                              : localizePeerHeadline(match.profession || match.role, isKm)}
                           </p>
                           <small className="hub-card-loc">
                             <IoLocationOutline />{" "}
@@ -790,13 +746,19 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
                             <IoSchoolOutline /> {isKm ? "អាចបង្រៀនអ្នក" : "Teaches"}
                           </span>
                           <div className="hub-skill-pills">
-                            {(match.canLearn?.length ? match.canLearn : match.teachSkills)
-                              .slice(0, 3)
-                              .map((s) => (
-                                <span key={s} className="hub-pill teach">
-                                  {s}
-                                </span>
-                              ))}
+                            {(match.canLearn?.length ? match.canLearn : match.teachSkills)?.length > 0 ? (
+                              (match.canLearn?.length ? match.canLearn : match.teachSkills)
+                                .slice(0, 3)
+                                .map((s) => (
+                                  <span key={s} className="hub-pill teach">
+                                    {s}
+                                  </span>
+                                ))
+                            ) : (
+                              <span className="hub-pill teach" style={{ opacity: 0.7 }}>
+                                {isKm ? "មិនទាន់បន្ថែម" : "Not added yet"}
+                              </span>
+                            )}
                           </div>
                         </div>
 
@@ -805,13 +767,19 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
                             <IoBookOutline /> {isKm ? "ចង់រៀនពីអ្នក" : "Wants"}
                           </span>
                           <div className="hub-skill-pills">
-                            {(match.canTeach?.length ? match.canTeach : match.learnSkills)
-                              .slice(0, 3)
-                              .map((s) => (
-                                <span key={s} className="hub-pill learn">
-                                  {s}
-                                </span>
-                              ))}
+                            {(match.canTeach?.length ? match.canTeach : match.learnSkills)?.length > 0 ? (
+                              (match.canTeach?.length ? match.canTeach : match.learnSkills)
+                                .slice(0, 3)
+                                .map((s) => (
+                                  <span key={s} className="hub-pill learn">
+                                    {s}
+                                  </span>
+                                ))
+                            ) : (
+                              <span className="hub-pill learn" style={{ opacity: 0.7 }}>
+                                {isKm ? "មិនទាន់បន្ថែម" : "Not added yet"}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>

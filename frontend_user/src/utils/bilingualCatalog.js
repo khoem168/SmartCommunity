@@ -1008,26 +1008,10 @@ export const FEATURED_MENTORS_ROSTER = [
     bioEn:
       "Leads full-stack engineering and UI architecture for Smart Community, mentoring students in React.js, Node.js, and portfolio development.",
     skills: ["React.js", "Node.js", "MySQL"],
+    learnSkills: ["Cloud Architecture", "System Design"],
     rating: 4.9,
     reviewCount: 18,
     sessions: 24,
-    location: "Phnom Penh, Cambodia",
-  },
-  {
-    id: "vannak-seng",
-    name: "Vannak Seng",
-    title: "Senior Cloud Architect",
-    titleKm: "ស្ថាបត្យករ Cloud ជាន់ខ្ពស់",
-    company: "CloudScale Asia",
-    companyKm: "CloudScale Asia",
-    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80",
-    avatar_url: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80",
-    bioKm: "អ្នកជំនាញរៀបចំ Cloud Infrastructure (AWS, Docker, CI/CD) និងជួយណែនាំការបង្កើតប្រព័ន្ធស្វ័យប្រវត្តិកម្ម។",
-    bioEn: "Senior Cloud Architect focusing on AWS, Docker, Kubernetes, and automated deployment pipelines.",
-    skills: ["Cloud & AWS", "Docker", "Linux"],
-    rating: 4.9,
-    reviewCount: 14,
-    sessions: 19,
     location: "Phnom Penh, Cambodia",
   },
   {
@@ -1044,6 +1028,7 @@ export const FEATURED_MENTORS_ROSTER = [
     bioEn:
       "Shares practical expertise in enterprise IT audit, cyber risk governance, and career preparation for financial-sector technology roles.",
     skills: ["IT Audit", "Cyber Risk", "Power BI"],
+    learnSkills: ["Python", "SQL & MySQL"],
     rating: 4.9,
     reviewCount: 15,
     sessions: 21,
@@ -1063,6 +1048,7 @@ export const FEATURED_MENTORS_ROSTER = [
     bioEn:
       "Guides students through networking fundamentals, Linux system administration, and hands-on cybersecurity defense practices.",
     skills: ["Cybersecurity", "Linux", "Python"],
+    learnSkills: ["React.js", "Node.js & API"],
     rating: 4.9,
     reviewCount: 12,
     sessions: 16,
@@ -1082,6 +1068,7 @@ export const FEATURED_MENTORS_ROSTER = [
     bioEn:
       "Mentors learners on enterprise technical support, B2B client communication, and workplace readiness in telecom environments.",
     skills: ["B2B Support", "IT Setup", "Client Care"],
+    learnSkills: ["UX/UI Figma", "HTML & CSS"],
     rating: 4.8,
     reviewCount: 10,
     sessions: 15,
@@ -1101,6 +1088,7 @@ export const FEATURED_MENTORS_ROSTER = [
     bioEn:
       "Focuses on digital growth, learner onboarding, and practical IT support workflows for community members.",
     skills: ["Digital Marketing", "SEO", "IT Support"],
+    learnSkills: ["React.js", "Node.js & API"],
     rating: 4.9,
     reviewCount: 22,
     sessions: 30,
@@ -1108,26 +1096,39 @@ export const FEATURED_MENTORS_ROSTER = [
   },
 ];
 
+export const CMU_SKILL_SWAP_TEAM = FEATURED_MENTORS_ROSTER.map((member, idx) => ({
+  id: member.id,
+  name: member.name,
+  profession: member.title,
+  professionKm: member.titleKm,
+  company: member.company,
+  location: member.location,
+  avatar: member.avatar,
+  avatarUrl: member.avatar,
+  avatar_url: member.avatar,
+  bio: member.bioEn,
+  bioEn: member.bioEn,
+  bioKm: member.bioKm,
+  teachSkills: member.skills,
+  learnSkills: member.learnSkills || ["React.js", "Node.js & API"],
+  skills: member.skills,
+  matchScore: [98, 95, 93, 91, 96][idx % 5],
+  role: "mentor",
+  isTeamShowcase: true,
+}));
+
 export function localizeMentorRecord(mentor, isKm = false) {
   if (!mentor) return {};
   const nameUpper = String(mentor.name || mentor.full_name || "").toUpperCase();
   const nameClean = nameUpper.replace(/[^A-Z]/g, "");
-
-  let avatar = mentor.avatar_url || mentor.avatar;
-  if (nameUpper.includes("KALIN")) avatar = muyKalinPhoto;
-  else if (nameUpper.includes("SORANUTH")) avatar = krySoranuthPhoto;
-  else if (nameUpper.includes("PISEY")) avatar = hornPiseyPhoto;
-  else if (nameUpper.includes("RATANA")) avatar = samrithRatanaPhoto;
-  else if (nameUpper.includes("HEANG") || nameUpper.includes("KHOEM")) avatar = heangChhengKhoemPhoto;
-  else if (nameUpper.includes("VANNAK") || nameUpper.includes("SENG")) {
-    avatar = avatar || "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80";
-  }
 
   // Match strictly by normalized name or exact string slug ID (never collide with arbitrary DB numeric IDs)
   const foundRoster = FEATURED_MENTORS_ROSTER.find((m) => {
     const rClean = m.name.toUpperCase().replace(/[^A-Z]/g, "");
     return rClean === nameClean || (nameClean.length > 3 && (rClean.includes(nameClean) || nameClean.includes(rClean)));
   }) || FEATURED_MENTORS_ROSTER.find((m) => String(m.id) === String(mentor.id));
+
+  const avatar = mentor.avatar_url || mentor.avatar || mentor.avatarUrl || foundRoster?.avatar || "";
 
   if (!isKm) {
     const roleEn = foundRoster?.title || mentor.title || "Senior Mentor";

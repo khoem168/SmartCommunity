@@ -21,7 +21,7 @@ const ADMIN_BOT_COMMANDS = [
   { command: "lockdown", description: "បើក/បិទ Lockdown (on/off)" },
   { command: "users", description: "សមាជិកចុះឈ្មោះថ្មីៗ" },
   { command: "find", description: "ស្វែងរកសមាជិក (/find email)" },
-  { command: "pending", description: "សំណើ Mentor រង់ចាំអនុម័ត" },
+  { command: "pending", description: "សំណើ Mentor & ក្រុមហ៊ុនរង់ចាំ" },
   { command: "help", description: "បញ្ជីពាក្យបញ្ជា Admin" },
 ];
 
@@ -281,7 +281,7 @@ const adminMainKeyboard = () => ({
     ],
     [
       { text: "សមាជិក", callback_data: "cmd:users" },
-      { text: "សំណើ Mentor", callback_data: "cmd:pending" },
+      { text: "សំណើរង់ចាំ", callback_data: "cmd:pending" },
     ],
     [
       { text: "IP ប្លុក", callback_data: "cmd:blocked" },
@@ -326,6 +326,7 @@ const buildAdminHomeMessage = async () => {
     [[critical24Row]],
     [[blockedRow]],
     [[pendingMentorsRow]],
+    [[pendingCompaniesRow]],
     [[linkedUsersRow]],
     settings,
   ] = await Promise.all([
@@ -334,6 +335,7 @@ const buildAdminHomeMessage = async () => {
     db.query("SELECT COUNT(*) AS total FROM security_events WHERE severity = 'critical' AND created_at >= NOW() - INTERVAL 24 HOUR"),
     db.query("SELECT COUNT(*) AS total FROM blocked_ips WHERE expires_at IS NULL OR expires_at > NOW()"),
     db.query("SELECT COUNT(*) AS total FROM mentor_applications WHERE status = 'pending'").catch(() => [[{ total: 0 }]]),
+    db.query("SELECT COUNT(*) AS total FROM company_profiles WHERE verification_status = 'pending'").catch(() => [[{ total: 0 }]]),
     db.query("SELECT COUNT(*) AS total FROM telegram_user_links WHERE notifications_enabled = 1").catch(() => [[{ total: 0 }]]),
     security.getSettings(),
   ]);
@@ -348,8 +350,8 @@ const buildAdminHomeMessage = async () => {
     statusLine,
     ``,
     `• សមាជិក: <b>${Number(usersRow?.total || 0)}</b> (+${Number(usersRow?.today || 0)} ក្នុង 24h) · Telegram: ${Number(linkedUsersRow?.total || 0)}`,
-    `• Alerts (24h): <b>${Number(events24Row?.total || 0)}</b> (Critical: ${Number(critical24Row?.total || 0)})`,
-    `• IP ប្លុក: <b>${Number(blockedRow?.total || 0)}</b> · Mentor រង់ចាំ: <b>${Number(pendingMentorsRow?.total || 0)}</b>`,
+    `• Alerts (24h): <b>${Number(events24Row?.total || 0)}</b> (Critical: ${Number(critical24Row?.total || 0)}) · IP ប្លុក: <b>${Number(blockedRow?.total || 0)}</b>`,
+    `• រង់ចាំអនុម័ត: Mentor <b>${Number(pendingMentorsRow?.total || 0)}</b> · ក្រុមហ៊ុន <b>${Number(pendingCompaniesRow?.total || 0)}</b>`,
     `• 1-Tap Verify: ${settings.admin_login_approval ? "បើក" : "បិទ"} · ${security.formatPhnomPenhTime()}`,
   ].join("\n");
 };
@@ -364,6 +366,7 @@ const buildStatusMessage = async () => {
     [[critical24Row]],
     [[blockedRow]],
     [[pendingMentorsRow]],
+    [[pendingCompaniesRow]],
     [[linkedUsersRow]],
     settings,
   ] = await Promise.all([
@@ -373,6 +376,7 @@ const buildStatusMessage = async () => {
     db.query("SELECT COUNT(*) AS total FROM security_events WHERE severity = 'critical' AND created_at >= NOW() - INTERVAL 24 HOUR"),
     db.query("SELECT COUNT(*) AS total FROM blocked_ips WHERE expires_at IS NULL OR expires_at > NOW()"),
     db.query("SELECT COUNT(*) AS total FROM mentor_applications WHERE status = 'pending'").catch(() => [[{ total: 0 }]]),
+    db.query("SELECT COUNT(*) AS total FROM company_profiles WHERE verification_status = 'pending'").catch(() => [[{ total: 0 }]]),
     db.query("SELECT COUNT(*) AS total FROM telegram_user_links WHERE notifications_enabled = 1").catch(() => [[{ total: 0 }]]),
     security.getSettings(),
   ]);
@@ -386,8 +390,8 @@ const buildStatusMessage = async () => {
     `• 1-Tap Admin Verify: ${settings.admin_login_approval ? "បើក" : "បិទ"}`,
     `• សមាជិកសរុប: <b>${Number(usersRow?.total || 0)}</b> (+${Number(usersRow?.today || 0)} ក្នុង 24h)`,
     `• ភ្ជាប់ Telegram: <b>${Number(linkedUsersRow?.total || 0)}</b> · វគ្គសិក្សា: <b>${Number(coursesRow?.total || 0)}</b>`,
-    `• Mentor រង់ចាំ: <b>${Number(pendingMentorsRow?.total || 0)}</b> · IP ប្លុក: <b>${Number(blockedRow?.total || 0)}</b>`,
-    `• Security Events (24h): <b>${Number(events24Row?.total || 0)}</b> (Critical: ${Number(critical24Row?.total || 0)})`,
+    `• រង់ចាំអនុម័ត: Mentor <b>${Number(pendingMentorsRow?.total || 0)}</b> · ក្រុមហ៊ុន <b>${Number(pendingCompaniesRow?.total || 0)}</b>`,
+    `• IP ប្លុក: <b>${Number(blockedRow?.total || 0)}</b> · Events (24h): <b>${Number(events24Row?.total || 0)}</b> (Critical: ${Number(critical24Row?.total || 0)})`,
     `• ម៉ោង (KH): ${security.formatPhnomPenhTime()}`,
   ].join("\n");
 };
@@ -530,37 +534,72 @@ const buildFindUserPayload = async (keyword) => {
 
 const buildPendingMentorsPayload = async () => {
   try {
-    const [rows] = await db.query(
-      `SELECT ma.id, ma.user_id, ma.professional_title, ma.company, u.full_name, u.email
-       FROM mentor_applications ma
-       JOIN users u ON u.id = ma.user_id
-       WHERE ma.status = 'pending'
-       ORDER BY ma.created_at DESC
-       LIMIT 6`,
-    );
-    if (!rows.length) {
+    const [[mentorRows], [companyRows]] = await Promise.all([
+      db.query(
+        `SELECT ma.id, ma.user_id, ma.professional_title, ma.company, u.full_name, u.email
+         FROM mentor_applications ma
+         JOIN users u ON u.id = ma.user_id
+         WHERE ma.status = 'pending'
+         ORDER BY ma.created_at DESC
+         LIMIT 5`,
+      ).catch(() => [[]]),
+      db.query(
+        `SELECT cp.id, cp.owner_id, cp.name, cp.industry, u.full_name AS owner_name, u.email
+         FROM company_profiles cp
+         JOIN users u ON u.id = cp.owner_id
+         WHERE cp.verification_status = 'pending'
+         ORDER BY cp.created_at DESC
+         LIMIT 5`,
+      ).catch(() => [[]]),
+    ]);
+
+    if (!mentorRows.length && !companyRows.length) {
       return {
-        text: `<b>សំណើ Mentor រង់ចាំ</b>\n\n🟢 គ្មានសំណើរង់ចាំអនុម័តទេ។`,
+        text: `<b>សំណើរង់ចាំអនុម័ត</b>\n\n🟢 គ្មានសំណើ Mentor ឬក្រុមហ៊ុនរង់ចាំអនុម័តទេ។`,
         reply_markup: { inline_keyboard: [adminSubNavRow("pending")] },
       };
     }
-    const lines = [`<b>សំណើ Mentor រង់ចាំ (${rows.length})</b>`, ``];
+
+    const lines = [
+      `<b>សំណើរង់ចាំអនុម័ត (Mentor: ${mentorRows.length} · ក្រុមហ៊ុន: ${companyRows.length})</b>`,
+      ``,
+    ];
     const keyboard = [];
-    for (const r of rows) {
-      lines.push(
-        `• <b>#${r.id} ${telegram.escapeHtml(r.full_name)}</b>`,
-        `  ${telegram.escapeHtml(r.professional_title || "-")}${r.company ? ` @ ${telegram.escapeHtml(r.company)}` : ""}`,
-      );
-      keyboard.push([
-        { text: `អនុម័ត #${r.id}`, callback_data: `approve_mentor:${r.id}` },
-        { text: `បដិសេធ #${r.id}`, callback_data: `reject_mentor:${r.id}` },
-      ]);
+
+    if (mentorRows.length) {
+      lines.push(`<b>អ្នកណែនាំ 1:1 (Mentors)</b>`);
+      for (const r of mentorRows) {
+        lines.push(
+          `• <b>M#${r.id} ${telegram.escapeHtml(r.full_name)}</b>`,
+          `  ${telegram.escapeHtml(r.professional_title || "Community Mentor")}${r.company ? ` @ ${telegram.escapeHtml(r.company)}` : ""}`,
+        );
+        keyboard.push([
+          { text: `✓ អនុម័ត Mentor #${r.id}`, callback_data: `approve_mentor:${r.id}` },
+          { text: `✕ បដិសេធ M#${r.id}`, callback_data: `reject_mentor:${r.id}` },
+        ]);
+      }
+      if (companyRows.length) lines.push(``);
     }
+
+    if (companyRows.length) {
+      lines.push(`<b>ក្រុមហ៊ុន (Recruiters)</b>`);
+      for (const c of companyRows) {
+        lines.push(
+          `• <b>C#${c.id} ${telegram.escapeHtml(c.name)}</b>`,
+          `  ${telegram.escapeHtml(c.owner_name || "-")} · ${telegram.escapeHtml(c.industry || "Technology")}`,
+        );
+        keyboard.push([
+          { text: `✓ ផ្ទៀងផ្ទាត់ក្រុមហ៊ុន #${c.id}`, callback_data: `approve_company:${c.id}` },
+          { text: `✕ បដិសេធ C#${c.id}`, callback_data: `reject_company:${c.id}` },
+        ]);
+      }
+    }
+
     keyboard.push(adminSubNavRow("pending"));
     return { text: lines.join("\n"), reply_markup: { inline_keyboard: keyboard } };
   } catch {
     return {
-      text: `<b>សំណើ Mentor រង់ចាំ</b>\n\n🟢 គ្មានសំណើរង់ចាំអនុម័តទេ។`,
+      text: `<b>សំណើរង់ចាំអនុម័ត</b>\n\n🟢 គ្មានសំណើរង់ចាំអនុម័តទេ។`,
       reply_markup: { inline_keyboard: [adminSubNavRow("pending")] },
     };
   }
@@ -1082,7 +1121,53 @@ const handleCallbackQuery = async (callbackQuery) => {
     if (approve) {
       await db.query("UPDATE users SET role = 'mentor' WHERE id = ? AND role != 'admin'", [appRow.user_id]);
     }
-    await telegram.answerCallbackQuery(cbId, approve ? "បានអនុម័ត Mentor!" : "បានបដិសេធសំណើ");
+    await db.query(
+      `INSERT INTO notifications (user_id, type, title, message, link)
+       VALUES (?, 'mentorship', ?, ?, '/dashboard')`,
+      [
+        appRow.user_id,
+        approve ? "Mentor application approved" : "Mentor application update",
+        approve
+          ? "Your verified mentor profile is now active on Smart Community."
+          : "Your mentor application was not approved. Please update your credentials and resubmit.",
+      ],
+    ).catch(() => {});
+    await telegram.answerCallbackQuery(cbId, approve ? "បានអនុម័ត Mentor!" : "បានបដិសេធសំណើ Mentor");
+    const payload = await buildPendingMentorsPayload();
+    await telegram.editMessageText(chatId, messageId, payload.text, { reply_markup: payload.reply_markup });
+    return;
+  }
+
+  if (action === "approve_company" || action === "reject_company") {
+    const companyId = Number(param);
+    const approve = action === "approve_company";
+    const [rows] = await db.query(
+      "SELECT id, owner_id, name, verification_status FROM company_profiles WHERE id = ?",
+      [companyId],
+    );
+    const companyRow = rows[0];
+    if (!companyRow || companyRow.verification_status !== "pending") {
+      await telegram.answerCallbackQuery(cbId, "ក្រុមហ៊ុននេះត្រូវបានពិនិត្យរួចហើយ។", true);
+      return;
+    }
+    await db.query(
+      `UPDATE company_profiles
+       SET is_verified = ?, verification_status = ?, reviewed_at = NOW()
+       WHERE id = ?`,
+      [approve ? 1 : 0, approve ? "verified" : "rejected", companyId],
+    );
+    await db.query(
+      `INSERT INTO notifications (user_id, type, title, message, link)
+       VALUES (?, 'internship', ?, ?, '/dashboard')`,
+      [
+        companyRow.owner_id,
+        approve ? "Company profile verified" : "Company verification update",
+        approve
+          ? `${companyRow.name} is now verified! You can publish public job and internship listings.`
+          : `${companyRow.name} was not verified yet. Please update your company details in your profile.`,
+      ],
+    ).catch(() => {});
+    await telegram.answerCallbackQuery(cbId, approve ? "បានផ្ទៀងផ្ទាត់ក្រុមហ៊ុន!" : "បានបដិសេធក្រុមហ៊ុន");
     const payload = await buildPendingMentorsPayload();
     await telegram.editMessageText(chatId, messageId, payload.text, { reply_markup: payload.reply_markup });
     return;
@@ -1257,7 +1342,7 @@ const setupWebhookEndpoint = async (req, res, next) => {
         process.env.PUBLIC_APP_URL ||
         originHeader ||
         process.env.APP_URL ||
-        "https://smartcommunity-one.vercel.app",
+        "https://www.smartcommunity.dev",
     ).replace(/\/+$/, "");
     const webhookUrl = `${baseUrl}/api/telegram/webhook`;
     const adminChatIds = await security.getAdminChatIds();

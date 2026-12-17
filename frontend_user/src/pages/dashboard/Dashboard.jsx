@@ -28,6 +28,7 @@ import { useLanguage } from "../../context/LanguageContext";
 import { fetchDashboard } from "../../services/platformService";
 import { twoFactorStatusRequest } from "../../services/authService";
 import AntigravityField from "../../components/ui/AntigravityField";
+import UserAvatar from "../../components/ui/UserAvatar";
 import { RouteLoader } from "../../components/ui/LoadingStates";
 import {
   enrichCourseRecord,
@@ -977,12 +978,12 @@ export default function Dashboard() {
                   <div className="sc-dashboard-list">
                     {data.recentApplicants.map((app) => (
                       <div key={app.id} className="sc-applicant-row">
-                        <img
-                          src={
-                            app.student_avatar ||
-                            "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
-                          }
-                          alt={app.student_name}
+                        <UserAvatar
+                          user={{
+                            fullName: app.student_name,
+                            avatarUrl: app.student_avatar || "",
+                          }}
+                          size={40}
                           className="sc-applicant-avatar"
                         />
                         <div className="sc-applicant-info">
@@ -1340,12 +1341,12 @@ export default function Dashboard() {
                   <div className="sc-dashboard-list">
                     {data.bookings.map((booking) => (
                       <div key={booking.id} className="sc-booking-row">
-                        <img
-                          src={
-                            booking.student_avatar ||
-                            "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
-                          }
-                          alt={booking.student_name}
+                        <UserAvatar
+                          user={{
+                            fullName: booking.student_name,
+                            avatarUrl: booking.student_avatar || "",
+                          }}
+                          size={40}
                           className="sc-applicant-avatar"
                         />
                         <div className="sc-applicant-info">
