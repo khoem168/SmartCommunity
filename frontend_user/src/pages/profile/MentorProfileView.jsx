@@ -117,6 +117,11 @@ export default function MentorProfileView({
 
   const completedSessions = bookings.filter((b) => b.status === "completed").length;
   const activeBookings = bookings.filter((b) => ["pending", "active", "accepted"].includes(b.status));
+  const mentorStatus = mentorApp?.status || user?.mentorVerificationStatus || "approved";
+  const isMentorApproved = mentorStatus === "approved";
+  const isMentorPending = mentorStatus === "pending";
+  const isMentorRejected = mentorStatus === "rejected";
+  const displayExpYears = Number(user.experienceYears ?? mentorApp?.experienceYears ?? 0);
 
   return (
     <div className="mentor-profile-view">
@@ -140,22 +145,34 @@ export default function MentorProfileView({
             <div>
               <div className="mentor-badge-row">
                 <span className="profile-role-tag mentor">
-                  <IoRibbonOutline /> {isKm ? "អ្នកណែនាំវិជ្ជាជីវៈ (Industry Mentor)" : "Verified Industry Mentor"}
+                  <IoRibbonOutline />{" "}
+                  {isKm ? "គណនីអ្នកណែនាំ 1:1 (Mentor)" : "Mentor Account"}
                 </span>
-                <span className="verification-pill verified">
-                  <IoCheckmarkCircle />
-                  <span>{isKm ? "បានផ្ទៀងផ្ទាត់ (Approved)" : "Approved Mentor"}</span>
-                </span>
+                {isMentorApproved ? (
+                  <span className="verification-pill verified">
+                    <IoCheckmarkCircle />
+                    <span>{isKm ? "បានផ្ទៀងផ្ទាត់ (Approved)" : "Approved Mentor"}</span>
+                  </span>
+                ) : isMentorRejected ? (
+                  <span className="verification-pill rejected">
+                    <IoTimeOutline />
+                    <span>{isKm ? "ត្រូវការកែសម្រួល (Action Needed)" : "Needs Update"}</span>
+                  </span>
+                ) : (
+                  <span className="verification-pill pending">
+                    <IoTimeOutline />
+                    <span>{isKm ? "រង់ចាំការផ្ទៀងផ្ទាត់ (Pending)" : "Pending Review"}</span>
+                  </span>
+                )}
               </div>
 
               <h1>{user.fullName}</h1>
               <p className="profile-headline">
                 {!user.profession || ["beginner", "intermediate", "advanced"].includes(String(user.profession).toLowerCase())
-                  ? isKm
-                    ? "អ្នកណែនាំជំនាញអភិវឌ្ឍន៍ប្រព័ន្ធ Full-Stack & Cloud"
-                    : "Senior Full-Stack & Cloud Specialist"
+                  ? mentorApp?.professionalTitle ||
+                    (isKm ? "អ្នកណែនាំសហគមន៍ (Community Mentor)" : "Community Mentor")
                   : user.profession}{" "}
-                {user.company && `at ${user.company}`}
+                {(user.company || mentorApp?.company) && `at ${user.company || mentorApp?.company}`}
               </p>
 
               <div className="profile-social-links">
@@ -164,12 +181,14 @@ export default function MentorProfileView({
                     <IoLogoLinkedin /> LinkedIn Profile
                   </a>
                 )}
-                <span>
-                  <IoTimeOutline /> {user.experienceYears || 5}+ {isKm ? "ឆ្នាំបទពិសោធន៍" : "Years Experience"}
-                </span>
+                {displayExpYears > 0 && (
+                  <span>
+                    <IoTimeOutline /> {displayExpYears}+ {isKm ? "ឆ្នាំបទពិសោធន៍" : "Years Experience"}
+                  </span>
+                )}
                 <span>
                   <IoCalendarOutline />{" "}
-                  {isKm ? "ម៉ោងណែនាំបត់បែន (Flexible Schedule)" : skillData.availability || "Flexible Schedule"}
+                  {skillData.availability || mentorApp?.availability || (isKm ? "ម៉ោងណែនាំបត់បែន" : "Flexible Schedule")}
                 </span>
               </div>
             </div>
@@ -199,12 +218,53 @@ export default function MentorProfileView({
       </div>
 
       <div className="container profile-content">
+        {/* Mentor Verification Status Banner */}
+        {isMentorPending && (
+          <div className="recruiter-verification-alert glass">
+            <div className="rva-icon">
+              <IoTimeOutline />
+            </div>
+            <div>
+              <h4>
+                {isKm
+                  ? "គណនីអ្នកណែនាំរបស់អ្នកកំពុងស្ថិតក្នុងការពិនិត្យ (Pending Approval)"
+                  : "Mentor Account Under Review"}
+              </h4>
+              <p>
+                {isKm
+                  ? "ក្រុមការងារ Admin កំពុងផ្ទៀងផ្ទាត់ជំនាញ និងបទពិសោធន៍របស់អ្នក។ អ្នកអាចកែសម្រួលប្រវត្តិរូបឱ្យពេញលេញជាមុន ហើយក្រោយការអនុម័ត សិស្សនឹងអាចស្វែងរក និងកក់ម៉ោង 1:1 ជាមួយអ្នកបាន។"
+                  : "Our admin team is verifying your expertise and credentials. You can refine your mentor profile now; once approved, students can discover you and book 1:1 sessions."}
+              </p>
+            </div>
+          </div>
+        )}
+        {isMentorRejected && (
+          <div className="recruiter-verification-alert rejected glass">
+            <div className="rva-icon">
+              <IoTimeOutline />
+            </div>
+            <div>
+              <h4>
+                {isKm
+                  ? "ពាក្យស្នើសុំអ្នកណែនាំត្រូវការកែសម្រួលបន្ថែម"
+                  : "Mentor Application Needs Updates"}
+              </h4>
+              <p>
+                {mentorApp?.rejectionReason ||
+                  (isKm
+                    ? "សូមបំពេញព័ត៌មានជំនាញ និងបទពិសោធន៍បន្ថែម ហើយដាក់ស្នើម្តងទៀតនៅទំព័រ Mentorship។"
+                    : "Please update your credentials and resubmit your application from the Mentorship page.")}
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* 2. Mentor Stats Row */}
         <div className="mentor-stats-grid">
           <article className="mentor-stat-card glass">
             <IoStar className="stat-icon gold" />
             <div>
-              <strong>4.9 / 5.0</strong>
+              <strong>{completedSessions > 0 ? "4.9 / 5.0" : isKm ? "ថ្មី" : "New"}</strong>
               <span>{isKm ? "ពិន្ទុវាយតម្លៃមធ្យមពីសិស្ស" : "Average Mentee Rating"}</span>
             </div>
           </article>

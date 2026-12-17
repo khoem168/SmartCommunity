@@ -1755,4 +1755,233 @@
   }
 }
 
+/* --------------------------------------------------------------------------
+   ROLE-DISTINCT HERO ACCENTS & ACCOUNT ROLE CONFIRMATION BANNER
+   -------------------------------------------------------------------------- */
+.sc-dashboard-hero--mentor {
+  background:
+    radial-gradient(65% 68% at 50% -12%, rgba(16, 185, 129, 0.13) 0%, rgba(20, 184, 166, 0.04) 50%, transparent 78%),
+    linear-gradient(180deg, #ffffff 0%, #f0fdf8 100%);
+}
+[data-theme="dark"] .sc-dashboard-hero--mentor {
+  background:
+    radial-gradient(65% 68% at 50% -12%, rgba(16, 185, 129, 0.2) 0%, rgba(20, 184, 166, 0.07) 50%, transparent 78%),
+    linear-gradient(180deg, #0b1120 0%, #0d1b1e 100%);
+}
+.sc-dash-kicker--mentor {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.25);
+}
+[data-theme="dark"] .sc-dash-kicker--mentor {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.34);
+}
+.sc-dashboard-hero--mentor .sc-dashboard-actions a:first-child {
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  border-color: #059669;
+  box-shadow: 0 8px 20px rgba(5, 150, 105, 0.28);
+}
+
+.sc-dashboard-hero--recruiter {
+  background:
+    radial-gradient(65% 68% at 50% -12%, rgba(124, 58, 237, 0.12) 0%, rgba(99, 102, 241, 0.04) 50%, transparent 78%),
+    linear-gradient(180deg, #ffffff 0%, #f7f4ff 100%);
+}
+[data-theme="dark"] .sc-dashboard-hero--recruiter {
+  background:
+    radial-gradient(65% 68% at 50% -12%, rgba(139, 92, 246, 0.22) 0%, rgba(99, 102, 241, 0.08) 50%, transparent 78%),
+    linear-gradient(180deg, #0b1120 0%, #13132b 100%);
+}
+.sc-dash-kicker--recruiter {
+  color: #6d28d9;
+  background: rgba(124, 58, 237, 0.11);
+  border-color: rgba(124, 58, 237, 0.24);
+}
+[data-theme="dark"] .sc-dash-kicker--recruiter {
+  color: #c4b5fd;
+  background: rgba(139, 92, 246, 0.2);
+  border-color: rgba(167, 139, 250, 0.34);
+}
+.sc-dashboard-hero--recruiter .sc-dashboard-actions a:first-child {
+  background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 100%);
+  border-color: #6d28d9;
+  box-shadow: 0 8px 20px rgba(109, 40, 217, 0.28);
+}
+
+.sc-dashboard-hero--admin {
+  background:
+    radial-gradient(65% 68% at 50% -12%, rgba(225, 29, 72, 0.1) 0%, rgba(37, 99, 235, 0.04) 50%, transparent 78%),
+    linear-gradient(180deg, #ffffff 0%, #fff5f7 100%);
+}
+[data-theme="dark"] .sc-dashboard-hero--admin {
+  background:
+    radial-gradient(65% 68% at 50% -12%, rgba(244, 63, 94, 0.18) 0%, rgba(30, 41, 59, 0.08) 50%, transparent 78%),
+    linear-gradient(180deg, #0b1120 0%, #18101c 100%);
+}
+.sc-dash-kicker--admin {
+  color: #be123c;
+  background: rgba(225, 29, 72, 0.1);
+  border-color: rgba(225, 29, 72, 0.22);
+}
+[data-theme="dark"] .sc-dash-kicker--admin {
+  color: #fda4af;
+  background: rgba(244, 63, 94, 0.2);
+  border-color: rgba(251, 113, 133, 0.34);
+}
+
+/* Account Role Confirmation Banner */
+.sc-role-welcome-banner {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(255, 255, 255, 0.88) 100%);
+  border-color: rgba(37, 99, 235, 0.24);
+  color: #0f172a;
+}
+[data-theme="dark"] .sc-role-welcome-banner {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.18) 0%, rgba(15, 23, 42, 0.8) 100%);
+  border-color: rgba(96, 165, 250, 0.32);
+  color: #f8fafc;
+}
+.sc-role-welcome-banner .sc-banner-icon-wrap {
+  background: rgba(37, 99, 235, 0.14);
+  color: #2563eb;
+}
+[data-theme="dark"] .sc-role-welcome-banner .sc-banner-icon-wrap {
+  background: rgba(59, 130, 246, 0.24);
+  color: #93c5fd;
+}
+
+.sc-role-welcome-banner.role-mentor {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(255, 255, 255, 0.88) 100%);
+  border-color: rgba(16, 185, 129, 0.28);
+}
+[data-theme="dark"] .sc-role-welcome-banner.role-mentor {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.18) 0%, rgba(15, 23, 42, 0.82) 100%);
+  border-color: rgba(52, 211, 153, 0.34);
+}
+.sc-role-welcome-banner.role-mentor .sc-banner-icon-wrap {
+  background: rgba(16, 185, 129, 0.16);
+  color: #059669;
+}
+[data-theme="dark"] .sc-role-welcome-banner.role-mentor .sc-banner-icon-wrap {
+  background: rgba(16, 185, 129, 0.24);
+  color: #6ee7b7;
+}
+
+.sc-role-welcome-banner.role-recruiter {
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.09) 0%, rgba(255, 255, 255, 0.88) 100%);
+  border-color: rgba(124, 58, 237, 0.26);
+}
+[data-theme="dark"] .sc-role-welcome-banner.role-recruiter {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.18) 0%, rgba(15, 23, 42, 0.82) 100%);
+  border-color: rgba(167, 139, 250, 0.34);
+}
+.sc-role-welcome-banner.role-recruiter .sc-banner-icon-wrap {
+  background: rgba(124, 58, 237, 0.14);
+  color: #7c3aed;
+}
+[data-theme="dark"] .sc-role-welcome-banner.role-recruiter .sc-banner-icon-wrap {
+  background: rgba(139, 92, 246, 0.24);
+  color: #c4b5fd;
+}
+
+.sc-role-welcome-banner.role-admin {
+  background: linear-gradient(135deg, rgba(225, 29, 72, 0.09) 0%, rgba(255, 255, 255, 0.88) 100%);
+  border-color: rgba(225, 29, 72, 0.24);
+}
+[data-theme="dark"] .sc-role-welcome-banner.role-admin {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.18) 0%, rgba(15, 23, 42, 0.82) 100%);
+  border-color: rgba(251, 113, 133, 0.34);
+}
+.sc-role-welcome-banner.role-admin .sc-banner-icon-wrap {
+  background: rgba(225, 29, 72, 0.14);
+  color: #e11d48;
+}
+[data-theme="dark"] .sc-role-welcome-banner.role-admin .sc-banner-icon-wrap {
+  background: rgba(244, 63, 94, 0.24);
+  color: #fda4af;
+}
+
+.sc-role-welcome-banner .sc-banner-content p {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--soft, #475569);
+}
+[data-theme="dark"] .sc-role-welcome-banner .sc-banner-content p {
+  color: #cbd5e1;
+}
+
+.sc-role-confirm-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(37, 99, 235, 0.14);
+  color: #1d4ed8;
+}
+[data-theme="dark"] .sc-role-confirm-pill {
+  background: rgba(59, 130, 246, 0.26);
+  color: #bfdbfe;
+}
+.sc-role-confirm-pill.role-mentor {
+  background: rgba(16, 185, 129, 0.16);
+  color: #047857;
+}
+[data-theme="dark"] .sc-role-confirm-pill.role-mentor {
+  background: rgba(16, 185, 129, 0.28);
+  color: #6ee7b7;
+}
+.sc-role-confirm-pill.role-recruiter {
+  background: rgba(124, 58, 237, 0.15);
+  color: #6d28d9;
+}
+[data-theme="dark"] .sc-role-confirm-pill.role-recruiter {
+  background: rgba(139, 92, 246, 0.28);
+  color: #ddd6fe;
+}
+.sc-role-confirm-pill.role-admin {
+  background: rgba(225, 29, 72, 0.15);
+  color: #be123c;
+}
+[data-theme="dark"] .sc-role-confirm-pill.role-admin {
+  background: rgba(244, 63, 94, 0.28);
+  color: #fecdd3;
+}
+
+.sc-role-status-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.71rem;
+  font-weight: 700;
+}
+.sc-role-status-chip.verified {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+}
+[data-theme="dark"] .sc-role-status-chip.verified {
+  background: rgba(16, 185, 129, 0.24);
+  color: #6ee7b7;
+}
+.sc-role-status-chip.pending {
+  background: rgba(245, 158, 11, 0.18);
+  color: #92400e;
+}
+[data-theme="dark"] .sc-role-status-chip.pending {
+  background: rgba(245, 158, 11, 0.28);
+  color: #fde68a;
+}
+.sc-role-status-chip.rejected {
+  background: rgba(239, 68, 68, 0.16);
+  color: #b91c1c;
+}
+[data-theme="dark"] .sc-role-status-chip.rejected {
+  background: rgba(239, 68, 68, 0.26);
+  color: #fca5a5;
+}
+
 

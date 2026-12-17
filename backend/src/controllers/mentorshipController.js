@@ -52,6 +52,10 @@ const mentorSelect = `
   LEFT JOIN mentor_reviews mr ON mr.mentor_id = u.id
   LEFT JOIN mentorships m ON m.mentor_id = u.id
   WHERE u.role = 'mentor' AND u.is_active = 1 AND u.is_verified = 1
+    AND NOT EXISTS (
+      SELECT 1 FROM mentor_applications ma_unv
+      WHERE ma_unv.user_id = u.id AND ma_unv.status <> 'approved'
+    )
   GROUP BY u.id, u.full_name, u.bio, u.avatar_url, u.profession, u.company,
            u.experience_years, u.location, u.skills, u.linkedin_url, ma.availability
 `;
@@ -130,9 +134,6 @@ const getMentorDetail = async (req, res, next) => {
 
 const submitMentorApplication = async (req, res, next) => {
   try {
-    if (req.user.role === "mentor") {
-      return res.status(409).json({ error: "Your account is already a verified mentor." });
-    }
     const professionalTitle = String(req.body.professionalTitle || "").trim();
     const motivation = String(req.body.motivation || "").trim();
     const expertise = Array.isArray(req.body.expertise)
@@ -161,6 +162,9 @@ const submitMentorApplication = async (req, res, next) => {
     }
     if (existingRows[0]?.status === "approved") {
       return res.status(409).json({ error: "Your mentor application is already approved." });
+    }
+    if (req.user.role === "mentor" && !existingRows.length) {
+      return res.status(409).json({ error: "Your account is already a verified mentor." });
     }
 
     await db.query(
@@ -401,7 +405,13 @@ const createMentorship = async (req, res, next) => {
       return res.status(400).json({ error: "Choose a valid meeting frequency." });
     }
     const [mentors] = await db.query(
-      "SELECT id, full_name FROM users WHERE id = ? AND role = 'mentor' AND is_active = 1 AND is_verified = 1",
+      `SELECT u.id, u.full_name
+       FROM users u
+       WHERE u.id = ? AND u.role = 'mentor' AND u.is_active = 1 AND u.is_verified = 1
+         AND NOT EXISTS (
+           SELECT 1 FROM mentor_applications ma_unv
+           WHERE ma_unv.user_id = u.id AND ma_unv.status <> 'approved'
+         )`,
       [mentorId],
     );
     if (!mentors.length) return res.status(404).json({ error: "Verified mentor not found." });

@@ -4,7 +4,9 @@ const { sanitizeUser, verifyToken } = require("../utils/auth");
 const selectUser = `
   SELECT id, email, full_name, phone, role, bio, avatar_url, skills, profession,
          company, experience_years, location, github_url, linkedin_url, career_goal,
-         interested_skills, is_verified, is_active, auth_provider, created_at
+         interested_skills, is_verified, is_active, auth_provider, created_at,
+         (SELECT ma.status FROM mentor_applications ma WHERE ma.user_id = users.id ORDER BY ma.created_at DESC LIMIT 1) AS mentor_verification_status,
+         (SELECT CASE WHEN cp.is_verified = 1 OR cp.verification_status = 'verified' THEN 'verified' ELSE COALESCE(cp.verification_status, 'pending') END FROM company_profiles cp WHERE cp.owner_id = users.id LIMIT 1) AS company_verification_status
   FROM users
   WHERE id = ? AND is_active = 1
 `;
@@ -98,6 +100,19 @@ const requireVerifiedMentor = async (req, res, next) => {
     return res.status(403).json({
       error: "Only verified mentors can perform this action.",
       code: "MENTOR_ROLE_REQUIRED",
+    });
+  }
+
+  const [rows] = await db.query(
+    "SELECT status FROM mentor_applications WHERE user_id = ? ORDER BY created_at DESC LIMIT 1",
+    [req.user.id],
+  );
+  const application = rows[0];
+  if (application && application.status !== "approved") {
+    return res.status(403).json({
+      error: "Your mentor account is pending administrator verification.",
+      code: "MENTOR_NOT_VERIFIED",
+      verificationStatus: application.status,
     });
   }
 

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   FiArrowRight,
+  FiAward,
   FiBell,
   FiBookOpen,
   FiBriefcase,
@@ -134,6 +135,41 @@ const computeActionItems = (role, data, user, profileProgress, isKm) => {
 
   // 2. MENTOR ACTIONS
   if (role === "mentor") {
+    const appStatus = data?.mentorApplication?.status;
+    if (appStatus === "pending") {
+      actions.push({
+        id: "mentor-verify",
+        icon: FiShield,
+        title: isKm
+          ? "គណនីអ្នកណែនាំកំពុងរង់ចាំការអនុម័ត (Pending Review)"
+          : "Mentor Account Pending Verification",
+        desc: isKm
+          ? "សូមបំពេញប្រវត្តិរូប ជំនាញ និងតំណភ្ជាប់ LinkedIn ឱ្យពេញលេញ ខណៈ Admin កំពុងពិនិត្យសំណើរបស់អ្នក។"
+          : "Complete your bio, expertise, and LinkedIn profile while Admin reviews your mentor application.",
+        badge: isKm ? "រង់ចាំអនុម័ត" : "Under Review",
+        badgeType: "warning",
+        to: "/profile",
+        actionText: isKm ? "បំពេញ Profile" : "Complete Profile",
+      });
+    } else if (appStatus === "rejected") {
+      actions.push({
+        id: "mentor-resubmit",
+        icon: FiAlertTriangle,
+        title: isKm
+          ? "សំណើអ្នកណែនាំត្រូវការកែសម្រួល និងដាក់ស្នើម្តងទៀត"
+          : "Mentor Application Needs Resubmission",
+        desc:
+          data?.mentorApplication?.rejection_reason ||
+          (isKm
+            ? "សូមពិនិត្យមតិយោបល់របស់ Admin ហើយកែសម្រួលព័ត៌មានជំនាញរបស់អ្នក។"
+            : "Review admin feedback and resubmit your mentor credentials."),
+        badge: isKm ? "ត្រូវការកែប្រែ" : "Action Needed",
+        badgeType: "urgent",
+        to: "/mentorship",
+        actionText: isKm ? "ដាក់ស្នើម្តងទៀត" : "Resubmit",
+      });
+    }
+
     const pendingBookings = (data?.bookings || []).filter((b) => b.status === "pending");
     if (pendingBookings.length > 0) {
       actions.push({
@@ -458,8 +494,150 @@ const TwoFactorSecurityBanner = ({ status, isKm, onDismiss }) => {
   );
 };
 
+const RoleWelcomeBanner = ({
+  role,
+  authEvent,
+  verificationStatus,
+  isKm,
+  onDismiss,
+}) => {
+  if (!authEvent) return null;
+  const isReg = authEvent === "registered";
+  const isPending = verificationStatus === "pending";
+  const isRejected = verificationStatus === "rejected";
+
+  const copyByRole = {
+    student: {
+      icon: FiBookOpen,
+      pill: isKm ? "គណនីសិស្ស (Student)" : "Student Account",
+      title: isReg
+        ? isKm
+          ? "បង្កើតគណនីសិស្ស (Student Account) បានជោគជ័យ!"
+          : "Your Student Account is Ready!"
+        : isKm
+          ? "អ្នកកំពុងចូលប្រើក្នុងទម្រង់ គណនីសិស្ស (Student)"
+          : "Signed in to your Student Workspace",
+      desc: isKm
+        ? "គណនីនេះត្រូវបានកំណត់ជាសិស្ស — អ្នកអាចរៀនវគ្គសិក្សា ផ្លាស់ប្តូរជំនាញ (Skill Swap) បង្កើត PDF CV ឥតគិតថ្លៃ និងដាក់ពាក្យកម្មសិក្សាបានភ្លាមៗ។"
+        : "Your account is active as a Student — explore courses, exchange skills with peers, export free PDF CVs, and apply for internships.",
+      badge: isKm ? "សកម្ម 100%" : "Active",
+    },
+    mentor: {
+      icon: FiAward,
+      pill: isKm ? "គណនីអ្នកណែនាំ 1:1 (Mentor)" : "Mentor Account",
+      title: isReg
+        ? isKm
+          ? "បង្កើតគណនីអ្នកណែនាំ 1:1 (Mentor Account) បានជោគជ័យ!"
+          : "Your Mentor Account is Created!"
+        : isKm
+          ? "អ្នកកំពុងចូលប្រើក្នុងទម្រង់ គណនីអ្នកណែនាំ 1:1 (Mentor)"
+          : "Signed in to your Mentor Workspace",
+      desc: isPending
+        ? isKm
+          ? "គណនីនេះត្រូវបានកំណត់ជាអ្នកណែនាំ (Mentor) ហើយផ្ទាំងការងារអ្នកណែនាំត្រូវបានបើក។ ក្រុមការងារ Admin កំពុងពិនិត្យជំនាញរបស់អ្នក មុនពេលបង្ហាញលើបញ្ជីណាត់ជួប 1:1 សាធារណៈ។"
+          : "Your Mentor Workspace is ready. Our admin team is reviewing your credentials before publishing your profile for public 1:1 student bookings."
+        : isRejected
+          ? isKm
+            ? "សំណើអ្នកណែនាំរបស់អ្នកត្រូវការកែសម្រួលបន្ថែម មុនពេលអាចទទួលការកក់ម៉ោង 1:1 ពីសិស្សបាន។"
+            : "Your mentor application needs a quick update before accepting public 1:1 bookings."
+          : isKm
+            ? "គណនីអ្នកណែនាំរបស់អ្នកត្រូវបានផ្ទៀងផ្ទាត់រួចរាល់ — អ្នកអាចទទួលការកក់ម៉ោង 1:1 និងបង្កើតថ្នាក់បង្រៀន Live បានភ្លាមៗ។"
+            : "Your verified Mentor Account is active — manage 1:1 bookings and host live learning workshops.",
+      badge: isPending
+        ? isKm
+          ? "រង់ចាំអនុម័ត"
+          : "Pending Review"
+        : isRejected
+          ? isKm
+            ? "ត្រូវការកែប្រែ"
+            : "Needs Update"
+          : isKm
+            ? "បានផ្ទៀងផ្ទាត់"
+            : "Verified Mentor",
+    },
+    recruiter: {
+      icon: FiBriefcase,
+      pill: isKm ? "គណនីក្រុមហ៊ុន / អ្នកជ្រើសរើស (Recruiter)" : "Recruiter Account",
+      title: isReg
+        ? isKm
+          ? "បង្កើតគណនីក្រុមហ៊ុន (Recruiter Account) បានជោគជ័យ!"
+          : "Your Recruiter Account is Created!"
+        : isKm
+          ? "អ្នកកំពុងចូលប្រើក្នុងទម្រង់ គណនីក្រុមហ៊ុន (Recruiter)"
+          : "Signed in to your Recruiter Workspace",
+      desc: isPending
+        ? isKm
+          ? "គណនីនេះត្រូវបានកំណត់ជាក្រុមហ៊ុន/អ្នកជ្រើសរើស ហើយផ្ទាំង ATS ត្រូវបានបើក។ Admin កំពុងផ្ទៀងផ្ទាត់ក្រុមហ៊ុនរបស់អ្នក មុនពេលអាចប្រកាសការងារជាសាធារណៈ។"
+          : "Your Recruiter Workspace & ATS are ready. Administrators are verifying your company profile before unlocking public job postings."
+        : isKm
+          ? "គណនីក្រុមហ៊ុនរបស់អ្នកត្រូវបានផ្ទៀងផ្ទាត់រួចរាល់ — អ្នកអាចប្រកាសការងារ/កម្មសិក្សា និងពិនិត្យបេក្ខជនក្នុង ATS បានពេញលេញ។"
+          : "Your verified Recruiter Account is active — publish internships and manage applicants in your ATS pipeline.",
+      badge: isPending
+        ? isKm
+          ? "រង់ចាំផ្ទៀងផ្ទាត់"
+          : "Pending Review"
+        : isKm
+          ? "ផ្ទៀងផ្ទាត់ហើយ"
+          : "Verified Employer",
+    },
+    admin: {
+      icon: FiShield,
+      pill: isKm ? "គណនី Super Admin" : "Super Admin Account",
+      title: isKm
+        ? "អ្នកកំពុងចូលប្រើក្នុងទម្រង់ អ្នកគ្រប់គ្រងប្រព័ន្ធ (Super Admin)"
+        : "Signed in as Super Administrator",
+      desc: isKm
+        ? "អ្នកមានសិទ្ធិពេញលេញក្នុងការអនុម័ត Mentor, ផ្ទៀងផ្ទាត់ក្រុមហ៊ុន, គ្រប់គ្រងវគ្គសិក្សា និងពិនិត្យសុវត្ថិភាពប្រព័ន្ធ។"
+        : "Full governance privileges active for mentor approvals, company verification, course moderation, and security audits.",
+      badge: "SuperAdmin",
+    },
+  };
+
+  const info = copyByRole[role] || copyByRole.student;
+  const RoleIcon = info.icon;
+
+  return (
+    <section
+      className={`sc-banner-glass sc-role-welcome-banner role-${role}`}
+      role="status"
+      aria-live="polite"
+    >
+      <div className="sc-2fa-banner-main">
+        <div className="sc-banner-icon-wrap" aria-hidden="true">
+          <RoleIcon />
+        </div>
+        <div className="sc-banner-content">
+          <div className="sc-2fa-title-row">
+            <span className={`sc-role-confirm-pill role-${role}`}>{info.pill}</span>
+            <span
+              className={`sc-role-status-chip ${
+                isPending ? "pending" : isRejected ? "rejected" : "verified"
+              }`}
+            >
+              {info.badge}
+            </span>
+          </div>
+          <h4>{info.title}</h4>
+          <p>{info.desc}</p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        className="sc-2fa-dismiss"
+        onClick={onDismiss}
+        aria-label={isKm ? "បិទសារបញ្ជាក់" : "Dismiss notice"}
+        title={isKm ? "បិទ" : "Dismiss"}
+      >
+        <FiX />
+      </button>
+    </section>
+  );
+};
+
 export default function Dashboard() {
   const { user } = useGlobleContext();
+  const location = useLocation();
   const { language, t } = useLanguage();
   const isKm = language === "km";
   const [data, setData] = useState(null);
@@ -467,6 +645,13 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [twoFactorStatus, setTwoFactorStatus] = useState(null);
   const [twoFactorDismissed, setTwoFactorDismissed] = useState(false);
+  const [authEvent, setAuthEvent] = useState(() => location.state?.authEvent || "");
+
+  useEffect(() => {
+    if (location.state?.authEvent) {
+      setAuthEvent(location.state.authEvent);
+    }
+  }, [location.state?.authEvent]);
 
   useEffect(() => {
     if (!user?.id) return undefined;
@@ -616,12 +801,13 @@ export default function Dashboard() {
 
     return (
       <main className="sc-dashboard">
-        <section className="sc-dashboard-hero">
+        <section className="sc-dashboard-hero sc-dashboard-hero--recruiter">
           <AntigravityField variant="subtle" />
           <div className="container sc-dashboard-hero-inner">
             <div>
-              <p className="sc-dash-kicker">
-                {isKm ? "ផ្ទាំងការងារអ្នកជ្រើសរើស" : "Recruiter Workspace"}
+              <p className="sc-dash-kicker sc-dash-kicker--recruiter">
+                <FiBriefcase />{" "}
+                {isKm ? "គណនីក្រុមហ៊ុន · ផ្ទាំងជ្រើសរើសបុគ្គលិក" : "Recruiter Account · Hiring Workspace"}
               </p>
               <h1>{t("refresh.greeting", { name: firstName })}</h1>
               <p>
@@ -645,7 +831,7 @@ export default function Dashboard() {
             <aside className="sc-profile-progress">
               <span>{isKm ? "កម្រងព័ត៌មានក្រុមហ៊ុន" : "Company Profile"}</span>
               <strong className="sc-profile-title-text">
-                {company?.name || user?.recruiterCompany || "Angkor Tech Ventures"}
+                {company?.name || user?.company || (isKm ? "ក្រុមហ៊ុនរបស់អ្នក" : "Your Company")}
               </strong>
               <p style={{ margin: "4px 0 16px", color: "var(--soft)", fontSize: "0.88rem" }}>
                 {company?.industry || (isKm ? "បច្ចេកវិទ្យា និងនវានុវត្តន៍" : "Tech & Innovation")} ·{" "}
@@ -659,6 +845,13 @@ export default function Dashboard() {
         </section>
 
         <div className="container sc-dashboard-content">
+          <RoleWelcomeBanner
+            role="recruiter"
+            authEvent={authEvent}
+            verificationStatus={isCompanyVerified ? "verified" : "pending"}
+            isKm={isKm}
+            onDismiss={() => setAuthEvent("")}
+          />
           {showTwoFactorBanner && (
             <TwoFactorSecurityBanner
               status={twoFactorStatus}
@@ -667,7 +860,7 @@ export default function Dashboard() {
             />
           )}
           {/* Company Verification Banner */}
-          {company && !isCompanyVerified ? (
+          {!authEvent && company && !isCompanyVerified ? (
             <div className="sc-banner-glass pending">
               <div className="sc-banner-icon-wrap">
                 <FiAlertTriangle />
@@ -968,6 +1161,7 @@ export default function Dashboard() {
   if (effectiveRole === "mentor") {
     const mentorApp = data?.mentorApplication || {};
     const isMentorPending = mentorApp.status === "pending";
+    const isMentorRejected = mentorApp.status === "rejected";
     const mentorStats = [
       [FiCalendar, widgets.pendingBookings || 0, isKm ? "ការកក់ម៉ោងរង់ចាំ" : "Pending Bookings", "/mentorship"],
       [FiUsers, widgets.activeMentees || 0, isKm ? "សិស្សកំពុងណែនាំ" : "Active Mentees", "/mentorship"],
@@ -977,12 +1171,13 @@ export default function Dashboard() {
 
     return (
       <main className="sc-dashboard">
-        <section className="sc-dashboard-hero">
+        <section className="sc-dashboard-hero sc-dashboard-hero--mentor">
           <AntigravityField variant="subtle" />
           <div className="container sc-dashboard-hero-inner">
             <div>
-              <p className="sc-dash-kicker">
-                {isKm ? "ផ្ទាំងការងារអ្នកណែនាំ" : "Mentor Workspace"}
+              <p className="sc-dash-kicker sc-dash-kicker--mentor">
+                <FiAward />{" "}
+                {isKm ? "គណនីអ្នកណែនាំ 1:1 · ផ្ទាំងណែនាំ" : "Mentor Account · 1:1 Workspace"}
               </p>
               <h1>{t("refresh.greeting", { name: firstName })}</h1>
               <p>
@@ -1007,13 +1202,12 @@ export default function Dashboard() {
               <span>{isKm ? "តួនាទីអ្នកណែនាំ" : "Mentor Specialization"}</span>
               <strong className="sc-profile-title-text">
                 {!mentorApp.professional_title || mentorApp.professional_title.toLowerCase() === "beginner"
-                  ? isKm
-                    ? "អ្នកណែនាំជំនាញ Full-Stack & Cloud"
-                    : "Senior Full-Stack & Cloud Mentor"
+                  ? user?.profession ||
+                    (isKm ? "អ្នកណែនាំសហគមន៍" : "Community Mentor")
                   : mentorApp.professional_title}
               </strong>
               <p style={{ margin: "4px 0 16px", color: "var(--soft)", fontSize: "0.88rem" }}>
-                {isKm ? "ម៉ោងណែនាំបត់បែន (Flexible schedule)" : mentorApp.availability || "Flexible schedule"}
+                {mentorApp.availability || (isKm ? "ម៉ោងណែនាំបត់បែន (Flexible schedule)" : "Flexible schedule")}
               </p>
               <Link to="/profile">
                 {t("refresh.editProfile")} <FiArrowRight />
@@ -1023,6 +1217,13 @@ export default function Dashboard() {
         </section>
 
         <div className="container sc-dashboard-content">
+          <RoleWelcomeBanner
+            role="mentor"
+            authEvent={authEvent}
+            verificationStatus={mentorApp.status || "approved"}
+            isKm={isKm}
+            onDismiss={() => setAuthEvent("")}
+          />
           {showTwoFactorBanner && (
             <TwoFactorSecurityBanner
               status={twoFactorStatus}
@@ -1031,7 +1232,7 @@ export default function Dashboard() {
             />
           )}
           {/* Mentor Verification Banner */}
-          {isMentorPending && (
+          {!authEvent && isMentorPending && (
             <div className="sc-banner-glass pending">
               <div className="sc-banner-icon-wrap">
                 <FiClock />
@@ -1051,6 +1252,29 @@ export default function Dashboard() {
               <span className="sc-banner-badge">
                 <FiClock /> {isKm ? "រង់ចាំអនុម័ត" : "Pending Review"}
               </span>
+            </div>
+          )}
+          {!authEvent && isMentorRejected && (
+            <div className="sc-banner-glass pending">
+              <div className="sc-banner-icon-wrap">
+                <FiAlertTriangle />
+              </div>
+              <div className="sc-banner-content">
+                <h4>
+                  {isKm
+                    ? "ពាក្យស្នើសុំអ្នកណែនាំត្រូវការកែសម្រួលបន្ថែម"
+                    : "Mentor Application Needs Updates"}
+                </h4>
+                <p>
+                  {mentorApp.rejection_reason ||
+                    (isKm
+                      ? "សូមពិនិត្យព័ត៌មានជំនាញ និងដាក់ស្នើម្តងទៀតនៅទំព័រ Mentorship។"
+                      : "Please update your credentials and resubmit your mentor application.")}
+                </p>
+              </div>
+              <Link to="/mentorship" className="sc-2fa-cta">
+                {isKm ? "ដាក់ស្នើម្តងទៀត" : "Resubmit"} <FiArrowRight />
+              </Link>
             </div>
           )}
 
@@ -1269,12 +1493,13 @@ export default function Dashboard() {
 
     return (
       <main className="sc-dashboard">
-        <section className="sc-dashboard-hero">
+        <section className="sc-dashboard-hero sc-dashboard-hero--admin">
           <AntigravityField variant="subtle" />
           <div className="container sc-dashboard-hero-inner">
             <div>
-              <p className="sc-dash-kicker">
-                {isKm ? "ផ្ទាំងគ្រប់គ្រងប្រព័ន្ធ" : "Admin Governance"}
+              <p className="sc-dash-kicker sc-dash-kicker--admin">
+                <FiShield />{" "}
+                {isKm ? "គណនី Super Admin · ផ្ទាំងគ្រប់គ្រងប្រព័ន្ធ" : "Super Admin · Governance"}
               </p>
               <h1>{t("refresh.greeting", { name: firstName })}</h1>
               <p>
@@ -1306,6 +1531,13 @@ export default function Dashboard() {
         </section>
 
         <div className="container sc-dashboard-content">
+          <RoleWelcomeBanner
+            role="admin"
+            authEvent={authEvent}
+            verificationStatus="verified"
+            isKm={isKm}
+            onDismiss={() => setAuthEvent("")}
+          />
           {showTwoFactorBanner && (
             <TwoFactorSecurityBanner
               status={twoFactorStatus}
@@ -1437,11 +1669,14 @@ export default function Dashboard() {
 
   return (
     <main className="sc-dashboard">
-      <section className="sc-dashboard-hero">
+      <section className="sc-dashboard-hero sc-dashboard-hero--student">
         <AntigravityField variant="subtle" />
         <div className="container sc-dashboard-hero-inner">
           <div>
-            <p className="sc-dash-kicker">{t("refresh.workspace")}</p>
+            <p className="sc-dash-kicker sc-dash-kicker--student">
+              <FiBookOpen />{" "}
+              {isKm ? "គណនីសិស្ស · ផ្ទាំងសិក្សា" : "Student Account · Learning Workspace"}
+            </p>
             <h1>{t("refresh.greeting", { name: firstName })}</h1>
             <p>{t("refresh.dashboardText")}</p>
             <div className="sc-dashboard-actions">
@@ -1480,6 +1715,13 @@ export default function Dashboard() {
       </section>
 
       <div className="container sc-dashboard-content">
+        <RoleWelcomeBanner
+          role="student"
+          authEvent={authEvent}
+          verificationStatus="verified"
+          isKm={isKm}
+          onDismiss={() => setAuthEvent("")}
+        />
         {showTwoFactorBanner && (
           <TwoFactorSecurityBanner
             status={twoFactorStatus}

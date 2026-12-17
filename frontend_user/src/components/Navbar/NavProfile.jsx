@@ -12,10 +12,12 @@ export const NavProfile = ({ user = {}, onLogout }) => {
   const [pendingSkillRequests, setPendingSkillRequests] = useState(0);
   const containerRef = useRef(null);
   const reduceMotion = useReducedMotion();
-  const role = user.role || "member";
+  const role = user.role || "student";
   const { t, language } = useLanguage();
   const isKm = language === "km";
-  const roleLabel = t(`profile.${role}`) || role;
+  const isPendingVerification =
+    (role === "mentor" && user.mentorVerificationStatus === "pending") ||
+    (role === "recruiter" && user.companyVerificationStatus === "pending");
   const compactRoleLabel =
     role === "student"
       ? isKm
@@ -31,7 +33,41 @@ export const NavProfile = ({ user = {}, onLogout }) => {
             : "Recruiter"
           : role === "admin"
             ? "Admin"
-            : roleLabel;
+            : role;
+  const roleLabel =
+    role === "student"
+      ? isKm
+        ? "គណនីសិស្ស"
+        : "Student Account"
+      : role === "mentor"
+        ? isKm
+          ? "គណនីអ្នកណែនាំ"
+          : "Mentor Account"
+        : role === "recruiter"
+          ? isKm
+            ? "គណនីក្រុមហ៊ុន"
+            : "Recruiter Account"
+          : role === "admin"
+            ? isKm
+              ? "អ្នកគ្រប់គ្រង"
+              : "Super Admin"
+            : t(`profile.${role}`) || role;
+  const workspaceLabel =
+    role === "admin"
+      ? isKm
+        ? "ផ្ទាំងបញ្ជា Admin"
+        : "Admin Workspace"
+      : role === "mentor"
+        ? isKm
+          ? "ផ្ទាំងអ្នកណែនាំ (Mentor)"
+          : "Mentor Workspace"
+        : role === "recruiter"
+          ? isKm
+            ? "ផ្ទាំងក្រុមហ៊ុន (Recruiter)"
+            : "Recruiter Workspace"
+          : isKm
+            ? "ផ្ទាំងសិក្សា (Student)"
+            : "Student Workspace";
 
   // Click outside and Escape key handler
   useEffect(() => {
@@ -59,7 +95,7 @@ export const NavProfile = ({ user = {}, onLogout }) => {
   }, [open]);
 
   const refreshPendingSkillRequests = useCallback(async () => {
-    if (!user?.id) {
+    if (!user?.id || user?.role !== "student") {
       setPendingSkillRequests(0);
       return;
     }
@@ -154,11 +190,16 @@ export const NavProfile = ({ user = {}, onLogout }) => {
                 {user.fullName || user.email}
               </strong>
               <div className="profile-menu-header-meta">
-                <span className="profile-role-badge">{roleLabel}</span>
-                {user.email && (
-                  <span className="profile-email-sub">{user.email}</span>
+                <span className={`profile-role-badge role-${role}`}>{roleLabel}</span>
+                {isPendingVerification && (
+                  <span className="profile-status-pill pending">
+                    {isKm ? "រង់ចាំអនុម័ត" : "Pending"}
+                  </span>
                 )}
               </div>
+              {user.email && (
+                <span className="profile-email-sub">{user.email}</span>
+              )}
             </div>
           </div>
           <div className="profile-menu-divider" />
@@ -166,52 +207,66 @@ export const NavProfile = ({ user = {}, onLogout }) => {
           {/* 1-Click Role-Aware Workspace Jump */}
           <Link
             to={role === "admin" ? "/admin" : "/dashboard"}
-            className="profile-menu-item profile-menu-item-highlight"
+            className={`profile-menu-item profile-menu-item-highlight role-${role}`}
             onClick={() => setOpen(false)}
           >
-            {isKm
-              ? role === "admin"
-                ? "ផ្ទាំងបញ្ជា Admin (Workspace)"
-                : "ផ្ទាំងការងារ (Workspace)"
-              : role === "admin"
-                ? "Admin Workspace"
-                : "My Workspace"}
+            {workspaceLabel}
           </Link>
           <Link
             to="/profile"
             className="profile-menu-item"
             onClick={() => setOpen(false)}
           >
-            {t("profile.profile")}
+            {role === "recruiter"
+              ? isKm
+                ? "ប្រវត្តិរូបក្រុមហ៊ុន"
+                : "Company Profile"
+              : role === "mentor"
+                ? isKm
+                  ? "ប្រវត្តិរូបអ្នកណែនាំ"
+                  : "Mentor Profile"
+                : t("profile.profile")}
           </Link>
-          <Link
-            to="/cv-studio"
-            className="profile-menu-item"
-            onClick={() => setOpen(false)}
-            style={{ fontWeight: 700, color: "#2563eb" }}
-          >
-            <span style={{ display: "inline-flex", alignItems: "center", gap: "7px" }}>
-              <FiFileText />
-              {isKm ? "បង្កើត CV ឥតគិតថ្លៃ (Free PDF)" : "Free CV & PDF Builder"}
-            </span>
-          </Link>
-          <Link
-            to="/settings"
-            className="profile-menu-item"
-            onClick={() => setOpen(false)}
-          >
-            {t("profile.settings")}
-          </Link>
-          <Link
-            to="/skill-requests"
-            className="profile-menu-item"
-            onClick={() => setOpen(false)}
-          >
-            <span>{t("profile.skillRequests")}</span>
-            {pendingSkillRequests > 0 && (
-              <span className="profile-menu-badge">{pendingSkillRequests}</span>
-            )}
-          </Link>
+
+          {role === "student" && (
+            <>
+              <Link
+                to="/cv-studio"
+                className="profile-menu-item"
+                onClick={() => setOpen(false)}
+                style={{ fontWeight: 700, color: "#2563eb" }}
+              >
+                <span style={{ display: "inline-flex", alignItems: "center", gap: "7px" }}>
+                  <FiFileText />
+                  {isKm ? "បង្កើត CV ឥតគិតថ្លៃ (Free PDF)" : "Free CV & PDF Builder"}
+                </span>
+              </Link>
+              <Link
+                to="/skill-requests"
+                className="profile-menu-item"
+                onClick={() => setOpen(false)}
+              >
+                <span>{t("profile.skillRequests")}</span>
+                {pendingSkillRequests > 0 && (
+                  <span className="profile-menu-badge">{pendingSkillRequests}</span>
+                )}
+              </Link>
+              <Link
+                to="/my-applications"
+                className="profile-menu-item"
+                onClick={() => setOpen(false)}
+              >
+                {t("profile.myApplications")}
+              </Link>
+              <Link
+                to="/courses"
+                className="profile-menu-item"
+                onClick={() => setOpen(false)}
+              >
+                {t("profile.myCourses")}
+              </Link>
+            </>
+          )}
 
           {role === "recruiter" && (
             <>
@@ -277,38 +332,12 @@ export const NavProfile = ({ user = {}, onLogout }) => {
             </>
           )}
 
-          {role === "student" && (
-            <>
-              <Link
-                className="profile-menu-item"
-                to="/jobs"
-                onClick={() => setOpen(false)}
-              >
-                {t("profile.exploreInternships")}
-              </Link>
-              <Link
-                to="/my-applications"
-                className="profile-menu-item"
-                onClick={() => setOpen(false)}
-              >
-                {t("profile.myApplications")}
-              </Link>
-              <Link
-                to="/courses"
-                className="profile-menu-item"
-                onClick={() => setOpen(false)}
-              >
-                {t("profile.myCourses")}
-              </Link>
-            </>
-          )}
-
           <Link
-            to="/forum"
+            to="/settings"
             className="profile-menu-item"
             onClick={() => setOpen(false)}
           >
-            {t("profile.communityForum")}
+            {t("profile.settings")}
           </Link>
 
           <button

@@ -153,7 +153,8 @@ const globalSearch = async (req, res, next) => {
     // (Only active verified mentors with approved profile)
     // -------------------------------------------------------------
     if (type === "all" || type === "mentors") {
-      let sqlWhere = "WHERE u.role = 'mentor' AND u.is_active = 1 AND u.is_verified = 1";
+      let sqlWhere =
+        "WHERE u.role = 'mentor' AND u.is_active = 1 AND u.is_verified = 1 AND NOT EXISTS (SELECT 1 FROM mentor_applications ma_unv WHERE ma_unv.user_id = u.id AND ma_unv.status <> 'approved')";
       const params = [];
 
       if (hasQuery) {

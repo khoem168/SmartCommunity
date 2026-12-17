@@ -116,13 +116,22 @@ const parseSkills = (value) => {
 
 const sanitizeUser = (row) => {
   if (!row) return null;
+  const resolvedRole = normalizeRole(row.role, true);
+  const mentorVerificationStatus =
+    row.mentor_verification_status ||
+    row.mentorVerificationStatus ||
+    (resolvedRole === "mentor" ? "approved" : null);
+  const companyVerificationStatus =
+    row.company_verification_status ||
+    row.companyVerificationStatus ||
+    (resolvedRole === "recruiter" ? "pending" : null);
 
   return {
     id: row.id,
     email: row.email,
     fullName: row.full_name || row.fullName,
     phone: row.phone,
-    role: normalizeRole(row.role, true),
+    role: resolvedRole,
     bio: row.bio,
     avatarUrl: row.avatar_url || row.avatarUrl || "",
     skills: parseSkills(row.skills),
@@ -139,6 +148,8 @@ const sanitizeUser = (row) => {
     isVerified: Boolean(row.is_verified),
     isActive: Boolean(row.is_active),
     authProvider: row.auth_provider || "local",
+    mentorVerificationStatus,
+    companyVerificationStatus,
     createdAt: row.created_at,
   };
 };

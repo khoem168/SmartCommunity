@@ -48,8 +48,10 @@ const Login = () => {
     setError("");
     setLoading(true);
     try {
-      await loginWithPasskey({ rememberMe: remember });
-      navigate(redirectTo);
+      const signedInUser = await loginWithPasskey({ rememberMe: remember });
+      navigate(redirectTo, {
+        state: { authEvent: "signed_in", accountRole: signedInUser?.role },
+      });
     } catch (err) {
       if (err.name !== "NotAllowedError" && err.name !== "AbortError") {
         setError(err.message || (isKm ? "មិនអាចចូលដោយ Passkey បានទេ។" : "Couldn't sign in with a passkey."));
@@ -95,7 +97,9 @@ const Login = () => {
         setPassword("");
         return;
       }
-      navigate(redirectTo);
+      navigate(redirectTo, {
+        state: { authEvent: "signed_in", accountRole: result?.role },
+      });
     } catch (err) {
       setError(err.message || t("auth.loginError"));
       setNeedsVerification(err.code === "EMAIL_NOT_VERIFIED");
@@ -117,7 +121,9 @@ const Login = () => {
         setChallenge(result);
         return;
       }
-      navigate(redirectTo);
+      navigate(redirectTo, {
+        state: { authEvent: "signed_in", accountRole: result?.role },
+      });
     } catch (err) {
       setError(err.message || t("auth.googleError"));
     } finally {
@@ -142,7 +148,11 @@ const Login = () => {
               setChallenge(null);
               setTelegramApproval(approval);
             }}
-            onSuccess={(notice) => navigate(redirectTo, notice ? { state: { notice } } : undefined)}
+            onSuccess={(notice) =>
+              navigate(redirectTo, {
+                state: { authEvent: "signed_in", ...(notice ? { notice } : {}) },
+              })
+            }
             onCancel={() => {
               setChallenge(null);
               navigate(location.pathname + location.search, { replace: true, state: null });
@@ -151,7 +161,9 @@ const Login = () => {
         ) : telegramApproval ? (
           <TelegramApprovalStep
             approval={telegramApproval}
-            onSuccess={() => navigate(redirectTo)}
+            onSuccess={() =>
+              navigate(redirectTo, { state: { authEvent: "signed_in" } })
+            }
             onCancel={() => setTelegramApproval(null)}
           />
         ) : (

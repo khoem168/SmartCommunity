@@ -120,16 +120,30 @@ export default function MobileNavDrawer({
               <UserAvatar user={user} className="drawer-avatar" />
               <div className="drawer-profile-info">
                 <strong>{user.fullName || user.email}</strong>
-                <span className="drawer-role-tag">
+                <span className={`drawer-role-tag role-${user.role || "student"}`}>
                   {isKm
                     ? user.role === "recruiter"
-                      ? "អ្នកជ្រើសរើស"
+                      ? user.companyVerificationStatus === "pending"
+                        ? "គណនីក្រុមហ៊ុន · រង់ចាំអនុម័ត"
+                        : "គណនីក្រុមហ៊ុន / អ្នកជ្រើសរើស"
                       : user.role === "mentor"
-                        ? "គ្រូណែនាំ"
+                        ? user.mentorVerificationStatus === "pending"
+                          ? "គណនីអ្នកណែនាំ · រង់ចាំអនុម័ត"
+                          : "គណនីអ្នកណែនាំ 1:1"
                         : user.role === "admin"
-                          ? "អ្នកគ្រប់គ្រង"
-                          : "សិស្ស / សមាជិក"
-                    : user.role?.toUpperCase()}
+                          ? "អ្នកគ្រប់គ្រងប្រព័ន្ធ"
+                          : "គណនីសិស្ស / និស្សិត"
+                    : user.role === "recruiter"
+                      ? user.companyVerificationStatus === "pending"
+                        ? "RECRUITER · PENDING"
+                        : "RECRUITER ACCOUNT"
+                      : user.role === "mentor"
+                        ? user.mentorVerificationStatus === "pending"
+                          ? "MENTOR · PENDING"
+                          : "MENTOR ACCOUNT"
+                        : user.role === "admin"
+                          ? "SUPER ADMIN"
+                          : "STUDENT ACCOUNT"}
                 </span>
               </div>
             </div>

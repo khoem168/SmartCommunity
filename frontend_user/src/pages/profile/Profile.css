@@ -681,6 +681,39 @@
   border: 1px solid rgba(245, 179, 1, 0.25);
 }
 
+[data-theme="dark"] .verification-pill.pending {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fde68a;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.verification-pill.rejected {
+  background: rgba(239, 68, 68, 0.12);
+  color: #b91c1c;
+  border: 1px solid rgba(239, 68, 68, 0.28);
+}
+
+[data-theme="dark"] .verification-pill.rejected {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.36);
+}
+
+.recruiter-verification-alert.rejected {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.28);
+}
+
+.recruiter-verification-alert.rejected .rva-icon,
+.recruiter-verification-alert.rejected h4 {
+  color: #dc2626;
+}
+
+[data-theme="dark"] .recruiter-verification-alert.rejected .rva-icon,
+[data-theme="dark"] .recruiter-verification-alert.rejected h4 {
+  color: #fca5a5;
+}
+
 /* Recruiter Views */
 .company-logo-wrap {
   width: 96px;

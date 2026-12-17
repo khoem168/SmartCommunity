@@ -69,11 +69,17 @@ export const loginRequest = async ({ email, password, rememberMe = true }) => {
   throw lastError;
 };
 
-export const googleLoginRequest = async ({ credential, rememberMe = true }) =>
+export const googleLoginRequest = async ({ credential, rememberMe = true, role }) =>
   saveSession(
     await apiFetch("/auth/google", {
       method: "POST",
-      body: JSON.stringify({ credential, rememberMe, trustedDeviceToken: readTrustedDevice(), deviceId: deviceId() }),
+      body: JSON.stringify({
+        credential,
+        rememberMe,
+        ...(role ? { role } : {}),
+        trustedDeviceToken: readTrustedDevice(),
+        deviceId: deviceId(),
+      }),
     }),
     rememberMe,
   );

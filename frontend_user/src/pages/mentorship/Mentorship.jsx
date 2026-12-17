@@ -245,9 +245,9 @@ const Mentorship = () => {
               </Link>
             )}
             {user &&
-              user.role !== "mentor" &&
               user.role !== "admin" &&
-              (!application || application.status === "rejected") && (
+              ((user.role !== "mentor" && (!application || application.status === "rejected")) ||
+                (user.role === "mentor" && application?.status === "rejected")) && (
                 <button
                   className="btn primary"
                   type="button"

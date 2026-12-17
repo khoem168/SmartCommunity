@@ -326,7 +326,12 @@ const Register = () => {
       });
 
       if (result?.token) {
-        navigate(redirectTo);
+        navigate(redirectTo, {
+          state: {
+            authEvent: "registered",
+            accountRole: result?.user?.role || result?.requestedRole || formData.role,
+          },
+        });
         return;
       }
 
@@ -363,7 +368,11 @@ const Register = () => {
     setError("");
     setLoading(true);
     try {
-      const result = await googleLogin({ credential, rememberMe: true });
+      const result = await googleLogin({
+        credential,
+        rememberMe: true,
+        role: formData.role,
+      });
       if (result?.telegramApprovalRequired) {
         navigate("/login", { state: { telegramApproval: result } });
         return;
@@ -372,7 +381,12 @@ const Register = () => {
         navigate("/login", { state: { twoFactorChallenge: result } });
         return;
       }
-      navigate(redirectTo);
+      navigate(redirectTo, {
+        state: {
+          authEvent: "registered",
+          accountRole: result?.role || formData.role,
+        },
+      });
     } catch (err) {
       setError(err.message || t("auth.googleRegisterError"));
     } finally {
@@ -406,6 +420,34 @@ const Register = () => {
     mentor: isKm ? "ជំនាញឯកទេស & ផ្ទៀងផ្ទាត់" : "Expertise & Verification",
     recruiter: isKm ? "ព័ត៌មានក្រុមហ៊ុន & ផ្ទៀងផ្ទាត់" : "Company & Verification",
   };
+
+  const roleSummaryMeta = {
+    student: {
+      badge: isKm ? "គណនីសិស្ស (Student)" : "Student Account",
+      hint: isKm
+        ? "ចូលប្រើផ្ទាំងសិក្សា វគ្គសិក្សា ផ្លាស់ប្តូរជំនាញ (Skill Swap) បង្កើត PDF CV និងដាក់ពាក្យកម្មសិក្សាភ្លាមៗ។"
+        : "Unlocks Student Workspace, Courses, Peer Skill Swap, Free PDF CV Studio, and internship applications right away.",
+      submitLabel: isKm ? "បង្កើតគណនីសិស្ស" : "Create Student Account",
+      googleHint: isKm ? "ចុះឈ្មោះរហ័សដោយ Google ជាគណនីសិស្ស (Student)" : "Quick sign-up with Google as a Student",
+    },
+    mentor: {
+      badge: isKm ? "គណនីអ្នកណែនាំ 1:1 (Mentor)" : "Mentor Account",
+      hint: isKm
+        ? "បើកផ្ទាំងការងារអ្នកណែនាំ 1:1, ការកក់ម៉ោង និងថ្នាក់ Live (ស្ថិតក្នុងការពិនិត្យដោយ Admin មុនបង្ហាញសាធារណៈ)។"
+        : "Opens Mentor Workspace for 1:1 bookings & live workshops (starts in Pending Review until verified by Admin).",
+      submitLabel: isKm ? "បង្កើតគណនីអ្នកណែនាំ" : "Create Mentor Account",
+      googleHint: isKm ? "ចុះឈ្មោះរហ័សដោយ Google ជាគណនីអ្នកណែនាំ (Mentor)" : "Quick sign-up with Google as a Mentor",
+    },
+    recruiter: {
+      badge: isKm ? "គណនីក្រុមហ៊ុន / អ្នកជ្រើសរើស (Recruiter)" : "Recruiter Account",
+      hint: isKm
+        ? "បើកផ្ទាំងជ្រើសរើសបុគ្គលិក ATS និងប្រវត្តិរូបក្រុមហ៊ុន (Admin នឹងផ្ទៀងផ្ទាត់មុនពេលប្រកាសការងារសាធារណៈ)។"
+        : "Opens Recruiter Workspace, Company Profile & Candidate ATS (starts in Pending Verification before public job posting).",
+      submitLabel: isKm ? "បង្កើតគណនីក្រុមហ៊ុន" : "Create Recruiter Account",
+      googleHint: isKm ? "ចុះឈ្មោះរហ័សដោយ Google ជាគណនីក្រុមហ៊ុន (Recruiter)" : "Quick sign-up with Google as a Recruiter",
+    },
+  };
+  const activeRoleMeta = roleSummaryMeta[formData.role] || roleSummaryMeta.student;
 
   const stepsList = [
     {
@@ -498,7 +540,7 @@ const Register = () => {
                         key={rc.id}
                         type="button"
                         onClick={() => handleRoleSelect(rc.id)}
-                        className={`role-squircle-card ${selected ? "selected" : ""}`}
+                        className={`role-squircle-card role-${rc.id} ${selected ? "selected" : ""}`}
                         aria-pressed={selected}
                       >
                         <div className="role-card-icon-wrap">
@@ -516,6 +558,10 @@ const Register = () => {
                       </button>
                     );
                   })}
+                </div>
+                <div className={`role-selected-confirm-strip role-${formData.role}`} role="status" aria-live="polite">
+                  <span className="role-confirm-pill">{activeRoleMeta.badge}</span>
+                  <span className="role-confirm-text">{activeRoleMeta.hint}</span>
                 </div>
               </div>
 
@@ -816,7 +862,7 @@ const Register = () => {
                     <ButtonLoader>{t("auth.creatingAccount")}</ButtonLoader>
                   ) : (
                     <>
-                      <span>{t("auth.createAccount")}</span>
+                      <span>{activeRoleMeta.submitLabel}</span>
                       <FiArrowRight className="submit-arrow" />
                     </>
                   )}
@@ -831,6 +877,10 @@ const Register = () => {
               <div className="auth-divider">
                 <span>{t("auth.continueWith")}</span>
               </div>
+
+              <p className={`auth-google-role-hint role-${formData.role}`}>
+                {activeRoleMeta.googleHint}
+              </p>
 
               <div className="auth-google-wrapper">
                 <GoogleLoginButton

@@ -25,7 +25,9 @@ const {
 const userColumns = `
   id, email, full_name, phone, role, bio, avatar_url, skills, profession,
   company, experience_years, location, github_url, linkedin_url, career_goal,
-  interested_skills, is_verified, is_active, auth_provider, created_at
+  interested_skills, is_verified, is_active, auth_provider, created_at,
+  (SELECT ma.status FROM mentor_applications ma WHERE ma.user_id = users.id ORDER BY ma.created_at DESC LIMIT 1) AS mentor_verification_status,
+  (SELECT CASE WHEN cp.is_verified = 1 OR cp.verification_status = 'verified' THEN 'verified' ELSE COALESCE(cp.verification_status, 'pending') END FROM company_profiles cp WHERE cp.owner_id = users.id LIMIT 1) AS company_verification_status
 `;
 
 const normalizeEmail = (email) => String(email || "").trim().toLowerCase();
@@ -52,7 +54,7 @@ const buildAuthResponse = (row, rememberMe = false) => {
 // After the password (or Google) check: accounts with two-factor
 // authentication get a short-lived challenge instead of a session, unless
 // this browser was trusted within the last 30 days.
-const finishLogin = async (req, res, account, rememberMe) => {
+const finishLogin = async (req, res, account, rememberMe, extraPayload = {}) => {
   const trusted = await twoFactor.isTrustedDevice(account.id, req.body.trustedDeviceToken);
 
   if ((await twoFactor.isEnabled(account.id)) && !trusted) {
@@ -103,7 +105,10 @@ const finishLogin = async (req, res, account, rememberMe) => {
   }
 
   noteSignIn(req, account);
-  return res.json(buildAuthResponse(account, rememberMe));
+  return res.json({
+    ...buildAuthResponse(account, rememberMe),
+    ...extraPayload,
+  });
 };
 
 const pollTelegramApproval = async (req, res, next) => {
@@ -318,7 +323,8 @@ const register = async (req, res, next) => {
     const mentorExpertiseList = toSkillArray(mentorExpertise);
 
     const requestedRole = normalizeRole(role, false);
-    const normalizedRole = requestedRole === "mentor" ? "student" : requestedRole;
+    const normalizedRole = requestedRole;
+    const parsedExpYears = Math.max(0, Number.parseInt(mentorExperience, 10) || 0);
     const skills = JSON.stringify({
       teach: requestedRole === "mentor" && mentorExpertiseList.length ? mentorExpertiseList : teachList,
       learn: learnList,
@@ -331,9 +337,9 @@ const register = async (req, res, next) => {
       mentorTitle || jobTitle || experienceLevel || careerGoal || null;
     const [result] = await db.query(
       `INSERT INTO users
-       (email, password_hash, full_name, role, bio, skills, profession, company, location, career_goal,
+       (email, password_hash, full_name, role, bio, skills, profession, company, experience_years, location, career_goal,
         is_verified, is_active, auth_provider, email_verified_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'local', ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'local', ?)`,
       [
         email,
         passwordHash,
@@ -343,6 +349,7 @@ const register = async (req, res, next) => {
         skills,
         resolvedProfession,
         recruiterCompany || null,
+        requestedRole === "mentor" ? parsedExpYears : 0,
         location || null,
         careerGoal || null,
         verificationRequired ? 0 : 1,
@@ -354,7 +361,6 @@ const register = async (req, res, next) => {
       const expertise = Array.from(
         new Set([...mentorExpertiseList, ...teachList, ...candidateList]),
       );
-      const parsedExpYears = Math.max(0, Number.parseInt(mentorExperience, 10) || 0);
       await db.query(
         `INSERT INTO mentor_applications
          (user_id, professional_title, company, expertise, experience_years,
@@ -655,6 +661,7 @@ const googleLogin = async (req, res, next) => {
       return res.status(403).json({ error: "This account has been disabled." });
     }
 
+    let isNewUser = false;
     if (account) {
       await db.query(
         `UPDATE users
@@ -665,14 +672,53 @@ const googleLogin = async (req, res, next) => {
       );
       account = { ...account, is_verified: 1 };
     } else {
+      isNewUser = true;
+      const requestedRole = normalizeRole(req.body.role, false);
+      const fullName = String(payload.name || email.split("@")[0] || "Community Member").trim();
       const unusablePassword = await hashPassword(crypto.randomBytes(32).toString("hex"));
       const [result] = await db.query(
         `INSERT INTO users
          (email, password_hash, full_name, avatar_url, role, is_verified, is_active,
           auth_provider, google_id, email_verified_at)
-         VALUES (?, ?, ?, ?, 'student', 1, 1, 'google', ?, NOW())`,
-        [email, unusablePassword, payload.name || email, payload.picture || null, payload.sub],
+         VALUES (?, ?, ?, ?, ?, 1, 1, 'google', ?, NOW())`,
+        [email, unusablePassword, fullName, payload.picture || null, requestedRole, payload.sub],
       );
+
+      if (requestedRole === "mentor") {
+        await db.query(
+          `INSERT INTO mentor_applications
+           (user_id, professional_title, company, expertise, experience_years,
+            motivation, availability, status)
+           VALUES (?, ?, NULL, ?, 0, ?, 'Flexible schedule', 'pending')`,
+          [
+            result.insertId,
+            "Community Mentor",
+            JSON.stringify(["Mentorship"]),
+            "Registered as a Mentor via Google Sign-Up.",
+          ],
+        );
+      } else if (requestedRole === "recruiter") {
+        await db.query(
+          `INSERT INTO company_profiles
+           (owner_id, name, description, industry, contact_email, location, is_verified, verification_status)
+           VALUES (?, ?, ?, 'Technology', ?, 'Phnom Penh, Cambodia', 0, 'pending')
+           ON DUPLICATE KEY UPDATE name = VALUES(name)`,
+          [
+            result.insertId,
+            `${fullName}'s Company`.slice(0, 150),
+            "Partner company offering internship and career opportunities.",
+            email,
+          ],
+        );
+      }
+
+      securityAlerts.notifyNewUserSignup({
+        fullName,
+        email,
+        role: requestedRole,
+        req,
+      });
+
       const [created] = await db.query(
         `SELECT ${userColumns} FROM users WHERE id = ?`,
         [result.insertId],
@@ -681,7 +727,9 @@ const googleLogin = async (req, res, next) => {
     }
 
     await db.query("UPDATE users SET last_login = NOW() WHERE id = ?", [account.id]);
-    return await finishLogin(req, res, account, Boolean(req.body.rememberMe));
+    return await finishLogin(req, res, account, Boolean(req.body.rememberMe), {
+      isNewUser,
+    });
   } catch (err) {
     if (err.message?.toLowerCase().includes("token")) {
       return res.status(401).json({ error: "Google login token is invalid or expired." });

@@ -69,7 +69,10 @@ const getStats = async (req, res, next) => {
   try {
     const [users, mentors, courses, internships, exchanges] = await Promise.all([
       countTable("users", "is_active = 1"),
-      countTable("users", "role = 'mentor' AND is_active = 1"),
+      countTable(
+        "users",
+        "role = 'mentor' AND is_active = 1 AND NOT EXISTS (SELECT 1 FROM mentor_applications ma_unv WHERE ma_unv.user_id = users.id AND ma_unv.status <> 'approved')",
+      ),
       countTable("courses", "is_published = 1"),
       countTable("internships", "status = 'open'"),
       countTable("skill_exchanges", "status IN ('pending', 'accepted')"),
@@ -205,7 +208,7 @@ const getDashboard = async (req, res, next) => {
         [mentorStats],
       ] = await Promise.all([
         db.query(
-          "SELECT status, professional_title, availability FROM mentor_applications WHERE user_id = ? ORDER BY created_at DESC LIMIT 1",
+          "SELECT status, professional_title, availability, rejection_reason FROM mentor_applications WHERE user_id = ? ORDER BY created_at DESC LIMIT 1",
           [userId],
         ),
         db.query(
@@ -386,6 +389,10 @@ const getMentors = async (req, res, next) => {
               location, avatar_url
        FROM users
        WHERE role = 'mentor' AND is_active = 1
+         AND NOT EXISTS (
+           SELECT 1 FROM mentor_applications ma_unv
+           WHERE ma_unv.user_id = users.id AND ma_unv.status <> 'approved'
+         )
        ORDER BY experience_years DESC, full_name ASC`,
     );
 
@@ -1046,7 +1053,10 @@ const getAdminOverview = async (req, res, next) => {
     const [stats, [users], [applications]] = await Promise.all([
       Promise.all([
         countTable("users", "is_active = 1"),
-        countTable("users", "role = 'mentor' AND is_active = 1"),
+        countTable(
+        "users",
+        "role = 'mentor' AND is_active = 1 AND NOT EXISTS (SELECT 1 FROM mentor_applications ma_unv WHERE ma_unv.user_id = users.id AND ma_unv.status <> 'approved')",
+      ),
         countTable("internships", "status = 'open'"),
         countTable("skill_exchanges", "status IN ('pending', 'accepted')"),
         countTable("internship_applications"),
