@@ -213,16 +213,16 @@ const getDashboard = async (req, res, next) => {
         ),
         db.query(
           `SELECT m.id, m.topic, m.description, m.requested_time, m.duration_minutes,
-                  m.status, COALESCE(ms.meeting_link, '') AS meeting_link,
+                  m.status,
+                  COALESCE((
+                    SELECT ms.meeting_link FROM mentorship_sessions ms
+                    WHERE ms.mentorship_id = m.id
+                    ORDER BY ms.scheduled_time DESC LIMIT 1
+                  ), '') AS meeting_link,
                   student.id AS student_id, student.full_name AS student_name,
                   student.avatar_url AS student_avatar, student.email AS student_email
            FROM mentorships m
            JOIN users student ON student.id = m.student_id
-           LEFT JOIN mentorship_sessions ms ON ms.id = (
-             SELECT id FROM mentorship_sessions
-             WHERE mentorship_id = m.id
-             ORDER BY scheduled_time DESC LIMIT 1
-           )
            WHERE m.mentor_id = ?
            ORDER BY m.requested_time DESC LIMIT 6`,
           [userId],
