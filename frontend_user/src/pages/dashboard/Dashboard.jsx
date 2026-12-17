@@ -1199,7 +1199,26 @@ export default function Dashboard() {
             </div>
 
             <aside className="sc-profile-progress">
-              <span>{isKm ? "តួនាទីអ្នកណែនាំ" : "Mentor Specialization"}</span>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
+                <span>{isKm ? "តួនាទីអ្នកណែនាំ" : "Mentor Specialization"}</span>
+                <span
+                  className={`sc-role-status-chip ${
+                    isMentorPending ? "pending" : isMentorRejected ? "rejected" : "verified"
+                  }`}
+                >
+                  {isMentorPending
+                    ? isKm
+                      ? "រង់ចាំអនុម័ត"
+                      : "Pending Review"
+                    : isMentorRejected
+                      ? isKm
+                        ? "ត្រូវការកែប្រែ"
+                        : "Needs Update"
+                      : isKm
+                        ? "បានផ្ទៀងផ្ទាត់"
+                        : "Verified"}
+                </span>
+              </div>
               <strong className="sc-profile-title-text">
                 {!mentorApp.professional_title || mentorApp.professional_title.toLowerCase() === "beginner"
                   ? user?.profession ||
@@ -1813,7 +1832,7 @@ export default function Dashboard() {
                     const jTitle = isKm ? job.titleKm : rawJob.title;
                     const jLoc = isKm ? job.locationKm : rawJob.location;
                     return (
-                      <Link to="/jobs" key={rawJob.id} className="sc-job-row">
+                      <div key={rawJob.id} className="sc-job-row sc-job-row--actions">
                         <FiBriefcase />
                         <div>
                           <strong>{jTitle}</strong>
@@ -1821,8 +1840,21 @@ export default function Dashboard() {
                             {rawJob.company ? `${rawJob.company} · ${jLoc}` : jLoc}
                           </span>
                         </div>
-                        <FiArrowRight />
-                      </Link>
+                        <div className="sc-job-row-btns">
+                          <Link
+                            to={`/jobs?jobId=${rawJob.id}&detail=1`}
+                            className="sc-job-mini-btn outline"
+                          >
+                            {isKm ? "មើលលម្អិត" : "Read More"}
+                          </Link>
+                          <Link
+                            to={`/jobs?jobId=${rawJob.id}&apply=1`}
+                            className="sc-job-mini-btn primary"
+                          >
+                            {isKm ? "ដាក់ពាក្យ" : "Apply"}
+                          </Link>
+                        </div>
+                      </div>
                     );
                   })}
                 </div>

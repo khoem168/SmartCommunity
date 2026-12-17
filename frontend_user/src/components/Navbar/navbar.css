@@ -998,9 +998,6 @@
 }
 
 @media (max-width: 1220px) {
-  .profile-inline-role {
-    display: none;
-  }
   .nav-glass-header {
     padding: 0 12px;
     gap: 6px;
@@ -1033,12 +1030,19 @@
     font-size: 0.74rem;
   }
   .profile-text strong {
-    max-width: 86px;
+    max-width: 82px;
+  }
+  .profile-inline-role {
+    padding: 0 6px;
+    font-size: 0.65rem;
   }
 }
 
 /* Narrow Laptop / Landscape Tablet (1024px–1140px): Keep all 7 icons visible with 0px overflow */
 @media (max-width: 1140px) and (min-width: 1024px) {
+  .profile-inline-role {
+    display: none;
+  }
   .profile-text {
     display: none;
   }

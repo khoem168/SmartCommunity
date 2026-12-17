@@ -1984,4 +1984,65 @@
   color: #fca5a5;
 }
 
+.sc-job-row--actions {
+  grid-template-columns: auto 1fr auto;
+}
+
+.sc-job-row-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sc-job-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+
+.sc-job-mini-btn.outline {
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  color: var(--text, #0f172a);
+  background: transparent;
+}
+
+.sc-job-mini-btn.outline:hover {
+  border-color: #2563eb;
+  color: #2563eb;
+}
+
+[data-theme="dark"] .sc-job-mini-btn.outline {
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+.sc-job-mini-btn.primary {
+  background: #2563eb;
+  color: #ffffff;
+  border: 1px solid #2563eb;
+}
+
+.sc-job-mini-btn.primary:hover {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+@media (max-width: 560px) {
+  .sc-job-row--actions {
+    grid-template-columns: auto 1fr;
+  }
+  .sc-job-row-btns {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
+
 

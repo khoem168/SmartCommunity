@@ -35,6 +35,7 @@ import {
   updateSkillExchangeStatusRequest,
   confirmSkillExchangeCompletionRequest,
 } from "../../services/platformService";
+import { createConversation } from "../../services/messageService";
 import { getSocket } from "../../services/realtimeService";
 import RequestSwapModal from "./RequestSwapModal";
 import PostOfferModal from "./PostOfferModal";
@@ -60,14 +61,18 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Tab state (guests always browse Find Match; signed-in members can switch tabs)
+  const isRecruiter = user?.role === "recruiter";
+  const isMentor = user?.role === "mentor";
+  const isDirectMessageRole = isRecruiter || isMentor;
+
+  // Tab state (guests, recruiters & mentors focus on Member/Talent Match; students use all 3 swap tabs)
   const tabParam = searchParams.get("tab");
   const [activeTab, setActiveTab] = useState(
     ["match", "swaps", "sessions"].includes(tabParam)
       ? tabParam
       : initialTab,
   );
-  const currentTab = user ? activeTab : "match";
+  const currentTab = user && !isDirectMessageRole ? activeTab : "match";
 
   // Data states
   const [matches, setMatches] = useState([]);
@@ -94,6 +99,36 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
   const [decliningRequestId, setDecliningRequestId] = useState("");
   const [declineReasonById, setDeclineReasonById] = useState({});
   const [actionBusyId, setActionBusyId] = useState("");
+  const [messagingId, setMessagingId] = useState("");
+
+  const handleDirectMessage = async (member) => {
+    if (!user) {
+      navigate("/register");
+      return;
+    }
+    const numericId = Number(member?.id);
+    if (!Number.isInteger(numericId) || numericId <= 0) {
+      navigate("/messages");
+      return;
+    }
+    setMessagingId(String(member.id));
+    setError("");
+    try {
+      const response = await createConversation(numericId);
+      if (response?.conversationId) {
+        navigate(`/messages/${response.conversationId}`);
+      } else {
+        navigate("/messages");
+      }
+    } catch (err) {
+      setError(
+        err.message ||
+          (isKm ? "មិនអាចបើកការសន្ទនាបានទេ។" : "Unable to start a conversation."),
+      );
+    } finally {
+      setMessagingId("");
+    }
+  };
 
   // Sync tab with URL
   const handleTabChange = (newTab) => {
@@ -444,55 +479,97 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
         <div className="container hub-hero-inner">
           <div className="hub-hero-text">
             <div className="hub-eyebrow">
-              <IoSwapHorizontalOutline />
-              <span>{isKm ? "មជ្ឈមណ្ឌលដោះដូរជំនាញ" : "Unified Peer Learning"}</span>
+              {isRecruiter ? <IoPeopleOutline /> : isMentor ? <IoSchoolOutline /> : <IoSwapHorizontalOutline />}
+              <span>
+                {isRecruiter
+                  ? isKm
+                    ? "ស្វែងរកបេក្ខជន និងទេពកោសល្យ"
+                    : "Talent Discovery"
+                  : isMentor
+                    ? isKm
+                      ? "បណ្តាញសិស្ស និង Mentees"
+                      : "Student & Mentee Directory"
+                    : isKm
+                      ? "មជ្ឈមណ្ឌលដោះដូរជំនាញ"
+                      : "Unified Peer Learning"}
+              </span>
             </div>
             <h1>
-              {isKm
-                ? "រៀនសូត្រជាមួយគ្នា · ដោះដូរជំនាញ · ពង្រីកបណ្តាញ"
-                : "Learn Together · Exchange Skills · Grow Your Network"}
+              {isRecruiter
+                ? isKm
+                  ? "ស្វែងរកបេក្ខជនមានជំនាញ · ផ្ញើសារទាក់ទងផ្ទាល់"
+                  : "Discover Skilled Talent · Message Candidates Directly"
+                : isMentor
+                  ? isKm
+                    ? "ស្វែងរកសិស្ស · ណែនាំ 1:1 · ចែករំលែកបទពិសោធន៍"
+                    : "Connect with Mentees · Guide Student Growth"
+                  : isKm
+                    ? "រៀនសូត្រជាមួយគ្នា · ដោះដូរជំនាញ · ពង្រីកបណ្តាញ"
+                    : "Learn Together · Exchange Skills · Grow Your Network"}
             </h1>
             <p>
-              {isKm
-                ? "ស្វែងរកដៃគូសិក្សាដែលមានជំនាញបំពេញបន្ថែមគ្នាទៅវិញទៅមក រៀបចំម៉ោងណាត់រៀន និងតាមដានការរីកចម្រើនដោយផ្ទាល់។"
-                : "Match with students who teach what you want to learn, schedule peer study sessions, and track shared milestones."}
+              {isRecruiter
+                ? isKm
+                  ? "ពិនិត្យជំនាញរបស់សិស្សនិស្សិត ស្វែងរកបេក្ខជនសមស្របសម្រាប់ក្រុមហ៊ុនរបស់អ្នក និងផ្ញើសារណាត់សម្ភាសន៍ភ្លាមៗ។"
+                  : "Browse community learners by skill, review profiles, and message promising candidates directly."
+                : isMentor
+                  ? isKm
+                    ? "មើលជំនាញដែលសិស្សកំពុងចង់រៀន និងផ្ញើសារណែនាំ ឬអញ្ជើញពួកគាត់ចូលរួមវគ្គណែនាំ 1:1 របស់អ្នក។"
+                    : "Explore learners looking to grow in your areas of expertise and start a direct conversation."
+                  : isKm
+                    ? "ស្វែងរកដៃគូសិក្សាដែលមានជំនាញបំពេញបន្ថែមគ្នាទៅវិញទៅមក រៀបចំម៉ោងណាត់រៀន និងតាមដានការរីកចម្រើនដោយផ្ទាល់។"
+                    : "Match with students who teach what you want to learn, schedule peer study sessions, and track shared milestones."}
             </p>
           </div>
 
           <div className="hub-hero-cta">
-            <button
-              type="button"
-              className="btn primary hub-post-offer-btn"
-              onClick={() => {
-                if (!user) {
-                  navigate("/register");
-                  return;
-                }
-                setPostOfferOpen(true);
-              }}
-            >
-              <IoAddOutline />
-              {isKm ? "បង្ហោះការប្តូរជំនាញ" : "Post Skill Offer"}
-            </button>
+            {isRecruiter ? (
+              <Link to="/messages" className="btn primary hub-post-offer-btn">
+                <IoChatbubbleEllipsesOutline />
+                {isKm ? "ប្រអប់សារបេក្ខជន" : "Candidate Inbox"}
+              </Link>
+            ) : isMentor ? (
+              <Link to="/mentorship" className="btn primary hub-post-offer-btn">
+                <IoCalendarOutline />
+                {isKm ? "គ្រប់គ្រងការកក់ 1:1" : "Manage 1:1 Bookings"}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="btn primary hub-post-offer-btn"
+                onClick={() => {
+                  if (!user) {
+                    navigate("/register");
+                    return;
+                  }
+                  setPostOfferOpen(true);
+                }}
+              >
+                <IoAddOutline />
+                {isKm ? "បង្ហោះការប្តូរជំនាញ" : "Post Skill Offer"}
+              </button>
+            )}
           </div>
 
-          {/* Sleek 3-Step Peer Swap Guide inside Hero (Matches Courses Library) */}
-          <div className="hub-steps-strip" aria-label={isKm ? "របៀបផ្លាស់ប្តូរជំនាញ ៣ ជំហាន" : "3-step skill swap flow"}>
-            <div className="hub-step-chip">
-              <span>1</span>
-              <strong>{isKm ? "ជ្រើសដៃគូជំនាញ" : "Pick a skill partner"}</strong>
+          {/* Sleek 3-Step Guide inside Hero */}
+          {!isDirectMessageRole && (
+            <div className="hub-steps-strip" aria-label={isKm ? "របៀបផ្លាស់ប្តូរជំនាញ ៣ ជំហាន" : "3-step skill swap flow"}>
+              <div className="hub-step-chip">
+                <span>1</span>
+                <strong>{isKm ? "ជ្រើសដៃគូជំនាញ" : "Pick a skill partner"}</strong>
+              </div>
+              <i className="hub-step-arrow" aria-hidden="true">→</i>
+              <div className="hub-step-chip is-free">
+                <span>2</span>
+                <strong>{isKm ? "ផ្ញើសំណើប្តូរជំនាញ (ឥតគិតថ្លៃ)" : "Send a free swap request"}</strong>
+              </div>
+              <i className="hub-step-arrow" aria-hidden="true">→</i>
+              <div className="hub-step-chip">
+                <span>3</span>
+                <strong>{isKm ? "ណាត់ម៉ោងរៀន 1:1 ជាមួយគ្នា" : "Schedule a 1:1 session"}</strong>
+              </div>
             </div>
-            <i className="hub-step-arrow" aria-hidden="true">→</i>
-            <div className="hub-step-chip is-free">
-              <span>2</span>
-              <strong>{isKm ? "ផ្ញើសំណើប្តូរជំនាញ (ឥតគិតថ្លៃ)" : "Send a free swap request"}</strong>
-            </div>
-            <i className="hub-step-arrow" aria-hidden="true">→</i>
-            <div className="hub-step-chip">
-              <span>3</span>
-              <strong>{isKm ? "ណាត់ម៉ោងរៀន 1:1 ជាមួយគ្នា" : "Schedule a 1:1 session"}</strong>
-            </div>
-          </div>
+          )}
         </div>
       </section>
 
@@ -529,8 +606,8 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
 
       {/* 2. Main Content Views */}
       <div className="container hub-content">
-        {/* Signed-in Member Workspace Tabs (Cleanly placed in content flow, hidden for guests) */}
-        {user && (
+        {/* Signed-in Student Workspace Tabs (hidden for guests, recruiters & mentors) */}
+        {user && !isDirectMessageRole && (
           <nav className="hub-tabs-nav" aria-label="Skill Exchange Hub Sections">
             <div className="hub-tabs-bar glass">
               <button
@@ -748,7 +825,25 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
                           {isKm ? "មើល Profile" : "View Profile"}
                         </Link>
 
-                        {hasActiveRequest ? (
+                        {isDirectMessageRole ? (
+                          <button
+                            type="button"
+                            className="btn primary small"
+                            disabled={messagingId === String(match.id)}
+                            onClick={() => handleDirectMessage(match)}
+                          >
+                            {messagingId === String(match.id) ? (
+                              <ButtonLoader>
+                                {isKm ? "កំពុងបើកសារ..." : "Opening..."}
+                              </ButtonLoader>
+                            ) : (
+                              <>
+                                <IoChatbubbleEllipsesOutline />
+                                {isKm ? "ផ្ញើសារ" : "Message"}
+                              </>
+                            )}
+                          </button>
+                        ) : hasActiveRequest ? (
                           <button
                             type="button"
                             className="btn small secondary disabled"

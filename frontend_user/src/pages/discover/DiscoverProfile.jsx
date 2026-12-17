@@ -145,9 +145,11 @@ const DiscoverProfile = () => {
       ["pending", "accepted"].includes(request.status),
   );
 
+  const isDirectMessageRole = ["recruiter", "mentor"].includes(user?.role);
+
   useEffect(() => {
     const loadRequests = async () => {
-      if (!user) {
+      if (!user || isDirectMessageRole) {
         setRequests([]);
         return;
       }
@@ -158,7 +160,7 @@ const DiscoverProfile = () => {
     loadRequests().catch((err) =>
       setError(err.message || "Unable to load skill exchanges."),
     );
-  }, [user]);
+  }, [user, isDirectMessageRole]);
 
   const handleRequest = async () => {
     if (!user) {
@@ -304,29 +306,47 @@ const DiscoverProfile = () => {
             )}
 
             <div className="discover-actions">
-              <button
-                type="button"
-                className="btn primary small"
-                onClick={handleRequest}
-                disabled={Boolean(existingRequest)}
-              >
-                {existingRequest
-                  ? isKm
-                    ? "បានផ្ញើសំណើរួចហើយ"
-                    : existingRequest.status
-                  : isKm
-                    ? "ស្នើសុំប្តូរជំនាញ"
-                    : "Request skill exchange"}
-              </button>
-              <button
-                type="button"
-                className="btn outline small"
-                onClick={handleMessage}
-              >
-                {isKm ? "ផ្ញើសារ" : "Message"}
-              </button>
+              {isDirectMessageRole ? (
+                <button
+                  type="button"
+                  className="btn primary small"
+                  onClick={handleMessage}
+                >
+                  {isKm ? "ផ្ញើសារផ្ទាល់" : "Message"}
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="btn primary small"
+                    onClick={handleRequest}
+                    disabled={Boolean(existingRequest)}
+                  >
+                    {existingRequest
+                      ? isKm
+                        ? "បានផ្ញើសំណើរួចហើយ"
+                        : existingRequest.status
+                      : isKm
+                        ? "ស្នើសុំប្តូរជំនាញ"
+                        : "Request skill exchange"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn outline small"
+                    onClick={handleMessage}
+                  >
+                    {isKm ? "ផ្ញើសារ" : "Message"}
+                  </button>
+                </>
+              )}
               <Link className="btn outline small" to="/skill-exchange">
-                {isKm ? "ស្វែងរកដៃគូផ្សេងទៀត" : "Browse more matches"}
+                {isDirectMessageRole
+                  ? isKm
+                    ? "ត្រឡប់ទៅបញ្ជីសមាជិក"
+                    : "Browse more members"
+                  : isKm
+                    ? "ស្វែងរកដៃគូផ្សេងទៀត"
+                    : "Browse more matches"}
               </Link>
             </div>
           </section>

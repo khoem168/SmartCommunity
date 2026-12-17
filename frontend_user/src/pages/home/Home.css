@@ -1719,6 +1719,55 @@ html[data-language="km"] .ck-hero-title {
   margin-top: auto;
 }
 
+.ck-card-actions-row {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.ck-card-actions-row .ck-card-cta-full {
+  margin-top: 0;
+  padding: 0 12px;
+  font-size: 0.84rem;
+}
+
+.ck-card-cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: transparent;
+  color: var(--text-primary, #0f172a);
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.ck-card-cta-secondary:hover {
+  border-color: #2563eb;
+  color: #2563eb;
+  background: rgba(37, 99, 235, 0.06);
+}
+
+[data-theme="dark"] .ck-card-cta-secondary {
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+[data-theme="dark"] .ck-card-cta-secondary:hover {
+  border-color: #60a5fa;
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.14);
+}
+
 .ck-hub-card,
 .ck-job-card {
   display: flex;

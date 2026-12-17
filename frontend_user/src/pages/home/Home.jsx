@@ -35,9 +35,11 @@ import {
   FiClock,
   FiCode,
   FiExternalLink,
+  FiEye,
   FiFileText,
   FiLayers,
   FiMapPin,
+  FiMessageSquare,
   FiPlus,
   FiRepeat,
   FiSearch,
@@ -1085,8 +1087,17 @@ export default function Home() {
                   </p>
 
                   <Link to="/skill-exchange" className="ck-card-cta-full">
-                    <span>{isKm ? "ស្នើសុំប្តូរជំនាញ" : "Request Skill Swap"}</span>
-                    <FiArrowRight />
+                    {["recruiter", "mentor"].includes(user?.role) ? (
+                      <>
+                        <FiMessageSquare aria-hidden="true" />
+                        <span>{isKm ? "ផ្ញើសារ" : "Message"}</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>{isKm ? "ស្នើសុំប្តូរជំនាញ" : "Request Skill Swap"}</span>
+                        <FiArrowRight />
+                      </>
+                    )}
                   </Link>
                 </article>
               ))}
@@ -1116,7 +1127,9 @@ export default function Home() {
                   </div>
 
                   <h4 className="ck-card-title">
-                    <Link to="/jobs">{isKm ? job.titleKm : job.titleEn}</Link>
+                    <Link to={`/jobs?jobId=${job.id}&detail=1`}>
+                      {isKm ? job.titleKm : job.titleEn}
+                    </Link>
                   </h4>
 
                   <p className="ck-card-desc">
@@ -1125,10 +1138,32 @@ export default function Home() {
                       : `Verified internship focusing on ${job.skills.join(", ")} for portfolio-ready students.`}
                   </p>
 
-                  <Link to="/jobs" className="ck-card-cta-full">
-                    <span>{isKm ? "ដាក់ពាក្យជាមួយ PDF CV" : "Apply with PDF CV"}</span>
-                    <FiArrowRight />
-                  </Link>
+                  {!user || user.role === "student" ? (
+                    <div className="ck-card-actions-row">
+                      <Link
+                        to={`/jobs?jobId=${job.id}&detail=1`}
+                        className="ck-card-cta-secondary"
+                      >
+                        <FiEye aria-hidden="true" />
+                        <span>{isKm ? "មើលលម្អិត" : "Read More"}</span>
+                      </Link>
+                      <Link
+                        to={`/jobs?jobId=${job.id}&apply=1`}
+                        className="ck-card-cta-full"
+                      >
+                        <span>{isKm ? "ដាក់ពាក្យការងារ" : "Apply Job"}</span>
+                        <FiArrowRight />
+                      </Link>
+                    </div>
+                  ) : (
+                    <Link
+                      to={`/jobs?jobId=${job.id}&detail=1`}
+                      className="ck-card-cta-full"
+                    >
+                      <FiEye aria-hidden="true" />
+                      <span>{isKm ? "មើលលម្អិត" : "Read More"}</span>
+                    </Link>
+                  )}
                 </article>
               ))}
             </div>

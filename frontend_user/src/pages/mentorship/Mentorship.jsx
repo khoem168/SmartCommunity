@@ -293,6 +293,39 @@ const Mentorship = () => {
       </section>
 
       <section className="section container mentorship-content">
+        {user?.role === "mentor" && application?.status === "pending" && (
+          <div
+            role="status"
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "12px",
+              padding: "16px 20px",
+              marginBottom: "20px",
+              borderRadius: "16px",
+              background: "rgba(245, 158, 11, 0.1)",
+              border: "1px solid rgba(245, 158, 11, 0.3)",
+            }}
+          >
+            <div style={{ flex: "1 1 280px" }}>
+              <strong style={{ display: "block", marginBottom: "4px", color: "#d97706" }}>
+                {isKm
+                  ? "គណនីអ្នកណែនាំ 1:1 កំពុងរង់ចាំការផ្ទៀងផ្ទាត់ (Pending Admin Approval)"
+                  : "Your Mentor Account is Pending Admin Approval"}
+              </strong>
+              <span style={{ fontSize: "0.9rem", opacity: 0.9 }}>
+                {isKm
+                  ? "សូមបំពេញប្រវត្តិរូប និងជំនាញរបស់អ្នកឱ្យពេញលេញ។ ក្រោយ Admin អនុម័ត ឈ្មោះរបស់អ្នកនឹងបង្ហាញលើបញ្ជីអ្នកណែនាំ ហើយសិស្សអាចកក់ម៉ោង 1:1 បានភ្លាមៗ។"
+                  : "Complete your mentor profile and expertise now. Once approved by Admin, your profile will appear here and students can book 1:1 sessions with you."}
+              </span>
+            </div>
+            <Link to="/profile" className="btn outline small">
+              {isKm ? "បំពេញប្រវត្តិរូប Mentor" : "Complete Mentor Profile"}
+            </Link>
+          </div>
+        )}
         {error && <div className="auth-error">{error}</div>}
         {message && <div className="profile-success">{message}</div>}
 

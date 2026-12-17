@@ -17,6 +17,7 @@ import {
   FiSliders,
 } from "react-icons/fi";
 import { fetchGlobalSearch } from "../../services/searchService";
+import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
 import UserAvatar from "../../components/ui/UserAvatar";
 import {
@@ -53,6 +54,7 @@ function HighlightedText({ text = "", highlight = "" }) {
 export default function SearchResultsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { user } = useGlobleContext();
   const { language } = useLanguage();
   const isKm = language === "km";
 
@@ -780,7 +782,14 @@ export default function SearchResultsPage() {
                               {isKm ? "ភ្នំពេញ, កម្ពុជា" : skillUser.location}
                             </span>
                             <Link to={skillUser.route} className="btn btn-outline-sm">
-                              {isKm ? "ស្នើប្តូរជំនាញ" : "Request Swap"} <FiArrowRight />
+                              {["recruiter", "mentor"].includes(user?.role)
+                                ? isKm
+                                  ? "ផ្ញើសារ"
+                                  : "Message"
+                                : isKm
+                                  ? "ស្នើប្តូរជំនាញ"
+                                  : "Request Swap"}{" "}
+                              <FiArrowRight />
                             </Link>
                           </div>
                         </div>

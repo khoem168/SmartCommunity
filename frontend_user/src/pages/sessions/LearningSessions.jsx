@@ -68,7 +68,12 @@ const LearningSessions = () => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
+  const isKm = language === "km";
   const canCreate = ["mentor", "admin"].includes(user?.role);
+  const isUnverifiedMentor =
+    user?.role === "mentor" &&
+    Boolean(user?.mentorVerificationStatus) &&
+    user.mentorVerificationStatus !== "approved";
 
   const loadSessions = useCallback(async () => {
     setLoading(true);
@@ -222,9 +227,25 @@ const LearningSessions = () => {
                 <button
                   className="btn primary"
                   type="button"
-                  onClick={() => setCreateOpen(true)}
+                  disabled={isUnverifiedMentor}
+                  title={
+                    isUnverifiedMentor
+                      ? isKm
+                        ? "គណនីអ្នកណែនាំកំពុងរង់ចាំ Admin អនុម័ត មុនពេលបើកថ្នាក់ Live សាធារណៈ"
+                        : "Admin verification is required before hosting public live sessions"
+                      : undefined
+                  }
+                  onClick={() => {
+                    if (isUnverifiedMentor) return;
+                    setCreateOpen(true);
+                  }}
                 >
-                  <IoAddOutline /> {t("sessionsPage.createSession")}
+                  <IoAddOutline />{" "}
+                  {isUnverifiedMentor
+                    ? isKm
+                      ? "រង់ចាំ Admin អនុម័ត (Create Session)"
+                      : "Pending Admin Approval"
+                    : t("sessionsPage.createSession")}
                 </button>
               </div>
             )}
@@ -233,6 +254,40 @@ const LearningSessions = () => {
       </section>
 
       <section className="section container sessions-content">
+        {isUnverifiedMentor && (
+          <div
+            className="sessions-pending-mentor-notice"
+            role="status"
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "12px",
+              padding: "14px 18px",
+              marginBottom: "18px",
+              borderRadius: "14px",
+              background: "rgba(245, 158, 11, 0.1)",
+              border: "1px solid rgba(245, 158, 11, 0.3)",
+            }}
+          >
+            <div style={{ flex: "1 1 260px" }}>
+              <strong style={{ display: "block", marginBottom: "4px", color: "#d97706" }}>
+                {isKm
+                  ? "គណនីអ្នកណែនាំរបស់អ្នកកំពុងរង់ចាំការអនុម័ត (Pending Review)"
+                  : "Your Mentor Account is Pending Admin Verification"}
+              </strong>
+              <span style={{ fontSize: "0.88rem", opacity: 0.9 }}>
+                {isKm
+                  ? "ប៊ូតុងបង្កើតថ្នាក់ Live សាធារណៈនឹងបើកដំណើរការភ្លាមៗ បន្ទាប់ពី Admin ផ្ទៀងផ្ទាត់ប្រវត្តិរូបរបស់អ្នក។"
+                  : "Hosting public Live Sessions will unlock automatically once an administrator approves your mentor profile."}
+              </span>
+            </div>
+            <Link to="/profile" className="btn outline small">
+              {isKm ? "បំពេញប្រវត្តិរូប Mentor" : "Complete Mentor Profile"}
+            </Link>
+          </div>
+        )}
         {error && <div className="sessions-error">{error}</div>}
         <div className="sessions-toolbar">
           <label className="sessions-search">

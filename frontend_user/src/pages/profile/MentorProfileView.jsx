@@ -67,9 +67,9 @@ export default function MentorProfileView({
       setMentorApp(app);
 
       setForm({
-        professionalTitle: user.profession || app.professionalTitle || "Senior Software Engineer",
+        professionalTitle: user.profession || app.professionalTitle || "",
         company: user.company || app.company || "",
-        experienceYears: Number(user.experienceYears || app.experienceYears || 5),
+        experienceYears: Number(user.experienceYears ?? app.experienceYears ?? 0),
         bio: user.bio || app.motivation || "",
         availability: skillData.availability || app.availability || "Flexible schedule",
         linkedinUrl: user.linkedinUrl || app.linkedinUrl || "",
@@ -320,7 +320,7 @@ export default function MentorProfileView({
                   <input
                     type="number"
                     className="hub-input"
-                    min="1"
+                    min="0"
                     max="40"
                     value={form.experienceYears}
                     onChange={(e) => setForm({ ...form, experienceYears: e.target.value })}
