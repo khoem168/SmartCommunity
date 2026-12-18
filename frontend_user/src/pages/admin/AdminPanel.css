@@ -186,14 +186,30 @@
 }
 
 .admin-nav-item.is-active {
+  position: relative;
   background: linear-gradient(135deg, rgba(37, 99, 235, 0.14), rgba(14, 165, 233, 0.1));
   color: #2563eb;
   font-weight: 700;
 }
 
+.admin-nav-item.is-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 999px;
+  background: #2563eb;
+}
+
 [data-theme="dark"] .admin-nav-item.is-active {
   background: linear-gradient(135deg, rgba(59, 130, 246, 0.24), rgba(14, 165, 233, 0.14));
   color: #60a5fa;
+}
+
+[data-theme="dark"] .admin-nav-item.is-active::before {
+  background: #60a5fa;
 }
 
 .admin-nav-icon {
@@ -421,11 +437,24 @@
   border-radius: 999px;
   border: 1px solid #e2e8f0;
   background: #f8fafc;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.admin-profile-pill:hover {
+  border-color: #3b82f6;
+  background: #ffffff;
 }
 
 [data-theme="dark"] .admin-profile-pill {
   background: rgba(30, 41, 59, 0.55);
   border-color: rgba(71, 85, 105, 0.65);
+}
+
+[data-theme="dark"] .admin-profile-pill:hover {
+  border-color: #60a5fa;
+  background: rgba(30, 41, 59, 0.85);
 }
 
 .admin-profile-meta {
@@ -522,6 +551,175 @@
 
 .analytics-content-embedded {
   padding: 0 !important;
+}
+
+/* Executive Health Bar & KPI Polish */
+.admin-health-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.admin-health-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-health-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+}
+
+.admin-health-pill strong {
+  font-weight: 750;
+}
+
+.admin-health-pill.is-clickable {
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+.admin-health-pill.is-clickable:hover {
+  border-color: #3b82f6;
+  transform: translateY(-1px);
+}
+
+.admin-health-pill.is-ok {
+  border-color: rgba(16, 185, 129, 0.3);
+  background: rgba(16, 185, 129, 0.09);
+  color: #047857;
+}
+
+.admin-health-pill.is-warn {
+  border-color: rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.1);
+  color: #b45309;
+}
+
+.admin-health-pill.is-danger {
+  border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+}
+
+[data-theme="dark"] .admin-health-pill {
+  background: rgba(30, 41, 59, 0.65);
+  border-color: rgba(71, 85, 105, 0.6);
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .admin-health-pill.is-ok {
+  border-color: rgba(52, 211, 153, 0.32);
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+}
+
+[data-theme="dark"] .admin-health-pill.is-warn {
+  border-color: rgba(251, 191, 36, 0.35);
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+}
+
+[data-theme="dark"] .admin-health-pill.is-danger {
+  border-color: rgba(248, 113, 113, 0.45);
+  background: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+}
+
+.admin-stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  font-size: 1.15rem;
+}
+
+.admin-stat-icon.tone-blue {
+  background: rgba(59, 130, 246, 0.12);
+  color: #2563eb;
+}
+.admin-stat-icon.tone-rose {
+  background: rgba(239, 68, 68, 0.12);
+  color: #dc2626;
+}
+.admin-stat-icon.tone-amber {
+  background: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+}
+.admin-stat-icon.tone-purple {
+  background: rgba(139, 92, 246, 0.13);
+  color: #7c3aed;
+}
+.admin-stat-icon.tone-emerald {
+  background: rgba(16, 185, 129, 0.13);
+  color: #059669;
+}
+.admin-stat-icon.tone-cyan {
+  background: rgba(6, 182, 212, 0.13);
+  color: #0891b2;
+}
+
+[data-theme="dark"] .admin-stat-icon.tone-blue { color: #60a5fa; background: rgba(59, 130, 246, 0.2); }
+[data-theme="dark"] .admin-stat-icon.tone-rose { color: #f87171; background: rgba(239, 68, 68, 0.2); }
+[data-theme="dark"] .admin-stat-icon.tone-amber { color: #fbbf24; background: rgba(245, 158, 11, 0.2); }
+[data-theme="dark"] .admin-stat-icon.tone-purple { color: #a78bfa; background: rgba(139, 92, 246, 0.2); }
+[data-theme="dark"] .admin-stat-icon.tone-emerald { color: #34d399; background: rgba(16, 185, 129, 0.2); }
+[data-theme="dark"] .admin-stat-icon.tone-cyan { color: #22d3ee; background: rgba(6, 182, 212, 0.2); }
+
+.admin-stat-sub {
+  margin-top: 6px;
+  font-size: 0.77rem;
+  color: #64748b;
+}
+
+[data-theme="dark"] .admin-stat-sub {
+  color: #94a3b8;
+}
+
+.admin-caught-up-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-caught-up-icon {
+  font-size: 1.55rem;
+  color: #10b981;
+  flex-shrink: 0;
+}
+
+.admin-caught-up-inner strong {
+  display: block;
+  font-size: 0.9rem;
+  color: #0f172a;
+}
+
+.admin-caught-up-inner p {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+[data-theme="dark"] .admin-caught-up-inner strong {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .admin-caught-up-inner p {
+  color: #94a3b8;
 }
 
 /* Cards, Stats, Toolbars & Tables */

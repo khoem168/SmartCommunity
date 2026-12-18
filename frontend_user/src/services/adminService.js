@@ -87,6 +87,12 @@ export const deleteAdminInternship = (internshipId) =>
 export const fetchAdminCourses = (filters) =>
   apiFetch(`/admin/courses${queryString(filters)}`);
 
+export const createAdminCourse = (payload) =>
+  apiFetch("/admin/courses", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
 export const updateAdminCourse = (courseId, updates) =>
   apiFetch(`/admin/courses/${courseId}`, {
     method: "PATCH",
@@ -95,6 +101,19 @@ export const updateAdminCourse = (courseId, updates) =>
 
 export const deleteAdminCourse = (courseId) =>
   apiFetch(`/admin/courses/${courseId}`, { method: "DELETE" });
+
+// Forum Moderation
+export const fetchAdminForumPosts = (filters) =>
+  apiFetch(`/admin/forum-posts${queryString(filters)}`);
+
+export const updateAdminForumPost = (postId, updates) =>
+  apiFetch(`/admin/forum-posts/${postId}`, {
+    method: "PATCH",
+    body: JSON.stringify(updates),
+  });
+
+export const deleteAdminForumPost = (postId) =>
+  apiFetch(`/admin/forum-posts/${postId}`, { method: "DELETE" });
 
 // Security Center
 export const fetchAdminSecurity = () => apiFetch("/admin/security");

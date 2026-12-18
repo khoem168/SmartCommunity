@@ -9,8 +9,19 @@ const { hashPassword, validatePassword } = require("../utils/auth");
 const allowedRoles = new Set(["user", "student", "mentor", "recruiter", "admin"]);
 const allowedCreatableRoles = new Set(["user", "student", "mentor", "recruiter"]);
 const allowedInternshipStatuses = new Set(["open", "closed", "filled"]);
+const allowedForumStatuses = new Set(["published", "closed", "hidden"]);
 const allowedCourseLevels = new Set(["beginner", "intermediate", "advanced", "all"]);
 const allowedCourseCurrencies = new Set(["USD", "KHR"]);
+
+const slugifyTitle = (title = "") =>
+  String(title || "")
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9\s-]/g, "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .slice(0, 120) || `course-${Date.now()}`;
 
 const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || "").trim());
 
@@ -100,6 +111,7 @@ const getAdminDashboard = async (req, res, next) => {
       db.query(
         `SELECT
           (SELECT COUNT(*) FROM users) AS users,
+          (SELECT COUNT(*) FROM users WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)) AS newUsers7d,
           (SELECT COUNT(*) FROM users WHERE is_active = 0) AS suspendedUsers,
           (SELECT COUNT(*) FROM mentor_applications WHERE status = 'pending') AS pendingMentors,
           (SELECT COUNT(*) FROM company_profiles WHERE verification_status = 'pending') AS pendingCompanies,
@@ -109,7 +121,9 @@ const getAdminDashboard = async (req, res, next) => {
           (SELECT COUNT(*) FROM courses WHERE is_published = 1) AS publishedCourses,
           (SELECT COUNT(*) FROM blocked_ips WHERE expires_at IS NULL OR expires_at > NOW()) AS blockedIps,
           (SELECT COUNT(*) FROM security_events WHERE severity IN ('warning', 'critical') AND created_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)) AS securityEvents24h,
+          (SELECT COUNT(*) FROM forum_posts) AS forumPosts,
           (SELECT COUNT(*) FROM forum_posts WHERE status = 'hidden') AS hiddenPosts,
+          (SELECT COUNT(*) FROM skill_exchanges) AS skillSwaps,
           (SELECT COUNT(*) FROM notifications WHERE is_read = 0) AS unreadNotifications`,
       ),
       db.query("SELECT role, COUNT(*) AS count FROM users GROUP BY role"),
@@ -1006,6 +1020,70 @@ const listAdminCourses = async (req, res, next) => {
   }
 };
 
+const createAdminCourse = async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const title = String(body.title || "").trim();
+    const category = String(body.category || "Web Development").trim().slice(0, 100);
+    const instructorName = String(body.instructorName || req.user.fullName || "Smart Community Instructor")
+      .trim()
+      .slice(0, 160);
+    const level = String(body.level || "beginner").toLowerCase();
+    const price = Number(body.price ?? 0);
+    const currency = String(body.currency || "USD").toUpperCase();
+    const durationText = String(body.durationText || "").trim().slice(0, 80) || null;
+    const description = String(body.description || "").trim();
+    const isPublished = body.isPublished === undefined ? 1 : body.isPublished ? 1 : 0;
+
+    if (title.length < 3 || title.length > 220) {
+      return res.status(400).json({ error: "Course title must be 3 to 220 characters." });
+    }
+    if (!allowedCourseLevels.has(level)) {
+      return res.status(400).json({ error: "Invalid course level." });
+    }
+    if (!Number.isFinite(price) || price < 0 || price > 100000) {
+      return res.status(400).json({ error: "Invalid course price." });
+    }
+    if (!allowedCourseCurrencies.has(currency)) {
+      return res.status(400).json({ error: "Choose USD or KHR." });
+    }
+    if (description.length < 10) {
+      return res.status(400).json({ error: "Course description must be at least 10 characters." });
+    }
+
+    const baseSlug = slugifyTitle(title);
+    const [[existingSlug]] = await db.query("SELECT id FROM courses WHERE slug = ? LIMIT 1", [baseSlug]);
+    const slug = existingSlug ? `${baseSlug}-${Date.now().toString(36).slice(-4)}` : baseSlug;
+
+    const [[orderRow]] = await db.query("SELECT COALESCE(MAX(sort_order), 0) AS maxOrder FROM courses");
+    const nextOrder = Number(orderRow?.maxOrder || 0) + 1;
+
+    const [result] = await db.query(
+      `INSERT INTO courses
+         (slug, title, description, category, level, instructor_name, price, currency, duration_text, sort_order, is_published)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [slug, title, description, category, level, instructorName, price, currency, durationText, nextOrder, isPublished],
+    );
+
+    await logAdminAction(req, "admin.course.create", "course", result.insertId, {
+      title,
+      category,
+      level,
+      price,
+      currency,
+      isPublished: Boolean(isPublished),
+    });
+
+    return res.status(201).json({
+      id: result.insertId,
+      slug,
+      message: `Course "${title}" created.`,
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
 const updateAdminCourse = async (req, res, next) => {
   try {
     const courseId = Number(req.params.courseId);
@@ -1271,11 +1349,132 @@ const sendAdminBroadcast = async (req, res, next) => {
   }
 };
 
+const listAdminForumPosts = async (req, res, next) => {
+  try {
+    const { page, limit, offset } = pagination(req.query);
+    const query = String(req.query.q || "").trim();
+    const status = String(req.query.status || "").toLowerCase();
+    const conditions = ["1 = 1"];
+    const params = [];
+
+    if (query) {
+      conditions.push("(fp.title LIKE ? OR fp.body LIKE ? OR u.full_name LIKE ?)");
+      params.push(`%${query}%`, `%${query}%`, `%${query}%`);
+    }
+    if (allowedForumStatuses.has(status)) {
+      conditions.push("fp.status = ?");
+      params.push(status);
+    }
+
+    const where = conditions.join(" AND ");
+    const [[countRows], [posts]] = await Promise.all([
+      db.query(
+        `SELECT COUNT(*) AS total
+         FROM forum_posts fp
+         JOIN users u ON u.id = fp.author_id
+         WHERE ${where}`,
+        params,
+      ),
+      db.query(
+        `SELECT fp.id, fp.title, fp.post_type AS postType, fp.status,
+                fp.views_count AS viewsCount, fp.created_at AS createdAt,
+                u.id AS authorId, u.full_name AS authorName, u.email AS authorEmail,
+                fc.name AS categoryName,
+                ((SELECT COUNT(*) FROM forum_answers fa WHERE fa.post_id = fp.id) +
+                 (SELECT COUNT(*) FROM forum_comments fc2 WHERE fc2.post_id = fp.id)) AS replyCount
+         FROM forum_posts fp
+         JOIN users u ON u.id = fp.author_id
+         LEFT JOIN forum_categories fc ON fc.id = fp.category_id
+         WHERE ${where}
+         ORDER BY fp.created_at DESC
+         LIMIT ? OFFSET ?`,
+        [...params, limit, offset],
+      ),
+    ]);
+
+    return res.json({
+      posts: posts.map((p) => ({
+        ...p,
+        viewsCount: Number(p.viewsCount || 0),
+        replyCount: Number(p.replyCount || 0),
+      })),
+      pagination: withPagination(page, limit, countRows[0]?.total),
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const updateAdminForumPost = async (req, res, next) => {
+  try {
+    const postId = Number(req.params.postId);
+    const status = String(req.body?.status || "").toLowerCase();
+    if (!allowedForumStatuses.has(status)) {
+      return res.status(400).json({ error: "Choose published, closed, or hidden." });
+    }
+    const [[post]] = await db.query(
+      "SELECT id, title, status FROM forum_posts WHERE id = ?",
+      [postId],
+    );
+    if (!post) return res.status(404).json({ error: "Forum post not found." });
+
+    await db.query("UPDATE forum_posts SET status = ? WHERE id = ?", [status, postId]);
+    await logAdminAction(req, "admin.forum.status", "forum_post", postId, {
+      title: post.title,
+      from: post.status,
+      to: status,
+    });
+    return res.json({ message: `Forum post marked ${status}.` });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const deleteAdminForumPost = async (req, res, next) => {
+  try {
+    const postId = Number(req.params.postId);
+    const [[post]] = await db.query(
+      "SELECT id, title FROM forum_posts WHERE id = ?",
+      [postId],
+    );
+    if (!post) return res.status(404).json({ error: "Forum post not found." });
+
+    await db.query("DELETE FROM forum_posts WHERE id = ?", [postId]);
+    await logAdminAction(req, "admin.forum.delete", "forum_post", postId, {
+      title: post.title,
+    });
+    return res.json({ message: `Forum post "${post.title}" deleted.` });
+  } catch (err) {
+    return next(err);
+  }
+};
+
 const listAdminAuditLogs = async (req, res, next) => {
   try {
     const { page, limit, offset } = pagination(req.query);
+    const query = String(req.query.q || "").trim();
+    const actionPrefix = String(req.query.action || "").trim();
+    const conditions = ["1 = 1"];
+    const params = [];
+
+    if (query) {
+      conditions.push("(u.full_name LIKE ? OR u.email LIKE ? OR l.action LIKE ? OR l.details LIKE ?)");
+      params.push(`%${query}%`, `%${query}%`, `%${query}%`, `%${query}%`);
+    }
+    if (actionPrefix) {
+      conditions.push("l.action LIKE ?");
+      params.push(`${actionPrefix}%`);
+    }
+
+    const where = conditions.join(" AND ");
     const [[countRows], [logs]] = await Promise.all([
-      db.query("SELECT COUNT(*) AS total FROM user_activity_logs"),
+      db.query(
+        `SELECT COUNT(*) AS total
+         FROM user_activity_logs l
+         JOIN users u ON u.id = l.user_id
+         WHERE ${where}`,
+        params,
+      ),
       db.query(
         `SELECT l.id, l.action, l.entity_type AS entityType,
                 l.entity_id AS entityId, l.ip_address AS ipAddress,
@@ -1283,8 +1482,9 @@ const listAdminAuditLogs = async (req, res, next) => {
                 u.full_name AS adminName, u.email AS adminEmail
          FROM user_activity_logs l
          JOIN users u ON u.id = l.user_id
+         WHERE ${where}
          ORDER BY l.created_at DESC LIMIT ? OFFSET ?`,
-        [limit, offset],
+        [...params, limit, offset],
       ),
     ]);
     return res.json({
@@ -1377,9 +1577,11 @@ const exportAdminReport = async (req, res, next) => {
 module.exports = {
   blockAdminIp,
   bulkAdminUsers,
+  createAdminCourse,
   createAdminUser,
   deleteAdminCompany,
   deleteAdminCourse,
+  deleteAdminForumPost,
   deleteAdminInternship,
   deleteAdminUser,
   exportAdminReport,
@@ -1389,6 +1591,7 @@ module.exports = {
   listAdminAuditLogs,
   listAdminCompanies,
   listAdminCourses,
+  listAdminForumPosts,
   listAdminInternships,
   listAdminMentorApplications,
   listAdminUsers,
@@ -1397,6 +1600,7 @@ module.exports = {
   sendAdminBroadcast,
   unblockAdminIp,
   updateAdminCourse,
+  updateAdminForumPost,
   updateAdminInternship,
   updateAdminUser,
 };

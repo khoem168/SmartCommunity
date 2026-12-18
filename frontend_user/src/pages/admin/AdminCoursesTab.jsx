@@ -14,25 +14,40 @@ import {
   Tag,
 } from "antd";
 import {
+  IoAddOutline,
   IoCreateOutline,
+  IoRefreshOutline,
   IoSearchOutline,
   IoTrashOutline,
 } from "react-icons/io5";
 import {
+  createAdminCourse,
   deleteAdminCourse,
   fetchAdminCourses,
   updateAdminCourse,
 } from "../../services/adminService";
 import { COURSE_LEVELS, levelLabel } from "./adminI18n";
 
-const AdminCoursesTab = ({ isKm, messageApi }) => {
+const AdminCoursesTab = ({ isKm, messageApi, onMutated }) => {
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState({ items: [], pagination: { page: 1, limit: 10, total: 0 } });
   const [filters, setFilters] = useState({ q: "", level: "", published: "", page: 1, limit: 10 });
   const [searchInput, setSearchInput] = useState("");
+  const [modalMode, setModalMode] = useState(""); // "" | "create" | "edit"
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [form] = Form.useForm();
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setFilters((cur) =>
+        cur.q === searchInput.trim()
+          ? cur
+          : { ...cur, q: searchInput.trim(), page: 1 },
+      );
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -59,13 +74,31 @@ const AdminCoursesTab = ({ isKm, messageApi }) => {
           : isKm ? "បានលាក់វគ្គសិក្សាទុកជាព្រាង។" : "Course moved to draft.",
       );
       await load();
+      onMutated?.();
     } catch (err) {
       messageApi.error(err.message || "Unable to update course.");
     }
   };
 
+  const openCreator = () => {
+    setEditing(null);
+    setModalMode("create");
+    form.setFieldsValue({
+      title: "",
+      category: "Web Development",
+      instructorName: "",
+      level: "beginner",
+      price: 0,
+      currency: "USD",
+      durationText: "4 Weeks",
+      description: "",
+      isPublished: true,
+    });
+  };
+
   const openEditor = (course) => {
     setEditing(course);
+    setModalMode("edit");
     form.setFieldsValue({
       title: course.title,
       category: course.category,
@@ -79,14 +112,26 @@ const AdminCoursesTab = ({ isKm, messageApi }) => {
     });
   };
 
+  const closeModal = () => {
+    setModalMode("");
+    setEditing(null);
+    form.resetFields();
+  };
+
   const saveCourse = async () => {
     try {
       const values = await form.validateFields();
       setSaving(true);
-      await updateAdminCourse(editing.id, values);
-      messageApi.success(isKm ? "បានរក្សាទុកការកែប្រែវគ្គសិក្សា!" : "Course updated.");
-      setEditing(null);
+      if (modalMode === "create") {
+        await createAdminCourse(values);
+        messageApi.success(isKm ? "បានបង្កើតវគ្គសិក្សាថ្មីដោយជោគជ័យ!" : "Course created successfully.");
+      } else if (editing) {
+        await updateAdminCourse(editing.id, values);
+        messageApi.success(isKm ? "បានរក្សាទុកការកែប្រែវគ្គសិក្សា!" : "Course updated.");
+      }
+      closeModal();
       await load();
+      onMutated?.();
     } catch (err) {
       if (!err?.errorFields) {
         messageApi.error(err.message || "Unable to save course.");
@@ -101,6 +146,7 @@ const AdminCoursesTab = ({ isKm, messageApi }) => {
       await deleteAdminCourse(course.id);
       messageApi.success(isKm ? `បានលុបវគ្គសិក្សា «${course.title}»` : `Deleted "${course.title}"`);
       await load();
+      onMutated?.();
     } catch (err) {
       messageApi.error(err.message || "Unable to delete course.");
     }
@@ -182,39 +228,44 @@ const AdminCoursesTab = ({ isKm, messageApi }) => {
 
   return (
     <Card>
-      <div className="admin-toolbar">
-        <Input
-          allowClear
-          prefix={<IoSearchOutline />}
-          placeholder={isKm ? "ស្វែងរកឈ្មោះវគ្គសិក្សា ប្រភេទ ឬគ្រូ..." : "Search courses, categories, instructors..."}
-          value={searchInput}
-          onChange={(e) => {
-            const val = e.target.value;
-            setSearchInput(val);
-            if (!val) setFilters((c) => ({ ...c, q: "", page: 1 }));
-          }}
-          onPressEnter={() => setFilters((c) => ({ ...c, q: searchInput.trim(), page: 1 }))}
-          style={{ maxWidth: 320 }}
-        />
-        <Select
-          allowClear
-          placeholder={isKm ? "គ្រប់កម្រិត" : "All levels"}
-          value={filters.level || undefined}
-          options={COURSE_LEVELS.map((l) => ({ value: l, label: levelLabel(l, isKm) }))}
-          onChange={(level = "") => setFilters((c) => ({ ...c, level, page: 1 }))}
-          style={{ width: 150 }}
-        />
-        <Select
-          allowClear
-          placeholder={isKm ? "គ្រប់ស្ថានភាព" : "All visibility"}
-          value={filters.published || undefined}
-          options={[
-            { value: "published", label: isKm ? "កំពុងបង្ហាញ" : "Published" },
-            { value: "draft", label: isKm ? "ព្រាងទុក" : "Draft" },
-          ]}
-          onChange={(published = "") => setFilters((c) => ({ ...c, published, page: 1 }))}
-          style={{ width: 155 }}
-        />
+      <div className="admin-toolbar admin-toolbar-between">
+        <div className="admin-toolbar-filters">
+          <Input
+            allowClear
+            prefix={<IoSearchOutline />}
+            placeholder={isKm ? "ស្វែងរកឈ្មោះវគ្គសិក្សា ប្រភេទ ឬគ្រូ..." : "Search courses, categories, instructors..."}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            style={{ width: 280 }}
+          />
+          <Select
+            allowClear
+            placeholder={isKm ? "គ្រប់កម្រិត" : "All levels"}
+            value={filters.level || undefined}
+            options={COURSE_LEVELS.map((l) => ({ value: l, label: levelLabel(l, isKm) }))}
+            onChange={(level = "") => setFilters((c) => ({ ...c, level, page: 1 }))}
+            style={{ width: 150 }}
+          />
+          <Select
+            allowClear
+            placeholder={isKm ? "គ្រប់ស្ថានភាព" : "All visibility"}
+            value={filters.published || undefined}
+            options={[
+              { value: "published", label: isKm ? "កំពុងបង្ហាញ" : "Published" },
+              { value: "draft", label: isKm ? "ព្រាងទុក" : "Draft" },
+            ]}
+            onChange={(published = "") => setFilters((c) => ({ ...c, published, page: 1 }))}
+            style={{ width: 155 }}
+          />
+        </div>
+        <Space>
+          <Button icon={<IoRefreshOutline />} onClick={load} loading={loading}>
+            {isKm ? "ផ្ទុកឡើងវិញ" : "Refresh"}
+          </Button>
+          <Button type="primary" icon={<IoAddOutline />} onClick={openCreator}>
+            {isKm ? "បន្ថែមវគ្គសិក្សា" : "Add Course"}
+          </Button>
+        </Space>
       </div>
 
       <Table
@@ -234,22 +285,38 @@ const AdminCoursesTab = ({ isKm, messageApi }) => {
       />
 
       <Modal
-        title={isKm ? "កែប្រែវគ្គសិក្សា" : "Edit Course"}
-        open={Boolean(editing)}
-        onCancel={() => setEditing(null)}
+        title={
+          modalMode === "create"
+            ? isKm
+              ? "បង្កើតវគ្គសិក្សាថ្មី"
+              : "Create New Course"
+            : isKm
+              ? "កែប្រែវគ្គសិក្សា"
+              : "Edit Course"
+        }
+        open={Boolean(modalMode)}
+        onCancel={closeModal}
         onOk={saveCourse}
         confirmLoading={saving}
-        okText={isKm ? "រក្សាទុក" : "Save Changes"}
+        okText={
+          modalMode === "create"
+            ? isKm
+              ? "បង្កើតវគ្គសិក្សា"
+              : "Create Course"
+            : isKm
+              ? "រក្សាទុក"
+              : "Save Changes"
+        }
         cancelText={isKm ? "បោះបង់" : "Cancel"}
         destroyOnHidden
       >
         <Form form={form} layout="vertical">
           <Form.Item name="title" label={isKm ? "ចំណងជើងវគ្គសិក្សា" : "Course Title"} rules={[{ required: true, min: 3 }]}>
-            <Input />
+            <Input placeholder={isKm ? "ឧ. Modern React & TypeScript" : "e.g. Modern React & TypeScript"} />
           </Form.Item>
           <div className="admin-switch-row">
             <Form.Item name="category" label={isKm ? "ប្រភេទ" : "Category"} rules={[{ required: true }]}>
-              <Input />
+              <Input placeholder="e.g. Frontend, Backend, AI" />
             </Form.Item>
             <Form.Item name="level" label={isKm ? "កម្រិត" : "Level"} rules={[{ required: true }]}>
               <Select options={COURSE_LEVELS.map((l) => ({ value: l, label: levelLabel(l, isKm) }))} />
@@ -257,7 +324,7 @@ const AdminCoursesTab = ({ isKm, messageApi }) => {
           </div>
           <div className="admin-switch-row">
             <Form.Item name="instructorName" label={isKm ? "គ្រូបង្រៀន" : "Instructor"} rules={[{ required: true }]}>
-              <Input />
+              <Input placeholder={isKm ? "ឈ្មោះគ្រូបង្រៀន" : "Instructor name"} />
             </Form.Item>
             <Form.Item name="durationText" label={isKm ? "រយៈពេលសិក្សា" : "Duration"}>
               <Input placeholder="e.g. 6 Weeks" />
@@ -271,7 +338,17 @@ const AdminCoursesTab = ({ isKm, messageApi }) => {
               <Select options={[{ value: "USD", label: "USD ($)" }, { value: "KHR", label: "KHR (៛)" }]} />
             </Form.Item>
           </div>
-          <Form.Item name="description" label={isKm ? "ការពិពណ៌នា" : "Description"}>
+          <Form.Item
+            name="description"
+            label={isKm ? "ការពិពណ៌នា" : "Description"}
+            rules={[
+              {
+                required: modalMode === "create",
+                min: 10,
+                message: isKm ? "សូមបញ្ចូលការពិពណ៌នាយ៉ាងតិច ១០ តួអក្សរ" : "At least 10 characters",
+              },
+            ]}
+          >
             <Input.TextArea rows={3} />
           </Form.Item>
           <Form.Item name="isPublished" label={isKm ? "បង្ហាញជាសាធារណៈ" : "Published"} valuePropName="checked">

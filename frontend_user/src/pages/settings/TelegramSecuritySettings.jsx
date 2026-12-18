@@ -116,6 +116,13 @@ const TelegramSecuritySettings = () => {
         body: JSON.stringify({ key, enabled: nextValue }),
       });
       setData((prev) => (prev ? { ...prev, settings: res.settings } : prev));
+      if (key === "maintenance_lockdown") {
+        window.dispatchEvent(
+          new CustomEvent("admin:lockdown-change", {
+            detail: { enabled: Boolean(res.settings?.maintenance_lockdown) },
+          }),
+        );
+      }
     } catch (err) {
       setError(err.message || (isKm ? "មិនអាចរក្សាទុកការកំណត់បានទេ។" : "Failed to update setting."));
     } finally {

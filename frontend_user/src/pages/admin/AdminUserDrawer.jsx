@@ -22,6 +22,7 @@ import {
   IoTrashOutline,
 } from "react-icons/io5";
 import { createAdminUser, fetchAdminUserDetail } from "../../services/adminService";
+import { resolveMediaUrl } from "../../utils/userPresentation";
 import {
   CREATABLE_ROLES,
   auditActionLabel,
@@ -123,7 +124,7 @@ export const AdminUserDetailDrawer = ({
           <div className="admin-drawer-hero">
             <Avatar
               size={58}
-              src={u.avatarUrl || undefined}
+              src={resolveMediaUrl(u.avatarUrl) || undefined}
               className="admin-user-avatar"
             >
               {initialsOf(u.fullName)}

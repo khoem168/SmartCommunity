@@ -4,6 +4,7 @@ export const INTERNSHIP_STATUSES = ["open", "closed", "filled"];
 export const COMPANY_STATUSES = ["pending", "verified", "rejected"];
 export const MENTOR_STATUSES = ["pending", "approved", "rejected"];
 export const COURSE_LEVELS = ["beginner", "intermediate", "advanced", "all"];
+export const FORUM_STATUSES = ["published", "closed", "hidden"];
 
 export const pretty = (value = "") =>
   String(value)
@@ -70,6 +71,7 @@ export const statusLabel = (value, isKm) => {
     pending: isKm ? "រង់ចាំពិនិត្យ" : "Pending",
     rejected: isKm ? "បានបដិសេធ" : "Rejected",
     published: isKm ? "កំពុងបង្ហាញ" : "Published",
+    hidden: isKm ? "បានលាក់" : "Hidden",
     draft: isKm ? "ព្រាងទុក" : "Draft",
   };
   return map[value] || pretty(value);
@@ -82,6 +84,7 @@ export const statusColor = (value) =>
     approved: "green",
     verified: "green",
     published: "green",
+    hidden: "orange",
     pending: "gold",
     draft: "default",
     suspended: "red",
@@ -117,8 +120,11 @@ export const auditActionLabel = (action, isKm) => {
     "admin.company.delete": isKm ? "លុបក្រុមហ៊ុន" : "Deleted company",
     "admin.internship.status": isKm ? "ប្តូរស្ថានភាពការងារ" : "Updated job status",
     "admin.internship.delete": isKm ? "លុបឱកាសការងារ" : "Deleted job",
+    "admin.course.create": isKm ? "បង្កើតវគ្គសិក្សាថ្មី" : "Created course",
     "admin.course.update": isKm ? "កែប្រែវគ្គសិក្សា" : "Updated course",
     "admin.course.delete": isKm ? "លុបវគ្គសិក្សា" : "Deleted course",
+    "admin.forum.status": isKm ? "ប្តូរស្ថានភាពប្រកាស Forum" : "Moderated forum post",
+    "admin.forum.delete": isKm ? "លុបប្រកាស Forum" : "Deleted forum post",
     "admin.security.block_ip": isKm ? "ប្លុកអាសយដ្ឋាន IP" : "Blocked IP",
     "admin.security.unblock_ip": isKm ? "ដោះប្លុក IP" : "Unblocked IP",
     "admin.broadcast.send": isKm ? "ផ្ញើប្រកាសដំណឹងរួម" : "Sent broadcast",
@@ -152,6 +158,7 @@ export const auditEntityLabel = (entityType, entityId, isKm) => {
     company: isKm ? "ក្រុមហ៊ុន" : "Company",
     internship: isKm ? "ឱកាសការងារ" : "Internship",
     course: isKm ? "វគ្គសិក្សា" : "Course",
+    forum_post: isKm ? "ប្រកាស Forum" : "Forum Post",
     ip: isKm ? "អាសយដ្ឋាន IP" : "IP",
     broadcast: isKm ? "ប្រកាសរួម" : "Broadcast",
     report: isKm ? "របាយការណ៍" : "Report",

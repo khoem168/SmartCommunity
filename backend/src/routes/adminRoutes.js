@@ -4,9 +4,11 @@ const { getAdminAnalytics } = require("../controllers/analyticsController");
 const {
   blockAdminIp,
   bulkAdminUsers,
+  createAdminCourse,
   createAdminUser,
   deleteAdminCompany,
   deleteAdminCourse,
+  deleteAdminForumPost,
   deleteAdminInternship,
   deleteAdminUser,
   exportAdminReport,
@@ -16,6 +18,7 @@ const {
   listAdminAuditLogs,
   listAdminCompanies,
   listAdminCourses,
+  listAdminForumPosts,
   listAdminInternships,
   listAdminMentorApplications,
   listAdminUsers,
@@ -24,6 +27,7 @@ const {
   sendAdminBroadcast,
   unblockAdminIp,
   updateAdminCourse,
+  updateAdminForumPost,
   updateAdminInternship,
   updateAdminUser,
 } = require("../controllers/adminController");
@@ -65,8 +69,14 @@ router.delete("/internships/:internshipId", deleteAdminInternship);
 
 // Courses
 router.get("/courses", listAdminCourses);
+router.post("/courses", createAdminCourse);
 router.patch("/courses/:courseId", updateAdminCourse);
 router.delete("/courses/:courseId", deleteAdminCourse);
+
+// Forum moderation
+router.get("/forum-posts", listAdminForumPosts);
+router.patch("/forum-posts/:postId", updateAdminForumPost);
+router.delete("/forum-posts/:postId", deleteAdminForumPost);
 
 // Security center & IP firewall
 router.get("/security", getAdminSecurityOverview);

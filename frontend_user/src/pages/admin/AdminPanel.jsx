@@ -8,6 +8,7 @@ import {
   Card,
   Col,
   ConfigProvider,
+  Dropdown,
   Form,
   Input,
   Modal,
@@ -29,10 +30,12 @@ import {
   IoBookOutline,
   IoBriefcaseOutline,
   IoBusinessOutline,
+  IoChatbubblesOutline,
   IoCheckmarkCircleOutline,
   IoCloseOutline,
   IoCloudDownloadOutline,
   IoDocumentTextOutline,
+  IoEyeOutline,
   IoGlobeOutline,
   IoGridOutline,
   IoKeyOutline,
@@ -44,15 +47,18 @@ import {
   IoPauseCircleOutline,
   IoPeopleOutline,
   IoPersonAddOutline,
+  IoPersonOutline,
   IoPlayCircleOutline,
   IoRefreshOutline,
   IoRibbonOutline,
   IoSearchOutline,
+  IoServerOutline,
   IoSettingsOutline,
   IoShieldCheckmarkOutline,
   IoStatsChartOutline,
   IoSunnyOutline,
   IoTrashOutline,
+  IoWarningOutline,
 } from "react-icons/io5";
 import logo from "../../assets/logo/logo-mark.png";
 import RealtimeToastHub from "../../components/ui/RealtimeToastHub";
@@ -101,6 +107,7 @@ import {
 } from "./adminI18n";
 import { AdminCreateUserModal, AdminUserDetailDrawer } from "./AdminUserDrawer";
 import AdminCoursesTab from "./AdminCoursesTab";
+import AdminForumTab from "./AdminForumTab";
 import AdminSecurityTab from "./AdminSecurityTab";
 import "./AdminPanel.css";
 
@@ -116,6 +123,7 @@ const VALID_SECTIONS = new Set([
   "companies",
   "internships",
   "courses",
+  "forum",
   "security",
   "reports",
   "audit",
@@ -153,6 +161,7 @@ const AdminPanel = () => {
   const [userSearchText, setUserSearchText] = useState("");
   const [companySearchText, setCompanySearchText] = useState("");
   const [internshipSearchText, setInternshipSearchText] = useState("");
+  const [auditSearchText, setAuditSearchText] = useState("");
 
   const [userFilters, setUserFilters] = useState({
     q: "",
@@ -178,7 +187,12 @@ const AdminPanel = () => {
     page: 1,
     limit: 10,
   });
-  const [auditPage, setAuditPage] = useState(1);
+  const [auditFilters, setAuditFilters] = useState({
+    q: "",
+    action: "",
+    page: 1,
+    limit: 15,
+  });
 
   const [selectedUserIds, setSelectedUserIds] = useState([]);
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -237,6 +251,30 @@ const AdminPanel = () => {
     return () => window.clearTimeout(timer);
   }, [internshipSearchText]);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setAuditFilters((cur) =>
+        cur.q === auditSearchText.trim()
+          ? cur
+          : { ...cur, q: auditSearchText.trim(), page: 1 },
+      );
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [auditSearchText]);
+
+  // Sync top Emergency Lockdown warning banner immediately if toggled inside Security tab
+  useEffect(() => {
+    const handleLockdownEvent = (event) => {
+      const enabled = Boolean(event?.detail?.enabled);
+      setDashboard((prev) =>
+        prev ? { ...prev, maintenanceLockdown: enabled } : prev,
+      );
+    };
+    window.addEventListener("admin:lockdown-change", handleLockdownEvent);
+    return () =>
+      window.removeEventListener("admin:lockdown-change", handleLockdownEvent);
+  }, []);
+
   // Keep sidebar pending count badges fresh
   const refreshDashboardSummary = useCallback(async () => {
     if (user?.role !== "admin") return;
@@ -255,6 +293,7 @@ const AdminPanel = () => {
     if (user?.role !== "admin") return;
     if (
       activeTab === "courses" ||
+      activeTab === "forum" ||
       activeTab === "security" ||
       activeTab === "reports" ||
       activeTab === "analytics"
@@ -289,10 +328,7 @@ const AdminPanel = () => {
           pagination: result.pagination,
         });
       } else if (activeTab === "audit") {
-        const result = await fetchAdminAuditLogs({
-          page: auditPage,
-          limit: 15,
-        });
+        const result = await fetchAdminAuditLogs(auditFilters);
         setAudit({ items: result.logs, pagination: result.pagination });
       }
     } catch (error) {
@@ -310,7 +346,7 @@ const AdminPanel = () => {
     }
   }, [
     activeTab,
-    auditPage,
+    auditFilters,
     companyFilters,
     internshipFilters,
     isKm,
@@ -708,7 +744,7 @@ const AdminPanel = () => {
         >
           <Avatar
             size={36}
-            src={record.avatarUrl || undefined}
+            src={resolveMediaUrl(record.avatarUrl) || undefined}
             className="admin-user-avatar"
           >
             {initialsOf(record.fullName)}
@@ -766,12 +802,19 @@ const AdminPanel = () => {
     {
       title: isKm ? "សកម្មភាព" : "Actions",
       key: "action",
-      width: 220,
+      width: 245,
       render: (_, record) => {
         const isSelf = record.id === user?.id;
         const isProtectedAdmin = isSelf || record.role === "admin";
         return (
           <Space size={4} wrap>
+            <Tooltip title={isKm ? "មើលព័ត៌មានលម្អិត" : "View details"}>
+              <Button
+                size="small"
+                icon={<IoEyeOutline />}
+                onClick={() => setDetailUserId(record.id)}
+              />
+            </Tooltip>
             <Button
               size="small"
               type="primary"
@@ -1080,11 +1123,96 @@ const AdminPanel = () => {
 
   const overview = (
     <div className="admin-overview">
+      {/* System Health & Quick Actions Executive Bar */}
+      <Card className="admin-health-bar" size="small">
+        <div className="admin-health-inner">
+          <div className="admin-health-pills">
+            <span className="admin-health-pill is-ok">
+              <IoServerOutline />
+              <span>TiDB Cloud</span>
+              <strong>{isKm ? "ដំណើរការធម្មតា" : "Online"}</strong>
+            </span>
+            <span
+              className={`admin-health-pill ${
+                dashboard?.maintenanceLockdown ? "is-danger" : "is-ok"
+              }`}
+            >
+              <IoShieldCheckmarkOutline />
+              <span>Lockdown</span>
+              <strong>
+                {dashboard?.maintenanceLockdown
+                  ? isKm
+                    ? "កំពុងបើក!"
+                    : "ACTIVE"
+                  : isKm
+                    ? "បិទ (ធម្មតា)"
+                    : "Off"}
+              </strong>
+            </span>
+            <button
+              type="button"
+              className={`admin-health-pill is-clickable ${
+                (dashboard?.summary?.securityEvents24h || 0) > 0
+                  ? "is-warn"
+                  : "is-neutral"
+              }`}
+              onClick={() => goSection("security")}
+            >
+              <IoWarningOutline />
+              <span>{isKm ? "ព្រឹត្តិការណ៍ 24h" : "Alerts 24h"}</span>
+              <strong>{dashboard?.summary?.securityEvents24h || 0}</strong>
+            </button>
+          </div>
+
+          <Space size={8} wrap className="admin-quick-actions">
+            <Button
+              size="small"
+              type="primary"
+              icon={<IoPersonAddOutline />}
+              onClick={() => setCreateUserOpen(true)}
+            >
+              {isKm ? "បង្កើតគណនី" : "New User"}
+            </Button>
+            <Button
+              size="small"
+              icon={<IoBookOutline />}
+              onClick={() => goSection("courses")}
+            >
+              {isKm ? "គ្រប់គ្រងវគ្គសិក្សា" : "Courses"}
+            </Button>
+            <Button
+              size="small"
+              icon={<IoMegaphoneOutline />}
+              onClick={() => setBroadcastOpen(true)}
+            >
+              {isKm ? "ប្រកាសដំណឹង" : "Broadcast"}
+            </Button>
+            <Button
+              size="small"
+              icon={<IoCloudDownloadOutline />}
+              onClick={() => goSection("reports")}
+            >
+              {isKm ? "ទាញយក CSV" : "Reports"}
+            </Button>
+          </Space>
+        </div>
+      </Card>
+
+      {/* Balanced 3x2 Executive KPI Grid */}
       <Row gutter={[14, 14]}>
         {[
           {
             title: isKm ? "អ្នកប្រើប្រាស់សរុប" : "Total Users",
             value: dashboard?.summary?.users,
+            sub:
+              (dashboard?.summary?.newUsers7d || 0) > 0
+                ? isKm
+                  ? `+${dashboard.summary.newUsers7d} ថ្មីក្នុង ៧ ថ្ងៃ`
+                  : `+${dashboard.summary.newUsers7d} in last 7d`
+                : isKm
+                  ? "គណនីចុះឈ្មោះសរុប"
+                  : "Registered accounts",
+            tone: "blue",
             icon: <IoPeopleOutline />,
             onClick: () => {
               setUserFilters((c) => ({ ...c, status: "", role: "", page: 1 }));
@@ -1094,6 +1222,8 @@ const AdminPanel = () => {
           {
             title: isKm ? "គណនីផ្អាកបណ្ដោះអាសន្ន" : "Suspended Users",
             value: dashboard?.summary?.suspendedUsers,
+            sub: isKm ? "ចុចដើម្បីត្រួតពិនិត្យ" : "Click to inspect",
+            tone: "rose",
             icon: <IoShieldCheckmarkOutline />,
             onClick: () => {
               setUserFilters((c) => ({ ...c, status: "suspended", page: 1 }));
@@ -1103,6 +1233,8 @@ const AdminPanel = () => {
           {
             title: isKm ? "អ្នកណែនាំរង់ចាំអនុម័ត" : "Pending Mentors",
             value: dashboard?.summary?.pendingMentors,
+            sub: isKm ? "ពាក្យសុំរង់ចាំពិនិត្យ" : "Applications waiting",
+            tone: "amber",
             icon: <IoRibbonOutline />,
             highlight: (dashboard?.summary?.pendingMentors || 0) > 0,
             onClick: () => {
@@ -1113,6 +1245,8 @@ const AdminPanel = () => {
           {
             title: isKm ? "ក្រុមហ៊ុនរង់ចាំផ្ទៀងផ្ទាត់" : "Pending Companies",
             value: dashboard?.summary?.pendingCompanies,
+            sub: isKm ? "ក្រុមហ៊ុនដៃគូថ្មី" : "Partner verifications",
+            tone: "purple",
             icon: <IoBusinessOutline />,
             highlight: (dashboard?.summary?.pendingCompanies || 0) > 0,
             onClick: () => {
@@ -1123,6 +1257,10 @@ const AdminPanel = () => {
           {
             title: isKm ? "ឱកាសការងារកំពុងបើក" : "Open Internships",
             value: dashboard?.summary?.openInternships,
+            sub: isKm
+              ? `${dashboard?.summary?.applications || 0} ពាក្យដាក់ស្នើសរុប`
+              : `${dashboard?.summary?.applications || 0} total applications`,
+            tone: "emerald",
             icon: <IoBriefcaseOutline />,
             onClick: () => goSection("internships"),
           },
@@ -1131,21 +1269,26 @@ const AdminPanel = () => {
             value:
               dashboard?.summary?.publishedCourses ??
               dashboard?.summary?.courses,
+            sub: isKm
+              ? `សរុប ${dashboard?.summary?.courses || 0} វគ្គសិក្សា`
+              : `${dashboard?.summary?.courses || 0} total in catalog`,
+            tone: "cyan",
             icon: <IoBookOutline />,
             onClick: () => goSection("courses"),
           },
         ].map((card) => (
-          <Col xs={12} sm={12} xl={8} key={card.title}>
+          <Col xs={12} sm={12} md={8} key={card.title}>
             <Card
               hoverable
               onClick={card.onClick}
-              className={`admin-stat-card ${card.highlight ? "is-attention" : ""}`}
+              className={`admin-stat-card tone-${card.tone} ${card.highlight ? "is-attention" : ""}`}
             >
               <Statistic
                 title={card.title}
                 value={card.value || 0}
-                prefix={card.icon}
+                prefix={<span className={`admin-stat-icon tone-${card.tone}`}>{card.icon}</span>}
               />
+              <div className="admin-stat-sub">{card.sub}</div>
             </Card>
           </Col>
         ))}
@@ -1175,6 +1318,26 @@ const AdminPanel = () => {
                 </button>
               ))}
             </Space>
+          </div>
+        </Card>
+      )}
+
+      {!hasPendingQueue && (
+        <Card size="small" className="admin-caught-up-card">
+          <div className="admin-caught-up-inner">
+            <IoCheckmarkCircleOutline className="admin-caught-up-icon" />
+            <div>
+              <strong>
+                {isKm
+                  ? "គ្មានសំណើរង់ចាំអនុម័តទេ — ប្រព័ន្ធដំណើរការយ៉ាងរលូន!"
+                  : "All caught up — zero pending approvals!"}
+              </strong>
+              <p>
+                {isKm
+                  ? "ពាក្យសុំអ្នកណែនាំ និងការផ្ទៀងផ្ទាត់ក្រុមហ៊ុនទាំងអស់ត្រូវបានពិនិត្យរួចរាល់។"
+                  : "All mentor applications and partner company verifications are up to date."}
+              </p>
+            </div>
           </div>
         </Card>
       )}
@@ -1443,8 +1606,8 @@ const AdminPanel = () => {
     <div className="admin-stack">
       <Row gutter={[14, 14]}>
         {MENTOR_STATUSES.map((status) => (
-          <Col xs={8} key={status}>
-            <Card>
+          <Col xs={24} sm={8} key={status}>
+            <Card className="admin-stat-card">
               <Statistic
                 title={statusLabel(status, isKm)}
                 value={mentors.stats?.[status] || 0}
@@ -1454,7 +1617,7 @@ const AdminPanel = () => {
         ))}
       </Row>
       <Card>
-        <div className="admin-toolbar">
+        <div className="admin-toolbar admin-toolbar-between">
           <Select
             allowClear
             placeholder={
@@ -1470,6 +1633,13 @@ const AdminPanel = () => {
             }
             style={{ width: 220 }}
           />
+          <Button
+            icon={<IoRefreshOutline />}
+            onClick={loadActiveTab}
+            loading={loading}
+          >
+            {isKm ? "ផ្ទុកឡើងវិញ" : "Refresh"}
+          </Button>
         </div>
         <Table
           rowKey="id"
@@ -1506,34 +1676,43 @@ const AdminPanel = () => {
 
   const companyManagement = (
     <Card>
-      <div className="admin-toolbar">
-        <Input
-          allowClear
-          prefix={<IoSearchOutline />}
-          placeholder={
-            isKm
-              ? "ស្វែងរកឈ្មោះក្រុមហ៊ុន ឬម្ចាស់គណនី..."
-              : "Search companies or owners..."
-          }
-          value={companySearchText}
-          onChange={(e) => setCompanySearchText(e.target.value)}
-          style={{ width: 280 }}
-        />
-        <Select
-          allowClear
-          placeholder={
-            isKm ? "គ្រប់ស្ថានភាពផ្ទៀងផ្ទាត់" : "All verification states"
-          }
-          value={companyFilters.status || undefined}
-          options={COMPANY_STATUSES.map((status) => ({
-            value: status,
-            label: statusLabel(status, isKm),
-          }))}
-          onChange={(status = "") =>
-            setCompanyFilters((current) => ({ ...current, status, page: 1 }))
-          }
-          style={{ width: 210 }}
-        />
+      <div className="admin-toolbar admin-toolbar-between">
+        <div className="admin-toolbar-filters">
+          <Input
+            allowClear
+            prefix={<IoSearchOutline />}
+            placeholder={
+              isKm
+                ? "ស្វែងរកឈ្មោះក្រុមហ៊ុន ឬម្ចាស់គណនី..."
+                : "Search companies or owners..."
+            }
+            value={companySearchText}
+            onChange={(e) => setCompanySearchText(e.target.value)}
+            style={{ width: 280 }}
+          />
+          <Select
+            allowClear
+            placeholder={
+              isKm ? "គ្រប់ស្ថានភាពផ្ទៀងផ្ទាត់" : "All verification states"
+            }
+            value={companyFilters.status || undefined}
+            options={COMPANY_STATUSES.map((status) => ({
+              value: status,
+              label: statusLabel(status, isKm),
+            }))}
+            onChange={(status = "") =>
+              setCompanyFilters((current) => ({ ...current, status, page: 1 }))
+            }
+            style={{ width: 210 }}
+          />
+        </div>
+        <Button
+          icon={<IoRefreshOutline />}
+          onClick={loadActiveTab}
+          loading={loading}
+        >
+          {isKm ? "ផ្ទុកឡើងវិញ" : "Refresh"}
+        </Button>
       </div>
       <Table
         rowKey="id"
@@ -1550,32 +1729,41 @@ const AdminPanel = () => {
 
   const internshipManagement = (
     <Card>
-      <div className="admin-toolbar">
-        <Input
-          allowClear
-          prefix={<IoSearchOutline />}
-          placeholder={
-            isKm
-              ? "ស្វែងរកឱកាសការងារ ឬក្រុមហ៊ុន..."
-              : "Search internships or companies..."
-          }
-          value={internshipSearchText}
-          onChange={(e) => setInternshipSearchText(e.target.value)}
-          style={{ width: 280 }}
-        />
-        <Select
-          allowClear
-          placeholder={isKm ? "គ្រប់ស្ថានភាពការងារ" : "All posting statuses"}
-          value={internshipFilters.status || undefined}
-          options={INTERNSHIP_STATUSES.map((status) => ({
-            value: status,
-            label: statusLabel(status, isKm),
-          }))}
-          onChange={(status = "") =>
-            setInternshipFilters((current) => ({ ...current, status, page: 1 }))
-          }
-          style={{ width: 190 }}
-        />
+      <div className="admin-toolbar admin-toolbar-between">
+        <div className="admin-toolbar-filters">
+          <Input
+            allowClear
+            prefix={<IoSearchOutline />}
+            placeholder={
+              isKm
+                ? "ស្វែងរកឱកាសការងារ ឬក្រុមហ៊ុន..."
+                : "Search internships or companies..."
+            }
+            value={internshipSearchText}
+            onChange={(e) => setInternshipSearchText(e.target.value)}
+            style={{ width: 280 }}
+          />
+          <Select
+            allowClear
+            placeholder={isKm ? "គ្រប់ស្ថានភាពការងារ" : "All posting statuses"}
+            value={internshipFilters.status || undefined}
+            options={INTERNSHIP_STATUSES.map((status) => ({
+              value: status,
+              label: statusLabel(status, isKm),
+            }))}
+            onChange={(status = "") =>
+              setInternshipFilters((current) => ({ ...current, status, page: 1 }))
+            }
+            style={{ width: 190 }}
+          />
+        </div>
+        <Button
+          icon={<IoRefreshOutline />}
+          onClick={loadActiveTab}
+          loading={loading}
+        >
+          {isKm ? "ផ្ទុកឡើងវិញ" : "Refresh"}
+        </Button>
       </div>
       <Table
         rowKey="id"
@@ -1675,12 +1863,57 @@ const AdminPanel = () => {
         }
         className="admin-audit-alert"
       />
+      <div className="admin-toolbar admin-toolbar-between">
+        <div className="admin-toolbar-filters">
+          <Input
+            allowClear
+            prefix={<IoSearchOutline />}
+            placeholder={
+              isKm
+                ? "ស្វែងរកសកម្មភាព អ្នកគ្រប់គ្រង ឬព័ត៌មានលម្អិត..."
+                : "Search action, admin, or details..."
+            }
+            value={auditSearchText}
+            onChange={(e) => setAuditSearchText(e.target.value)}
+            style={{ width: 290 }}
+          />
+          <Select
+            allowClear
+            placeholder={isKm ? "គ្រប់ប្រភេទសកម្មភាព" : "All action categories"}
+            value={auditFilters.action || undefined}
+            options={[
+              { value: "admin.user", label: isKm ? "ការគ្រប់គ្រងគណនី" : "User Actions" },
+              { value: "admin.mentor", label: isKm ? "អ្នកណែនាំ" : "Mentor Reviews" },
+              { value: "admin.company", label: isKm ? "ក្រុមហ៊ុន" : "Company Reviews" },
+              { value: "admin.internship", label: isKm ? "ឱកាសការងារ" : "Internships" },
+              { value: "admin.course", label: isKm ? "វគ្គសិក្សា" : "Courses" },
+              { value: "admin.forum", label: isKm ? "សហគមន៍ Forum" : "Forum Moderation" },
+              { value: "admin.security", label: isKm ? "សុវត្ថិភាព & IP" : "Security & Firewall" },
+              { value: "admin.broadcast", label: isKm ? "ប្រកាសដំណឹងរួម" : "Broadcasts" },
+              { value: "admin.report", label: isKm ? "ទាញយក CSV" : "CSV Exports" },
+            ]}
+            onChange={(action = "") =>
+              setAuditFilters((current) => ({ ...current, action, page: 1 }))
+            }
+            style={{ width: 205 }}
+          />
+        </div>
+        <Button
+          icon={<IoRefreshOutline />}
+          onClick={loadActiveTab}
+          loading={loading}
+        >
+          {isKm ? "ផ្ទុកឡើងវិញ" : "Refresh"}
+        </Button>
+      </div>
       <Table
         rowKey="id"
         loading={loading}
         dataSource={audit.items}
         columns={auditColumns}
-        pagination={paginationConfig(audit.pagination, setAuditPage)}
+        pagination={paginationConfig(audit.pagination, (page) =>
+          setAuditFilters((current) => ({ ...current, page })),
+        )}
         scroll={{ x: 960 }}
       />
     </Card>
@@ -1732,6 +1965,7 @@ const AdminPanel = () => {
   const pendingMentorsCount = dashboard?.summary?.pendingMentors || 0;
   const pendingCompaniesCount = dashboard?.summary?.pendingCompanies || 0;
   const blockedIpsCount = dashboard?.summary?.blockedIps || 0;
+  const hiddenPostsCount = dashboard?.summary?.hiddenPosts || 0;
 
   const navGroups = [
     {
@@ -1798,9 +2032,19 @@ const AdminPanel = () => {
           key: "courses",
           label: isKm ? "វគ្គសិក្សា" : "Courses",
           subtitle: isKm
-            ? "កែតម្លៃ កម្រិត និងបើក–បិទវគ្គសិក្សាទាំងអស់"
-            : "Edit pricing, levels, visibility, and catalog",
+            ? "បង្កើត កែតម្លៃ កម្រិត និងបើក–បិទវគ្គសិក្សាទាំងអស់"
+            : "Create, edit pricing, levels, and catalog visibility",
           icon: IoBookOutline,
+        },
+        {
+          key: "forum",
+          label: isKm ? "គ្រប់គ្រង Forum" : "Forum Moderation",
+          subtitle: isKm
+            ? "ត្រួតពិនិត្យ លាក់ ឬលុបប្រកាសពិភាក្សាក្នុងសហគមន៍"
+            : "Moderate, hide, close, or delete community forum posts",
+          icon: IoChatbubblesOutline,
+          badge: hiddenPostsCount,
+          badgeColor: "#f59e0b",
         },
       ],
     },
@@ -1864,7 +2108,21 @@ const AdminPanel = () => {
       case "internships":
         return internshipManagement;
       case "courses":
-        return <AdminCoursesTab isKm={isKm} messageApi={messageApi} />;
+        return (
+          <AdminCoursesTab
+            isKm={isKm}
+            messageApi={messageApi}
+            onMutated={refreshDashboardSummary}
+          />
+        );
+      case "forum":
+        return (
+          <AdminForumTab
+            isKm={isKm}
+            messageApi={messageApi}
+            onMutated={refreshDashboardSummary}
+          />
+        );
       case "security":
         return <AdminSecurityTab isKm={isKm} messageApi={messageApi} />;
       case "reports":
@@ -2060,19 +2318,54 @@ const AdminPanel = () => {
                 <span>{isKm ? "ខ្មែរ" : "EN"}</span>
               </button>
 
-              <div className="admin-profile-pill">
-                <Avatar
-                  size={32}
-                  src={resolveMediaUrl(user.avatarUrl) || undefined}
-                  className="admin-user-avatar"
-                >
-                  {initialsOf(user.fullName)}
-                </Avatar>
-                <div className="admin-profile-meta">
-                  <strong>{user.fullName}</strong>
-                  <span>Super Admin</span>
-                </div>
-              </div>
+              <Dropdown
+                trigger={["click"]}
+                placement="bottomRight"
+                menu={{
+                  items: [
+                    {
+                      key: "profile",
+                      icon: <IoPersonOutline />,
+                      label: isKm ? "ប្រវត្តិរូបរបស់ខ្ញុំ" : "My Profile",
+                      onClick: () => navigate("/profile"),
+                    },
+                    {
+                      key: "security",
+                      icon: <IoSettingsOutline />,
+                      label: isKm ? "ការកំណត់ 2FA & សុវត្ថិភាព" : "2FA & Security Settings",
+                      onClick: () => navigate("/settings#security"),
+                    },
+                    {
+                      key: "site",
+                      icon: <IoOpenOutline />,
+                      label: isKm ? "មើលវេបសាយដើម" : "View Live Site",
+                      onClick: () => navigate("/"),
+                    },
+                    { type: "divider" },
+                    {
+                      key: "logout",
+                      danger: true,
+                      icon: <IoLogOutOutline />,
+                      label: isKm ? "ចាកចេញ" : "Sign Out",
+                      onClick: handleSignOut,
+                    },
+                  ],
+                }}
+              >
+                <button type="button" className="admin-profile-pill">
+                  <Avatar
+                    size={32}
+                    src={resolveMediaUrl(user.avatarUrl) || undefined}
+                    className="admin-user-avatar"
+                  >
+                    {initialsOf(user.fullName)}
+                  </Avatar>
+                  <div className="admin-profile-meta">
+                    <strong>{user.fullName}</strong>
+                    <span>Super Admin</span>
+                  </div>
+                </button>
+              </Dropdown>
             </div>
           </header>
 
