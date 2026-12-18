@@ -295,8 +295,8 @@ const Courses = () => {
                             ? "ចូលរៀនបន្ត"
                             : "Continue Learning"
                           : isKm
-                            ? "មើលមេរៀន & អាន PDF"
-                            : "View Course & Free PDF"}
+                            ? "ចាប់ផ្តើមរៀន"
+                            : "Start Learning"}
                       </span>
                       <FiArrowRight className="cta-arrow" />
                     </Link>

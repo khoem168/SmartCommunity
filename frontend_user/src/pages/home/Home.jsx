@@ -920,7 +920,7 @@ export default function Home() {
 
                       <Link to={courseTarget} className="ck-card-cta-full">
                         <span>
-                          {isKm ? "មើលមេរៀន & អាន PDF" : "View Course & Free PDF"}
+                          {isKm ? "ចាប់ផ្តើមរៀន" : "Start Learning"}
                         </span>
                         <FiArrowRight />
                       </Link>
