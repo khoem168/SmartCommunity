@@ -8,6 +8,7 @@ import {
 } from "react-icons/io5";
 import { useGlobleContext } from "../context/GlobleContext";
 import { useLanguage } from "../context/LanguageContext";
+import { getGreetingName } from "../utils/userName";
 import "./ScrollEngagementPopup.css";
 
 const DISMISSED_STORAGE_KEY = "smartCommunityScrollPopupDismissedAt";
@@ -125,7 +126,7 @@ const ScrollEngagementPopup = () => {
     </div>
   );
 
-  const firstName = user?.fullName?.trim().split(/\s+/)[0];
+  const firstName = getGreetingName(user);
   const content = user
     ? {
         eyebrow: firstName

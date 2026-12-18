@@ -25,6 +25,7 @@ import {
 import { IoSwapHorizontalOutline } from "react-icons/io5";
 import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
+import { getGreetingName } from "../../utils/userName";
 import { fetchDashboard } from "../../services/platformService";
 import { twoFactorStatusRequest } from "../../services/authService";
 import AntigravityField from "../../components/ui/AntigravityField";
@@ -749,16 +750,7 @@ export default function Dashboard() {
 
   const effectiveRole = data?.role || user?.role || "student";
   const widgets = data?.widgets || {};
-  const rawFirst =
-    user?.fullName?.trim().split(/\s+/)[0] || user?.email?.split("@")[0] || "";
-  const formattedFirst =
-    rawFirst.length > 3 && rawFirst === rawFirst.toUpperCase()
-      ? rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1).toLowerCase()
-      : rawFirst;
-  const firstName =
-    effectiveRole === "admin" && rawFirst.toLowerCase() === "smart"
-      ? "Admin"
-      : formattedFirst;
+  const firstName = getGreetingName(user, effectiveRole === "admin" ? "Admin" : "");
 
   // =========================================================================
   // 1. RECRUITER WORKSPACE
