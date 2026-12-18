@@ -4,14 +4,26 @@ const TELEGRAM_API_BASE = "https://api.telegram.org";
 
 const getBotToken = () => String(process.env.TELEGRAM_BOT_TOKEN || "").trim();
 
-const getPublicAppUrl = () =>
-  String(
-    process.env.PUBLIC_APP_URL ||
-      process.env.APP_URL ||
-      "https://www.smartcommunity.dev",
+const CANONICAL_PUBLIC_URL = "https://www.smartcommunity.dev";
+
+const getPublicAppUrl = () => {
+  const configured = String(
+    process.env.PUBLIC_APP_URL || process.env.APP_URL || "",
   )
     .trim()
     .replace(/\/+$/, "");
+
+  if (
+    !configured ||
+    (process.env.NODE_ENV === "production" &&
+      /^(https?:\/\/)?(localhost|127\.0\.0\.1|smartcommunity-one\.vercel\.app)/i.test(
+        configured,
+      ))
+  ) {
+    return CANONICAL_PUBLIC_URL;
+  }
+  return configured;
+};
 
 const getEnvAdminChatIds = () =>
   String(process.env.TELEGRAM_ADMIN_CHAT_ID || process.env.TELEGRAM_CHAT_ID || "")

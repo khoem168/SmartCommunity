@@ -1,6 +1,15 @@
 const nodemailer = require("nodemailer");
 
-const appUrl = (process.env.APP_URL || "http://localhost:5173").replace(/\/$/, "");
+const rawAppUrl = String(
+  process.env.PUBLIC_APP_URL || process.env.APP_URL || "http://localhost:5173",
+)
+  .trim()
+  .replace(/\/+$/, "");
+const appUrl =
+  process.env.NODE_ENV === "production" &&
+  /^https?:\/\/smartcommunity-one\.vercel\.app/i.test(rawAppUrl)
+    ? "https://www.smartcommunity.dev"
+    : rawAppUrl;
 const emailFrom =
   process.env.EMAIL_FROM || "Smart Community <onboarding@resend.dev>";
 const resendEndpoint = "https://api.resend.com/emails";

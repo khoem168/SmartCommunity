@@ -33,7 +33,16 @@ const sendFirebasePushToUser = async (userId, notification) => {
   const endpoint = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(
     process.env.FIREBASE_PROJECT_ID,
   )}/messages:send`;
-  const appUrl = (process.env.APP_URL || "http://localhost:5173").replace(/\/$/, "");
+  const rawAppUrl = String(
+    process.env.PUBLIC_APP_URL || process.env.APP_URL || "http://localhost:5173",
+  )
+    .trim()
+    .replace(/\/+$/, "");
+  const appUrl =
+    process.env.NODE_ENV === "production" &&
+    /^https?:\/\/smartcommunity-one\.vercel\.app/i.test(rawAppUrl)
+      ? "https://www.smartcommunity.dev"
+      : rawAppUrl;
   let sent = 0;
   let failed = 0;
 

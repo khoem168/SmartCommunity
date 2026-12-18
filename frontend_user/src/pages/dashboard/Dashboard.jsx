@@ -1174,7 +1174,7 @@ export default function Dashboard() {
             </div>
 
             <aside className="sc-profile-progress">
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", flexWrap: "wrap" }}>
+              <div className="sc-profile-card-head">
                 <span>{isKm ? "តួនាទីអ្នកណែនាំ" : "Mentor Specialization"}</span>
                 <span
                   className={`sc-role-status-chip ${

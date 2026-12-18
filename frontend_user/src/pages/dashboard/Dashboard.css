@@ -150,11 +150,21 @@
   box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-.sc-profile-progress span {
+.sc-profile-progress > span,
+.sc-profile-progress .sc-profile-card-head > span:first-child {
   display: block;
   color: var(--soft, #64748b);
   font-size: 0.85rem;
   font-weight: 600;
+}
+
+.sc-profile-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
 }
 
 .sc-profile-progress strong {
@@ -173,14 +183,14 @@
   margin: 8px 0 6px;
 }
 
-.sc-profile-progress > div {
+.sc-profile-progress > div[role="progressbar"] {
   height: 10px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.08);
   overflow: hidden;
 }
 
-[data-theme="dark"] .sc-profile-progress > div {
+[data-theme="dark"] .sc-profile-progress > div[role="progressbar"] {
   background: rgba(255, 255, 255, 0.12);
 }
 

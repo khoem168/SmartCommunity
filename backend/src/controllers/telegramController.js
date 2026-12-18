@@ -1341,8 +1341,7 @@ const setupWebhookEndpoint = async (req, res, next) => {
       req.body?.publicUrl ||
         process.env.PUBLIC_APP_URL ||
         originHeader ||
-        process.env.APP_URL ||
-        "https://www.smartcommunity.dev",
+        telegram.getPublicAppUrl(),
     ).replace(/\/+$/, "");
     const webhookUrl = `${baseUrl}/api/telegram/webhook`;
     const adminChatIds = await security.getAdminChatIds();
