@@ -743,12 +743,11 @@ const listAdminCompanies = async (req, res, next) => {
                 cp.rejection_reason AS rejectionReason,
                 cp.created_at AS createdAt,
                 owner.id AS ownerId, owner.full_name AS ownerName,
-                owner.email AS ownerEmail, COUNT(i.id) AS internshipCount
+                owner.email AS ownerEmail,
+                (SELECT COUNT(*) FROM internships i WHERE i.company_profile_id = cp.id) AS internshipCount
          FROM company_profiles cp
          JOIN users owner ON owner.id = cp.owner_id
-         LEFT JOIN internships i ON i.company_profile_id = cp.id
          WHERE ${where}
-         GROUP BY cp.id
          ORDER BY FIELD(cp.verification_status, 'pending', 'verified', 'rejected'),
                   cp.created_at DESC
          LIMIT ? OFFSET ?`,
@@ -874,12 +873,11 @@ const listAdminInternships = async (req, res, next) => {
                 i.internship_type AS internshipType, i.status,
                 i.openings, i.application_deadline AS applicationDeadline,
                 i.created_at AS createdAt, u.full_name AS postedBy,
-                COUNT(ia.id) AS applicationCount
+                (SELECT COUNT(*) FROM internship_applications ia WHERE ia.internship_id = i.id) AS applicationCount
          FROM internships i
          LEFT JOIN users u ON u.id = i.posted_by
-         LEFT JOIN internship_applications ia ON ia.internship_id = i.id
          WHERE ${where}
-         GROUP BY i.id ORDER BY i.created_at DESC LIMIT ? OFFSET ?`,
+         ORDER BY i.created_at DESC LIMIT ? OFFSET ?`,
         [...params, limit, offset],
       ),
     ]);

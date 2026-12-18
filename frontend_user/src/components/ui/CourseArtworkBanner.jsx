@@ -97,7 +97,16 @@ export function resolveCourseArtworkKey(course = {}) {
   if (text.includes("docker") || text.includes("aws") || text.includes("cloud") || text.includes("devops") || text.includes("container")) {
     return "cloud";
   }
-  if (text.includes("prompt") || text.includes("machine-learning") || text.includes("ai") || text.includes("llm") || text.includes("copilot")) {
+  if (
+    text.includes("tailwind") ||
+    text.includes("next.js") ||
+    text.includes("nextjs") ||
+    text.includes("typescript") ||
+    (text.includes("frontend") && !text.includes("mobile"))
+  ) {
+    return "frontend";
+  }
+  if (text.includes("prompt") || text.includes("machine-learning") || text.includes("machine learning") || /\bai\b/.test(text) || text.includes("llm") || text.includes("copilot")) {
     return "ai";
   }
   if (text.includes("security") || text.includes("penetration") || text.includes("owasp") || text.includes("cyber")) {
@@ -106,7 +115,7 @@ export function resolveCourseArtworkKey(course = {}) {
   if (text.includes("node") || text.includes("express") || text.includes("nestjs") || text.includes("api") || text.includes("backend") || text.includes("sql") || text.includes("database")) {
     return "backend";
   }
-  if (text.includes("ux") || text.includes("ui") || text.includes("figma") || text.includes("design")) {
+  if (text.includes("ux") || /\bui\b/.test(text) || text.includes("figma") || text.includes("design")) {
     return "design";
   }
   if (text.includes("python") || text.includes("pandas") || text.includes("data")) {

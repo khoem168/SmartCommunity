@@ -184,12 +184,10 @@ const getCalendarEvents = async (req, res, next) => {
                  ls.scheduled_time, ls.duration_minutes, ls.max_participants,
                  ls.meeting_link, ls.status, ls.mentor_id,
                  u.full_name AS mentor_name, u.avatar_url AS mentor_avatar,
-                 COUNT(sp.id) AS attendee_count
+                 (SELECT COUNT(*) FROM session_participants sp WHERE sp.session_id = ls.id) AS attendee_count
           FROM learning_sessions ls
           JOIN users u ON u.id = ls.mentor_id
-          LEFT JOIN session_participants sp ON sp.session_id = ls.id
           WHERE ls.mentor_id = ? AND ls.status IN ('scheduled', 'ongoing', 'completed')
-          GROUP BY ls.id
           ORDER BY ls.scheduled_time ASC
         `;
         liveParams.push(userId);
