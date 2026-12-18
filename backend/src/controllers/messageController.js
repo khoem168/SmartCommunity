@@ -312,25 +312,43 @@ const createConversation = async (req, res, next) => {
     const participant1 = Math.min(req.user.id, otherUserId);
     const participant2 = Math.max(req.user.id, otherUserId);
     await connection.beginTransaction();
-    const [result] = await connection.query(
-      `INSERT INTO conversations (type, participant1_id, participant2_id, category, context_id, context_data)
-       VALUES ('direct', ?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE
-         id = LAST_INSERT_ID(id),
-         category = CASE WHEN VALUES(category) <> 'general' THEN VALUES(category) ELSE category END,
-         context_id = COALESCE(VALUES(context_id), context_id),
-         context_data = COALESCE(VALUES(context_data), context_data),
-         updated_at = CURRENT_TIMESTAMP`,
-      [participant1, participant2, category, contextId, contextData],
+
+    const [existingConv] = await connection.query(
+      `SELECT id FROM conversations
+       WHERE type = 'direct' AND participant1_id = ? AND participant2_id = ?
+       LIMIT 1`,
+      [participant1, participant2],
     );
+
+    let conversationId;
+    if (existingConv.length > 0) {
+      conversationId = existingConv[0].id;
+      await connection.query(
+        `UPDATE conversations
+         SET category = CASE WHEN ? <> 'general' THEN ? ELSE category END,
+             context_id = COALESCE(?, context_id),
+             context_data = COALESCE(?, context_data),
+             updated_at = CURRENT_TIMESTAMP
+         WHERE id = ?`,
+        [category, category, contextId, contextData, conversationId],
+      );
+    } else {
+      const [result] = await connection.query(
+        `INSERT INTO conversations (type, participant1_id, participant2_id, category, context_id, context_data)
+         VALUES ('direct', ?, ?, ?, ?, ?)`,
+        [participant1, participant2, category, contextId, contextData],
+      );
+      conversationId = result.insertId;
+    }
+
     await connection.query(
       `INSERT IGNORE INTO conversation_members (conversation_id, user_id, role)
        VALUES (?, ?, 'member'), (?, ?, 'member')`,
-      [result.insertId, participant1, result.insertId, participant2],
+      [conversationId, participant1, conversationId, participant2],
     );
     await connection.commit();
     return res.status(201).json({
-      conversationId: result.insertId,
+      conversationId,
       type: "direct",
       category,
     });

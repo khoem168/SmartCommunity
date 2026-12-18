@@ -934,11 +934,26 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
                         ) : hasActiveRequest ? (
                           <button
                             type="button"
-                            className="btn small secondary disabled"
-                            onClick={() => handleTabChange("swaps")}
+                            className={`btn small ${match.activeRequest?.status === "accepted" ? "outline" : "secondary disabled"}`}
+                            onClick={() =>
+                              handleTabChange(
+                                match.activeRequest?.status === "accepted"
+                                  ? "sessions"
+                                  : "swaps",
+                              )
+                            }
                           >
-                            <IoTimeOutline />
-                            {isKm ? "កំពុងដំណើរការ" : "Request Pending"}
+                            {match.activeRequest?.status === "accepted" ? (
+                              <>
+                                <IoCheckmarkCircleOutline />
+                                {isKm ? "បានយល់ព្រម" : "Swap Accepted"}
+                              </>
+                            ) : (
+                              <>
+                                <IoTimeOutline />
+                                {isKm ? "កំពុងរង់ចាំ" : "Request Pending"}
+                              </>
+                            )}
                           </button>
                         ) : (
                           <button

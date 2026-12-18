@@ -1263,3 +1263,13 @@ html[lang="km"] .discover-page .discover-hero h1 {
   border-color: rgba(251, 191, 36, 0.3);
   color: #fde68a;
 }
+
+[data-theme="dark"] .dynamic-profile-meta span {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(71, 85, 105, 0.7);
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .discover-profile-details > p {
+  color: #94a3b8;
+}

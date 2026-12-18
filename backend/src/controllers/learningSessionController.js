@@ -134,7 +134,7 @@ const listLearningSessions = async (req, res, next) => {
 
     if (scope === "upcoming") {
       conditions.push(
-        "ls.status IN ('scheduled','ongoing') AND DATE_ADD(ls.scheduled_time, INTERVAL ls.duration_minutes MINUTE) >= NOW()",
+        "(ls.status = 'ongoing' OR (ls.status = 'scheduled' AND DATE_ADD(ls.scheduled_time, INTERVAL ls.duration_minutes + 480 MINUTE) >= NOW()))",
       );
     } else if (scope === "past") {
       conditions.push(
@@ -212,8 +212,13 @@ const createLearningSession = async (req, res, next) => {
     if (title.length < 3 || title.length > 200) {
       return res.status(400).json({ error: "Title must be 3 to 200 characters." });
     }
-    if (!scheduledTime || new Date(scheduledTime.replace(" ", "T")).getTime() <= Date.now()) {
-      return res.status(400).json({ error: "Choose a future session date and time." });
+    const rawScheduledDate = new Date(String(req.body.scheduledTime || ""));
+    const scheduledMs = Number.isNaN(rawScheduledDate.getTime())
+      ? new Date(`${String(scheduledTime || "").replace(" ", "T")}Z`).getTime()
+      : rawScheduledDate.getTime();
+    // Allow scheduling up to 15 minutes ago (handles Cambodia UTC+7 / instant demo sessions cleanly)
+    if (!scheduledTime || Number.isNaN(scheduledMs) || scheduledMs < Date.now() - 15 * 60 * 1000) {
+      return res.status(400).json({ error: "Choose a current or future session date and time." });
     }
     if (!allowedLevels.has(level)) {
       return res.status(400).json({ error: "Choose a valid learning level." });
@@ -224,12 +229,14 @@ const createLearningSession = async (req, res, next) => {
     if (!Number.isInteger(maxParticipants) || maxParticipants < 2 || maxParticipants > 500) {
       return res.status(400).json({ error: "Capacity must be between 2 and 500." });
     }
-    if (
-      registrationDeadline &&
-      new Date(registrationDeadline.replace(" ", "T")).getTime() >=
-        new Date(scheduledTime.replace(" ", "T")).getTime()
-    ) {
-      return res.status(400).json({ error: "Registration must close before the session starts." });
+    if (registrationDeadline) {
+      const rawDeadline = new Date(String(req.body.registrationDeadline || ""));
+      const deadlineMs = Number.isNaN(rawDeadline.getTime())
+        ? new Date(`${String(registrationDeadline).replace(" ", "T")}Z`).getTime()
+        : rawDeadline.getTime();
+      if (!Number.isNaN(deadlineMs) && deadlineMs >= scheduledMs) {
+        return res.status(400).json({ error: "Registration must close before the session starts." });
+      }
     }
 
     const [result] = await db.query(

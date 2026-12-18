@@ -25,6 +25,7 @@ const connectionOptions = (env = process.env) => {
     password: env.DB_PASSWORD || "",
     database: env.DB_NAME || "final_pro",
     port: Number(env.DB_PORT || (isTiDbCloud ? 4000 : 3306)),
+    charset: "utf8mb4_general_ci",
     ...(ssl ? { ssl } : {}),
   };
 };

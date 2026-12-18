@@ -438,20 +438,29 @@ const DiscoverProfile = () => {
                       </button>
                     </>
                   )}
-                  <button
-                    type="button"
-                    className="btn outline small"
-                    onClick={handleRequest}
-                    disabled={Boolean(existingRequest)}
-                  >
-                    {existingRequest
-                      ? isKm
-                        ? "បានផ្ញើសំណើរួចហើយ"
-                        : existingRequest.status
-                      : isKm
-                        ? "ស្នើសុំប្តូរជំនាញ"
-                        : "Request skill exchange"}
-                  </button>
+                  {existingRequest?.status === "accepted" ? (
+                    <Link
+                      className="btn outline small"
+                      to="/skill-exchange?tab=sessions"
+                    >
+                      ✓ {isKm ? "ប្តូរជំនាញបានយល់ព្រម" : "Swap Accepted"}
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn outline small"
+                      onClick={handleRequest}
+                      disabled={Boolean(existingRequest)}
+                    >
+                      {existingRequest
+                        ? isKm
+                          ? "កំពុងរង់ចាំការយល់ព្រម"
+                          : "Request Pending"
+                        : isKm
+                          ? "ស្នើសុំប្តូរជំនាញ"
+                          : "Request skill exchange"}
+                    </button>
+                  )}
                 </>
               )}
               <Link className="btn outline small" to="/forum">

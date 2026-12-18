@@ -27,27 +27,43 @@ const createConversationForUsers = async (leftUserId, rightUserId, context = nul
   const contextData = context ? JSON.stringify(context) : null;
   const contextId = context?.exchangeId ? Number(context.exchangeId) : null;
 
-  const [result] = await db.query(
-    `INSERT INTO conversations (type, participant1_id, participant2_id, category, context_id, context_data, last_message, last_message_time)
-     VALUES ('direct', ?, ?, 'skill_exchange', ?, ?, 'Skill exchange accepted. Chat and meeting are ready.', CURRENT_TIMESTAMP)
-     ON DUPLICATE KEY UPDATE
-       id = LAST_INSERT_ID(id),
-       category = 'skill_exchange',
-       context_id = COALESCE(VALUES(context_id), context_id),
-       context_data = COALESCE(VALUES(context_data), context_data),
-       last_message = VALUES(last_message),
-       last_message_time = CURRENT_TIMESTAMP,
-       updated_at = CURRENT_TIMESTAMP`,
-    [participant1, participant2, contextId, contextData],
+  const [existing] = await db.query(
+    `SELECT id FROM conversations
+     WHERE type = 'direct' AND participant1_id = ? AND participant2_id = ?
+     LIMIT 1`,
+    [participant1, participant2],
   );
+
+  let conversationId;
+  if (existing.length > 0) {
+    conversationId = existing[0].id;
+    await db.query(
+      `UPDATE conversations
+       SET category = 'skill_exchange',
+           context_id = COALESCE(?, context_id),
+           context_data = COALESCE(?, context_data),
+           last_message = 'Skill exchange accepted. Chat and meeting are ready.',
+           last_message_time = CURRENT_TIMESTAMP,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = ?`,
+      [contextId, contextData, conversationId],
+    );
+  } else {
+    const [result] = await db.query(
+      `INSERT INTO conversations (type, participant1_id, participant2_id, category, context_id, context_data, last_message, last_message_time)
+       VALUES ('direct', ?, ?, 'skill_exchange', ?, ?, 'Skill exchange accepted. Chat and meeting are ready.', CURRENT_TIMESTAMP)`,
+      [participant1, participant2, contextId, contextData],
+    );
+    conversationId = result.insertId;
+  }
 
   await db.query(
     `INSERT IGNORE INTO conversation_members (conversation_id, user_id, role)
      VALUES (?, ?, 'member'), (?, ?, 'member')`,
-    [result.insertId, participant1, result.insertId, participant2],
+    [conversationId, participant1, conversationId, participant2],
   );
 
-  return result.insertId;
+  return conversationId;
 };
 
 const toMysqlDateTime = (value) => {
