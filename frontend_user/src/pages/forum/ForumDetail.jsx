@@ -2,11 +2,16 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   IoArrowBackOutline,
+  IoBookmark,
+  IoBookmarkOutline,
   IoChatbubbleOutline,
   IoCheckmarkCircle,
+  IoCheckmarkOutline,
   IoEyeOutline,
   IoHeart,
   IoHeartOutline,
+  IoMailOutline,
+  IoShareSocialOutline,
   IoTrashOutline,
 } from "react-icons/io5";
 import { useGlobleContext } from "../../context/GlobleContext";
@@ -26,6 +31,7 @@ import {
   fetchForumPost,
   toggleForumAnswerLikeRequest,
   toggleForumPostLikeRequest,
+  toggleForumPostSaveRequest,
   updateForumPostRequest,
 } from "../../services/forumService";
 import "./Forum.css";
@@ -58,6 +64,46 @@ const ForumDetail = () => {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [copied, setCopied] = useState(false);
+
+  const profilePathFor = (authorId) => {
+    if (!authorId) return "/forum";
+    return user && Number(user.id) === Number(authorId)
+      ? "/profile"
+      : `/discover/${authorId}`;
+  };
+
+  const handleShare = async (title) => {
+    const url = `${window.location.origin}/forum/${postId}`;
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({ title, url });
+        setMessage(isKm ? "បានចែករំលែកតំណភ្ជាប់រួចរាល់!" : "Post shared!");
+        return;
+      } catch (e) {
+        if (e?.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      const el = document.createElement("textarea");
+      el.value = url;
+      el.style.position = "fixed";
+      el.style.opacity = "0";
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand("copy");
+      document.body.removeChild(el);
+    }
+    setCopied(true);
+    setMessage(
+      isKm
+        ? "🔗 បានចម្លងតំណភ្ជាប់ Post សម្រាប់ចែករំលែកបន្ត!"
+        : "🔗 Post link copied to clipboard!",
+    );
+    setTimeout(() => setCopied(false), 2400);
+  };
 
   const loadPost = useCallback(async () => {
     setLoading(true);
@@ -270,13 +316,34 @@ const ForumDetail = () => {
           </div>
           <h1>{post.title}</h1>
           <div className="forum-author">
-            <Avatar name={post.authorName} image={post.authorAvatar} />
+            <Link to={profilePathFor(post.authorId)} className="social-author-avatar-link">
+              <Avatar name={post.authorName} image={post.authorAvatar} />
+            </Link>
             <div>
-              <strong>{post.authorName}</strong>
+              <Link to={profilePathFor(post.authorId)} className="social-author-link">
+                <strong>{post.authorName}</strong>
+              </Link>
               <span>
                 {roleLabel(post.authorRole)} · {formatDate(post.createdAt, isKm)}
               </span>
             </div>
+            {post.authorId && (!user || Number(user.id) !== Number(post.authorId)) && (
+              <button
+                type="button"
+                className="social-msg-author-btn"
+                style={{ marginLeft: "auto" }}
+                onClick={() =>
+                  navigate(
+                    user
+                      ? `/messages?userId=${post.authorId}`
+                      : `/login?redirect=${encodeURIComponent(`/messages?userId=${post.authorId}`)}`,
+                  )
+                }
+              >
+                <IoMailOutline />
+                <span>{isKm ? "ផ្ញើសារ" : "Message"}</span>
+              </button>
+            )}
           </div>
           <div className="forum-rich-text">{post.body}</div>
           <div className="forum-detail-actions">
@@ -293,12 +360,53 @@ const ForumDetail = () => {
               {post.liked ? <IoHeart /> : <IoHeartOutline />} {post.likeCount}{" "}
               {isKm ? "ចូលចិត្ត" : "likes"}
             </button>
+            <button
+              className={post.saved ? "saved" : ""}
+              type="button"
+              disabled={busy === "post-save"}
+              onClick={() =>
+                runAction(
+                  "post-save",
+                  () => toggleForumPostSaveRequest(post.id),
+                  post.saved
+                    ? isKm
+                      ? "បានដកចេញពីបញ្ជីរក្សាទុក។"
+                      : "Removed from saved posts."
+                    : isKm
+                      ? "🔖 បានរក្សាទុកអត្ថបទនេះរួចរាល់!"
+                      : "🔖 Post saved!",
+                )
+              }
+            >
+              {post.saved ? <IoBookmark /> : <IoBookmarkOutline />}{" "}
+              {post.saved
+                ? isKm
+                  ? "បានរក្សាទុក"
+                  : "Saved"
+                : isKm
+                  ? "រក្សាទុក"
+                  : "Save"}
+            </button>
+            <button
+              className={copied ? "copied" : ""}
+              type="button"
+              onClick={() => handleShare(post.title)}
+            >
+              {copied ? <IoCheckmarkOutline /> : <IoShareSocialOutline />}{" "}
+              {copied
+                ? isKm
+                  ? "បានចម្លង!"
+                  : "Copied!"
+                : isKm
+                  ? "ចែករំលែក"
+                  : "Share"}
+            </button>
             <span>
               <IoEyeOutline /> {post.viewsCount}{" "}
               {isKm ? "ចំនួនមើល" : "views"}
             </span>
             <span>
-              <IoChatbubbleOutline /> {answers.length}{" "}
+              <IoChatbubbleOutline /> {answers.length + comments.length}{" "}
               {isKm ? "ការឆ្លើយតប" : "responses"}
             </span>
           </div>
@@ -332,9 +440,13 @@ const ForumDetail = () => {
                 </div>
               )}
               <div className="forum-author">
-                <Avatar name={item.authorName} image={item.authorAvatar} />
+                <Link to={profilePathFor(item.authorId)} className="social-author-avatar-link">
+                  <Avatar name={item.authorName} image={item.authorAvatar} />
+                </Link>
                 <div>
-                  <strong>{item.authorName}</strong>
+                  <Link to={profilePathFor(item.authorId)} className="social-author-link">
+                    <strong>{item.authorName}</strong>
+                  </Link>
                   <span>
                     {roleLabel(item.authorRole)} · {formatDate(item.createdAt, isKm)}
                   </span>
@@ -408,7 +520,7 @@ const ForumDetail = () => {
                 <>
                   <textarea
                     required
-                    minLength="10"
+                    minLength="2"
                     rows="5"
                     value={answer}
                     onChange={(event) => setAnswer(event.target.value)}
@@ -451,10 +563,14 @@ const ForumDetail = () => {
           <div className="forum-comments">
             {comments.map((item) => (
               <div className="forum-comment" key={item.id}>
-                <Avatar name={item.authorName} image={item.authorAvatar} />
+                <Link to={profilePathFor(item.authorId)} className="social-author-avatar-link">
+                  <Avatar name={item.authorName} image={item.authorAvatar} />
+                </Link>
                 <div>
                   <div>
-                    <strong>{item.authorName}</strong>
+                    <Link to={profilePathFor(item.authorId)} className="social-author-link">
+                      <strong>{item.authorName}</strong>
+                    </Link>
                     <span>{formatDate(item.createdAt, isKm)}</span>
                   </div>
                   <p>{item.body}</p>

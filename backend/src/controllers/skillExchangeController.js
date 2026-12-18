@@ -1,4 +1,5 @@
 const db = require("../config/db");
+const { skillExchangeMeetingLink } = require("../utils/meetingLinks");
 
 const parseList = (value) => {
   if (!value) return [];
@@ -158,7 +159,7 @@ const formatExchange = (row, userId) => {
     conversationId: isParticipant ? row.conversation_id : null,
     meetingLink:
       isParticipant && ["accepted", "completed"].includes(row.status)
-        ? `https://meet.jit.si/smart-community-skill-exchange-${row.id}`
+        ? skillExchangeMeetingLink(row.id)
         : null,
     createdAt: row.created_at,
   };

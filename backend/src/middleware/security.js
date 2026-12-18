@@ -125,7 +125,7 @@ const securityHardening = (req, res, next) => {
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader(
     "Permissions-Policy",
-    "camera=(), microphone=(), geolocation=(), payment=()",
+    "camera=*, microphone=*, display-capture=*, fullscreen=*, geolocation=(), payment=()",
   );
 
   // Skip payload scanning on Telegram webhook JSON (already secret-token authenticated)

@@ -5,6 +5,7 @@ const {
   createSkillExchange,
   getCommunitySkillExchanges,
   getDashboard,
+  getMemberProfile,
   getMembers,
   getSkillExchanges,
   getStats,
@@ -76,6 +77,7 @@ const {
   getForumPosts,
   toggleAnswerLike,
   togglePostLike,
+  togglePostSave,
   updateForumPost,
 } = require("../controllers/forumController");
 const {
@@ -114,6 +116,7 @@ const router = express.Router();
 
 router.get("/stats", getStats);
 router.get("/members", getMembers);
+router.get("/members/:memberId", getMemberProfile);
 router.get("/mentors", getMentors);
 router.get("/mentors/:mentorId", getMentorDetail);
 router.get("/internships", optionalAuth, getInternships);
@@ -176,6 +179,7 @@ router.delete("/forum/posts/:postId", requireAuth, deleteForumPost);
 router.post("/forum/posts/:postId/answers", requireAuth, createForumAnswer);
 router.post("/forum/posts/:postId/comments", requireAuth, createForumComment);
 router.post("/forum/posts/:postId/like", requireAuth, togglePostLike);
+router.post("/forum/posts/:postId/save", requireAuth, togglePostSave);
 router.post("/forum/answers/:answerId/like", requireAuth, toggleAnswerLike);
 router.post("/forum/answers/:answerId/accept", requireAuth, acceptForumAnswer);
 router.delete("/forum/answers/:answerId", requireAuth, deleteForumAnswer);

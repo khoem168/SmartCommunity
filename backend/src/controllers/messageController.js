@@ -2,6 +2,11 @@ const path = require("path");
 const db = require("../config/db");
 const { uploadMessageFile } = require("../services/messageUploadService");
 const { createNotifications } = require("../services/notificationDeliveryService");
+const {
+  conversationMeetingLink,
+  normalizeMeetingLink,
+  skillExchangeMeetingLink,
+} = require("../utils/meetingLinks");
 
 const getConversation = async (conversationId, userId) => {
   const [rows] = await db.query(
@@ -99,7 +104,7 @@ const resolveConversationContext = async (c, currentUserId) => {
           skillWanted: swap.skill_requested,
           status: swap.status,
           progress: Number(swap.progress_percent || 0),
-          meetingLink: `https://meet.jit.si/smart-community-skill-exchange-${swap.id}`,
+          meetingLink: skillExchangeMeetingLink(swap.id),
           meetingDatetime: swap.scheduled_date,
           isRequester: Number(currentUserId) === Number(swap.requester_id),
         };
@@ -141,11 +146,65 @@ const resolveConversationContext = async (c, currentUserId) => {
     }
   }
 
+  if (context && typeof context === "object") {
+    if (context.meetingLink) {
+      context = { ...context, meetingLink: normalizeMeetingLink(context.meetingLink) };
+    }
+    if (context.interviewMeetingLink) {
+      context = {
+        ...context,
+        interviewMeetingLink: normalizeMeetingLink(context.interviewMeetingLink),
+      };
+    }
+  }
+
   if (!category) {
     category = c.type === "group" ? "group" : "direct";
   }
 
   return { category, context };
+};
+
+const listMessageDirectory = async (req, res, next) => {
+  try {
+    const q = String(req.query.q || "").trim();
+    const params = [req.user.id];
+    let searchSql = "";
+    if (q) {
+      searchSql = "AND (full_name LIKE ? OR profession LIKE ? OR role LIKE ?)";
+      const like = `%${q.slice(0, 80)}%`;
+      params.push(like, like, like);
+    }
+    const [rows] = await db.query(
+      `SELECT id, full_name, role, profession, company, avatar_url, location
+       FROM users
+       WHERE is_active = 1 AND id <> ? ${searchSql}
+       ORDER BY FIELD(role, 'mentor', 'recruiter', 'student', 'user', 'admin'), full_name ASC
+       LIMIT 100`,
+      params,
+    );
+    return res.json({
+      members: rows.map((row) => ({
+        id: row.id,
+        name: row.full_name,
+        role: row.role === "user" ? "student" : row.role,
+        title:
+          row.profession ||
+          (row.role === "mentor"
+            ? "Mentor"
+            : row.role === "recruiter"
+              ? "Recruiter"
+              : row.role === "admin"
+                ? "Admin"
+                : "Student"),
+        company: row.company,
+        location: row.location || "Phnom Penh, Cambodia",
+        avatarUrl: row.avatar_url,
+      })),
+    });
+  } catch (err) {
+    return next(err);
+  }
 };
 
 const getGroupManager = async (conversationId, userId) => {
@@ -642,14 +701,100 @@ const sendMessage = async (req, res, next) => {
   }
 };
 
+const startConversationCall = async (req, res, next) => {
+  try {
+    const conversation = await getConversation(req.params.conversationId, req.user.id);
+    if (!conversation) {
+      return res.status(404).json({ error: "Conversation not found." });
+    }
+
+    const meetingLink = conversationMeetingLink(conversation.id);
+    const roomId = meetingLink.split("/").pop();
+    const receiverId =
+      conversation.type === "direct"
+        ? conversation.participant1_id === req.user.id
+          ? conversation.participant2_id
+          : conversation.participant1_id
+        : null;
+
+    const callMessage = `📹 ${req.user.fullName} started a video meeting. Join room: ${meetingLink}`;
+
+    const [result] = await db.query(
+      `INSERT INTO messages
+         (conversation_id, sender_id, receiver_id, message, message_type)
+       VALUES (?, ?, ?, ?, 'text')`,
+      [conversation.id, req.user.id, receiverId, callMessage],
+    );
+
+    await db.query(
+      `UPDATE conversations
+       SET last_message = ?, last_message_time = CURRENT_TIMESTAMP
+       WHERE id = ?`,
+      [`📹 Video call started by ${req.user.fullName}`.slice(0, 1000), conversation.id],
+    );
+
+    const [recipients] = await db.query(
+      `SELECT user_id FROM conversation_members
+       WHERE conversation_id = ? AND user_id <> ?`,
+      [conversation.id, req.user.id],
+    );
+    if (recipients.length) {
+      await createNotifications(
+        req,
+        recipients.map((recipient) => recipient.user_id),
+        {
+          type: "message",
+          title: "Incoming video call",
+          message: `${req.user.fullName} started a live video meeting. Tap to join!`,
+          link: `/meet/${roomId}?back=${encodeURIComponent(`/messages/${conversation.id}`)}`,
+          metadata: { conversationId: conversation.id, roomId },
+        },
+      );
+    }
+
+    const payload = {
+      id: result.insertId,
+      conversationId: conversation.id,
+      senderId: req.user.id,
+      senderName: req.user.fullName,
+      senderAvatarUrl: req.user.avatarUrl || "",
+      receiverId,
+      text: callMessage,
+      message: callMessage,
+      messageType: "text",
+      attachmentUrl: null,
+      attachmentName: null,
+      attachmentMime: null,
+      attachmentSize: null,
+      isRead: false,
+      createdAt: new Date().toISOString(),
+    };
+
+    const io = req.app.get("io");
+    if (io) {
+      io.to(`conversation:${conversation.id}`).emit("message:new", payload);
+    }
+
+    return res.status(201).json({
+      roomId,
+      meetingLink,
+      message: payload,
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
+
 module.exports = {
   addConversationMembers,
   createConversation,
   createGroupConversation,
   listConversationMembers,
   listConversations,
+  listMessageDirectory,
   listMessages,
   removeConversationMember,
   resolveConversationContext,
   sendMessage,
+  startConversationCall,
 };

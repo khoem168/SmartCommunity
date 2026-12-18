@@ -2422,3 +2422,128 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* ==========================================================================
+   CLICKABLE AUTHOR PROFILES, QUICK MESSAGE, SAVE/SHARE FEEDBACK & TOAST
+   ========================================================================== */
+.social-author-avatar-link {
+  display: inline-flex;
+  border-radius: 50%;
+  text-decoration: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.social-author-avatar-link:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.28);
+}
+
+.social-author-link {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.16s ease;
+}
+
+.social-author-link:hover {
+  color: #2563eb;
+  text-decoration: underline;
+}
+
+[data-theme="dark"] .social-author-link:hover {
+  color: #60a5fa;
+}
+
+.social-post-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.social-msg-author-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(37, 99, 235, 0.28);
+  background: rgba(37, 99, 235, 0.08);
+  color: #2563eb;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.social-msg-author-btn:hover {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+}
+
+[data-theme="dark"] .social-msg-author-btn {
+  border-color: rgba(96, 165, 250, 0.35);
+  background: rgba(59, 130, 246, 0.14);
+  color: #93c5fd;
+}
+
+[data-theme="dark"] .social-msg-author-btn:hover {
+  background: #3b82f6;
+  color: #ffffff;
+}
+
+.social-action-btn.copied,
+.forum-detail-actions button.copied {
+  color: #059669;
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.forum-detail-actions button.saved {
+  color: #2563eb;
+  border-color: rgba(37, 99, 235, 0.35);
+  background: rgba(37, 99, 235, 0.1);
+}
+
+.inline-comment-error {
+  margin: 8px 0 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.forum-floating-toast {
+  position: fixed;
+  right: 22px;
+  bottom: 24px;
+  z-index: 1200;
+  max-width: min(380px, calc(100vw - 32px));
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.32);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  animation: toastSlideUp 0.22s ease-out;
+}
+
+.forum-floating-toast.error {
+  background: #991b1b;
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+@keyframes toastSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

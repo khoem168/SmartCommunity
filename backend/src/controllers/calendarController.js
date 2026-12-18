@@ -1,4 +1,5 @@
 const db = require("../config/db");
+const { normalizeMeetingLink } = require("../utils/meetingLinks");
 
 const DEFAULT_TIMEZONE = "Asia/Phnom_Penh";
 
@@ -141,7 +142,7 @@ const getCalendarEvents = async (req, res, next) => {
 
         const isPending = row.booking_status === "pending";
         const hasSession = Boolean(row.session_id);
-        const meetingLink = (!isPending && row.meeting_link) ? row.meeting_link : null;
+        const meetingLink = (!isPending && row.meeting_link) ? normalizeMeetingLink(row.meeting_link) : null;
 
         const availableActions = ["view"];
         if (meetingLink && (row.booking_status === "active" || row.session_status === "scheduled")) {
@@ -228,7 +229,7 @@ const getCalendarEvents = async (req, res, next) => {
         if (!startAt) continue;
 
         const isHost = row.mentor_id === userId;
-        const meetingLink = row.meeting_link || null;
+        const meetingLink = normalizeMeetingLink(row.meeting_link) || null;
         const availableActions = ["view"];
         if (meetingLink && (row.status === "scheduled" || row.status === "ongoing")) {
           availableActions.push("join");
@@ -370,7 +371,7 @@ const getCalendarEvents = async (req, res, next) => {
               role: "recruiter",
             };
 
-        const meetingLink = row.interview_meeting_link || null;
+        const meetingLink = normalizeMeetingLink(row.interview_meeting_link) || null;
         const availableActions = ["view"];
         if (meetingLink) availableActions.push("join");
 

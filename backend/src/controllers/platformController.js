@@ -1,5 +1,6 @@
 const db = require("../config/db");
 const { createNotification } = require("../services/notificationDeliveryService");
+const { skillExchangeMeetingLink } = require("../utils/meetingLinks");
 
 const parseSkills = (value) => {
   if (!value) return null;
@@ -17,8 +18,7 @@ const countTable = async (table, where = "1 = 1") => {
   return rows[0].total;
 };
 
-const getMeetingLink = (exchangeId) =>
-  `https://meet.jit.si/smart-community-skill-exchange-${exchangeId}`;
+const getMeetingLink = (exchangeId) => skillExchangeMeetingLink(exchangeId);
 
 const createConversationForUsers = async (leftUserId, rightUserId, context = null) => {
   const participant1 = Math.min(leftUserId, rightUserId);
@@ -419,51 +419,107 @@ const getMentors = async (req, res, next) => {
   }
 };
 
+const formatMemberRow = (row) => {
+  const parsedSkills = parseSkills(row.skills);
+  const skillObj =
+    parsedSkills && typeof parsedSkills === "object" && !Array.isArray(parsedSkills)
+      ? parsedSkills
+      : {};
+  const teachSkills = [
+    ...new Set(
+      [
+        ...(Array.isArray(skillObj.teach) ? skillObj.teach : []),
+        ...(Array.isArray(skillObj.candidate) ? skillObj.candidate : []),
+      ].filter(Boolean),
+    ),
+  ];
+  const learnSkills = [
+    ...new Set(
+      (Array.isArray(skillObj.learn) ? skillObj.learn : []).filter(Boolean),
+    ),
+  ];
+  const normalizedRole = row.role === "user" ? "student" : row.role;
+  const roleTitleFallback =
+    normalizedRole === "mentor"
+      ? "Mentor"
+      : normalizedRole === "recruiter"
+        ? "Recruiter"
+        : normalizedRole === "admin"
+          ? "Community Admin"
+          : "Student";
+
+  return {
+    id: row.id,
+    name: row.full_name,
+    role: normalizedRole,
+    bio: row.bio,
+    title: row.profession || roleTitleFallback,
+    profession: row.profession,
+    company: row.company,
+    location: row.location || "Phnom Penh, Cambodia",
+    avatarUrl: row.avatar_url,
+    skills: skillObj,
+    teachSkills,
+    learnSkills,
+    createdAt: row.created_at || null,
+  };
+};
+
 const getMembers = async (req, res, next) => {
   try {
     const [rows] = await db.query(
-      `SELECT id, full_name, role, bio, skills, profession, company, location, avatar_url
+      `SELECT id, full_name, role, bio, skills, profession, company, location, avatar_url, created_at
        FROM users
        WHERE is_active = 1 AND role <> 'admin'
        ORDER BY full_name ASC`,
     );
 
     return res.json({
-      members: rows.map((row) => {
-        const parsedSkills = parseSkills(row.skills);
-        const skillObj =
-          parsedSkills && typeof parsedSkills === "object" && !Array.isArray(parsedSkills)
-            ? parsedSkills
-            : {};
-        const teachSkills = [
-          ...new Set(
-            [
-              ...(Array.isArray(skillObj.teach) ? skillObj.teach : []),
-              ...(Array.isArray(skillObj.candidate) ? skillObj.candidate : []),
-            ].filter(Boolean),
-          ),
-        ];
-        const learnSkills = [
-          ...new Set(
-            (Array.isArray(skillObj.learn) ? skillObj.learn : []).filter(Boolean),
-          ),
-        ];
+      members: rows.map(formatMemberRow),
+    });
+  } catch (err) {
+    return next(err);
+  }
+};
 
-        return {
-          id: row.id,
-          name: row.full_name,
-          role: row.role === "user" ? "student" : row.role,
-          bio: row.bio,
-          title: row.profession || (row.role === "mentor" ? "Mentor" : "Student"),
-          profession: row.profession,
-          company: row.company,
-          location: row.location || "Phnom Penh, Cambodia",
-          avatarUrl: row.avatar_url,
-          skills: skillObj,
-          teachSkills,
-          learnSkills,
-        };
-      }),
+const getMemberProfile = async (req, res, next) => {
+  try {
+    const memberId = Number(req.params.memberId);
+    if (!Number.isInteger(memberId) || memberId <= 0) {
+      return res.status(404).json({ error: "Member not found." });
+    }
+    const [rows] = await db.query(
+      `SELECT id, full_name, role, bio, skills, profession, company, location, avatar_url, created_at
+       FROM users
+       WHERE id = ? AND is_active = 1
+       LIMIT 1`,
+      [memberId],
+    );
+    if (!rows.length) {
+      return res.status(404).json({ error: "Member not found." });
+    }
+    const [recentPosts] = await db.query(
+      `SELECT fp.id, fp.title, fp.post_type AS postType, fp.created_at AS createdAt,
+              fc.name AS categoryName, fc.color AS categoryColor,
+              (SELECT COUNT(*) FROM forum_post_likes fpl WHERE fpl.post_id = fp.id) AS likeCount,
+              (SELECT COUNT(*) FROM forum_answers fa WHERE fa.post_id = fp.id)
+                + (SELECT COUNT(*) FROM forum_comments fco WHERE fco.post_id = fp.id) AS replyCount
+       FROM forum_posts fp
+       JOIN forum_categories fc ON fc.id = fp.category_id
+       WHERE fp.author_id = ? AND fp.status <> 'hidden'
+       ORDER BY fp.created_at DESC
+       LIMIT 5`,
+      [memberId],
+    );
+    return res.json({
+      member: {
+        ...formatMemberRow(rows[0]),
+        recentPosts: recentPosts.map((p) => ({
+          ...p,
+          likeCount: Number(p.likeCount || 0),
+          replyCount: Number(p.replyCount || 0),
+        })),
+      },
     });
   } catch (err) {
     return next(err);
@@ -1128,6 +1184,7 @@ module.exports = {
   getDashboard,
   getCommunitySkillExchanges,
   getInternships,
+  getMemberProfile,
   getMembers,
   getMentors,
   getNotifications,

@@ -124,17 +124,21 @@ app.get("/db-check", async (req, res) => {
 // Telegram Webhook mounted before rate limiter so Telegram callbacks are never throttled
 app.use("/api/telegram", telegramRoutes);
 
-// Public browser-cached media endpoint for persistent avatars, logos, and project images
+// Public browser-cached media endpoint for persistent avatars, logos, project images, and chat attachments
 app.get("/api/media/:mediaId", async (req, res, next) => {
   try {
     const media = await getStoredMedia(req.params.mediaId);
     if (!media || !media.data) {
-      return res.status(404).json({ error: "Image not found." });
+      return res.status(404).json({ error: "Media not found." });
     }
-    res.setHeader("Content-Type", media.mimeType || "image/jpeg");
+    const mimeType = media.mimeType || "application/octet-stream";
+    res.setHeader("Content-Type", mimeType);
     res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    if (!mimeType.startsWith("image/") && mimeType !== "application/pdf") {
+      res.setHeader("Content-Disposition", `attachment; filename="${media.id}"`);
+    }
     return res.send(media.data);
   } catch (err) {
     return next(err);

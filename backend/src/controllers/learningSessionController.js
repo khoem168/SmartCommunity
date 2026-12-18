@@ -1,9 +1,12 @@
-const crypto = require("crypto");
 const db = require("../config/db");
 const {
   createNotification,
   createNotifications,
 } = require("../services/notificationDeliveryService");
+const {
+  normalizeMeetingLink,
+  sessionMeetingLink,
+} = require("../utils/meetingLinks");
 
 const allowedLevels = new Set(["beginner", "intermediate", "advanced", "all"]);
 const allowedStatuses = new Set(["scheduled", "ongoing", "completed", "cancelled"]);
@@ -52,10 +55,7 @@ const normalizeMaterials = (value) => {
     .slice(0, 10);
 };
 
-const meetingLinkFor = (sessionId) =>
-  `https://meet.jit.si/smart-community-session-${sessionId}-${crypto
-    .randomBytes(6)
-    .toString("hex")}`;
+const meetingLinkFor = (sessionId) => sessionMeetingLink(sessionId);
 
 const baseSessionSelect = `
   SELECT ls.id, ls.title, ls.description, ls.category, ls.level,
@@ -94,6 +94,7 @@ const mapSession = (row, userId) => {
   const isHost = Number(row.hostId) === Number(userId);
   const isRegistered =
     Boolean(row.registrationId) && row.attendanceStatus !== "cancelled";
+  const isOngoing = row.status === "ongoing";
   return {
     ...row,
     participantCount: Number(row.participantCount || 0),
@@ -103,10 +104,12 @@ const mapSession = (row, userId) => {
     isHost,
     isRegistered,
     canJoin:
-      (isHost || isRegistered) &&
-      ["scheduled", "ongoing"].includes(row.status) &&
-      now >= opensAt &&
-      now <= closesAt,
+      (isOngoing && Boolean(userId)) ||
+      (isHost && ["scheduled", "ongoing"].includes(row.status)) ||
+      (isRegistered &&
+        ["scheduled", "ongoing"].includes(row.status) &&
+        now >= opensAt &&
+        now <= closesAt),
   };
 };
 
@@ -396,26 +399,52 @@ const joinLearningSession = async (req, res, next) => {
     if (!session || ["completed", "cancelled"].includes(session.status)) {
       return res.status(400).json({ error: "This session is not available to join." });
     }
-    const isHost = Number(session.mentor_id) === Number(req.user.id);
-    const [[participant]] = isHost
+    const isHost =
+      Number(session.mentor_id) === Number(req.user.id) || req.user.role === "admin";
+    let [[participant]] = isHost
       ? [[]]
       : await db.query(
           `SELECT id, attendance_status FROM session_participants
            WHERE session_id = ? AND user_id = ?`,
           [session.id, req.user.id],
         );
+
+    // Allow instant drop-in join when the session is already live ('ongoing')
     if (!isHost && (!participant || participant.attendance_status === "cancelled")) {
-      return res.status(403).json({ error: "Register for this session before joining." });
+      if (session.status === "ongoing") {
+        if (participant) {
+          await db.query(
+            `UPDATE session_participants
+             SET attendance_status = 'attended',
+                 actual_joined_at = COALESCE(actual_joined_at, CURRENT_TIMESTAMP)
+             WHERE id = ?`,
+            [participant.id],
+          );
+        } else {
+          const [ins] = await db.query(
+            `INSERT INTO session_participants
+               (session_id, user_id, attendance_status, actual_joined_at)
+             VALUES (?, ?, 'attended', CURRENT_TIMESTAMP)`,
+            [session.id, req.user.id],
+          );
+          participant = { id: ins.insertId, attendance_status: "attended" };
+        }
+      } else {
+        return res.status(403).json({ error: "Register for this session before joining." });
+      }
     }
+
     const scheduledAt = new Date(session.scheduled_time).getTime();
     const now = Date.now();
-    if (now < scheduledAt - 30 * 60 * 1000) {
-      return res.status(400).json({ error: "The meeting opens 30 minutes before its start time." });
+    if (!isHost && session.status !== "ongoing") {
+      if (now < scheduledAt - 30 * 60 * 1000) {
+        return res.status(400).json({ error: "The meeting opens 30 minutes before its start time." });
+      }
+      if (now > scheduledAt + (Number(session.duration_minutes) + 120) * 60 * 1000) {
+        return res.status(400).json({ error: "The meeting join window has closed." });
+      }
     }
-    if (now > scheduledAt + (Number(session.duration_minutes) + 120) * 60 * 1000) {
-      return res.status(400).json({ error: "The meeting join window has closed." });
-    }
-    if (!isHost) {
+    if (!isHost && participant?.id) {
       await db.query(
         `UPDATE session_participants
          SET attendance_status = 'attended',
@@ -430,7 +459,7 @@ const joinLearningSession = async (req, res, next) => {
       ]);
     }
     return res.json({
-      meetingLink: session.meeting_link,
+      meetingLink: normalizeMeetingLink(session.meeting_link) || meetingLinkFor(session.id),
       provider: "jitsi",
       joinedAt: new Date().toISOString(),
     });

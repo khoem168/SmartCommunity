@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   IoArrowBackOutline,
+  IoCheckmarkOutline,
+  IoCopyOutline,
   IoOpenOutline,
   IoVideocamOutline,
 } from "react-icons/io5";
@@ -12,6 +14,10 @@ import {
   joinLearningSession,
   leaveLearningSession,
 } from "../../services/learningSessionService";
+import {
+  buildEmbeddedMeetingUrl,
+  buildExternalMeetingUrl,
+} from "../../utils/meetingRoom";
 import "./LearningSessions.css";
 
 const SessionRoom = () => {
@@ -22,7 +28,26 @@ const SessionRoom = () => {
   const [meetingLink, setMeetingLink] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [copied, setCopied] = useState(false);
   const leftRef = useRef(false);
+
+  const handleCopyLink = async () => {
+    const shareUrl = `${window.location.origin}/sessions/${sessionId}/room`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+    } catch {
+      const el = document.createElement("textarea");
+      el.value = shareUrl;
+      el.style.position = "fixed";
+      el.style.opacity = "0";
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand("copy");
+      document.body.removeChild(el);
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2400);
+  };
 
   const saveLeave = useCallback(() => {
     if (leftRef.current || !user) return;
@@ -84,24 +109,42 @@ const SessionRoom = () => {
     );
   }
 
+  const displayName = user.fullName || (isKm ? "សមាជិកសហគមន៍" : "Smart Community member");
+  const embedUrl = buildEmbeddedMeetingUrl(meetingLink, displayName);
+  const externalUrl = buildExternalMeetingUrl(meetingLink);
+
   return (
     <main className="session-room-page">
       <header className="session-room-header">
         <div className="session-room-identity">
           <UserAvatar user={user} className="session-room-avatar" />
           <div className="session-room-copy">
-            <strong>{user.fullName || (isKm ? "សមាជិកសហគមន៍" : "Smart Community member")}</strong>
+            <strong>{displayName}</strong>
             <span>
               {isKm
-                ? "ថ្នាក់រៀនផ្ទាល់ Smart Community · បន្ទប់សិក្សា Jitsi"
-                : "Smart Community live session · Jitsi meeting room"}
+                ? "ថ្នាក់រៀនផ្ទាល់ Smart Community · បន្ទប់វីដេអូផ្ទាល់"
+                : "Smart Community live session · Live Video Room"}
             </span>
           </div>
         </div>
-        <div>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="btn outline small"
+            onClick={handleCopyLink}
+          >
+            {copied ? <IoCheckmarkOutline /> : <IoCopyOutline />}{" "}
+            {copied
+              ? isKm
+                ? "បានចម្លង!"
+                : "Copied!"
+              : isKm
+                ? "ចម្លងតំណ"
+                : "Copy Link"}
+          </button>
           <a
             className="btn outline small"
-            href={meetingLink}
+            href={externalUrl}
             target="_blank"
             rel="noreferrer"
           >
@@ -118,9 +161,10 @@ const SessionRoom = () => {
       </header>
       <iframe
         className="jitsi-frame"
-        src={meetingLink}
-        title="Jitsi learning session"
-        allow="camera; microphone; display-capture; fullscreen; clipboard-write; autoplay"
+        src={embedUrl}
+        title="Smart Community live session"
+        allow="camera *; microphone *; display-capture *; fullscreen *; clipboard-write *; autoplay *"
+        allowFullScreen
       />
     </main>
   );

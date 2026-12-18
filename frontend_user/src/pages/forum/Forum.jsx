@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   IoAddCircleOutline,
   IoChatbubbleEllipsesOutline,
   IoCheckmarkDoneCircleOutline,
+  IoCheckmarkOutline,
   IoEyeOutline,
   IoHeartOutline,
   IoHeart,
   IoHelpBuoyOutline,
+  IoMailOutline,
   IoSearchOutline,
   IoSparklesOutline,
   IoShareSocialOutline,
@@ -31,6 +33,7 @@ import {
   fetchForumPosts,
   fetchForumPost,
   toggleForumPostLikeRequest,
+  toggleForumPostSaveRequest,
   createForumAnswerRequest,
 } from "../../services/forumService";
 import "./Forum.css";
@@ -82,6 +85,8 @@ const Forum = () => {
   const { language } = useLanguage();
   const isKm = language === "km";
   const reduceMotion = useReducedMotion();
+  const navigate = useNavigate();
+  const toastTimerRef = useRef(null);
 
   const [categories, setCategories] = useState([]);
   const [posts, setPosts] = useState([]);
@@ -112,6 +117,26 @@ const Forum = () => {
   const [postDetailsMap, setPostDetailsMap] = useState({});
   const [commentInputs, setCommentInputs] = useState({});
   const [commentSubmitting, setCommentSubmitting] = useState({});
+  const [commentErrors, setCommentErrors] = useState({});
+  const [copiedPostId, setCopiedPostId] = useState(null);
+  const [toast, setToast] = useState(null);
+
+  const showToast = (text, type = "success") => {
+    setToast({ text, type });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(null), 3200);
+  };
+
+  useEffect(() => () => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+  }, []);
+
+  const profilePathFor = (authorId) => {
+    if (!authorId) return "/forum";
+    return user && Number(user.id) === Number(authorId)
+      ? "/profile"
+      : `/discover/${authorId}`;
+  };
 
   const loadForum = async (filters = {}) => {
     setLoading(true);
@@ -165,6 +190,24 @@ const Forum = () => {
         });
         return next;
       });
+      if (user) {
+        const serverSavedIds = postList
+          .filter((p) => Boolean(p.saved))
+          .map((p) => p.id);
+        if (serverSavedIds.length > 0 || postList.some((p) => typeof p.saved === "boolean")) {
+          setSavedPosts((prev) => {
+            const loadedIds = new Set(postList.map((p) => p.id));
+            const keptOutside = prev.filter((id) => !loadedIds.has(id));
+            const merged = [...new Set([...keptOutside, ...serverSavedIds])];
+            try {
+              localStorage.setItem("sc_saved_forum_posts", JSON.stringify(merged));
+            } catch {
+              // Ignore storage errors
+            }
+            return merged;
+          });
+        }
+      }
       setForm((current) => ({
         ...current,
         categoryId: current.categoryId || categoryList[0]?.id || "",
@@ -184,7 +227,7 @@ const Forum = () => {
   useEffect(() => {
     Promise.resolve().then(loadForum).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedCategory, postType, search, sort]);
+  }, [selectedCategory, postType, search, sort, user?.id]);
 
   const displayedPosts = useMemo(() => {
     if (!showSavedOnly) return posts;
@@ -259,86 +302,206 @@ const Forum = () => {
 
   // Toggle Like on Post in Feed
   const handleToggleLike = async (post) => {
+    if (!user) {
+      showToast(
+        isKm
+          ? "សូមចូលគណនីជាមុនសិន ដើម្បីចុចចូលចិត្ត (Like)។"
+          : "Please sign in to like community posts.",
+        "error"
+      );
+      navigate("/login?redirect=%2Fforum");
+      return;
+    }
+
     const currentlyLiked = Boolean(likedMap[post.id]);
-    const delta = currentlyLiked ? -1 : 1;
+    const prevLikes = Number(post.likesCount ?? post.likeCount ?? 0);
+    const optimisticLikes = Math.max(0, prevLikes + (currentlyLiked ? -1 : 1));
 
     setLikedMap((prev) => ({ ...prev, [post.id]: !currentlyLiked }));
     setPosts((prev) =>
       prev.map((p) =>
         p.id === post.id
-          ? { ...p, likesCount: Math.max(0, (p.likesCount || 0) + delta) }
+          ? { ...p, likesCount: optimisticLikes, likeCount: optimisticLikes }
           : p
       )
     );
 
+    try {
+      const res = await toggleForumPostLikeRequest(post.id);
+      const serverLikes =
+        typeof res?.likeCount === "number"
+          ? res.likeCount
+          : typeof res?.likesCount === "number"
+            ? res.likesCount
+            : optimisticLikes;
+      const serverLiked =
+        typeof res?.liked === "boolean" ? res.liked : !currentlyLiked;
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === post.id
+            ? { ...p, likesCount: serverLikes, likeCount: serverLikes, liked: serverLiked }
+            : p
+        )
+      );
+      setLikedMap((prev) => ({ ...prev, [post.id]: serverLiked }));
+    } catch (err) {
+      // Revert optimistic update on failure and surface clear feedback
+      setLikedMap((prev) => ({ ...prev, [post.id]: currentlyLiked }));
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === post.id
+            ? { ...p, likesCount: prevLikes, likeCount: prevLikes }
+            : p
+        )
+      );
+      showToast(
+        err.message || (isKm ? "មិនអាចចុចចូលចិត្តបានទេ។" : "Unable to update like."),
+        "error"
+      );
+    }
+  };
+
+  // Toggle Save / Bookmark Post (Synced with TiDB when logged in + localStorage)
+  const handleToggleSave = async (postId) => {
+    const currentlySaved = savedPosts.includes(postId);
+    const optimisticNext = currentlySaved
+      ? savedPosts.filter((id) => id !== postId)
+      : [...savedPosts, postId];
+
+    setSavedPosts(optimisticNext);
+    try {
+      localStorage.setItem("sc_saved_forum_posts", JSON.stringify(optimisticNext));
+    } catch {
+      // Ignore storage errors
+    }
+
     if (user) {
       try {
-        const res = await toggleForumPostLikeRequest(post.id);
-        const serverLikes =
-          typeof res?.likeCount === "number"
-            ? res.likeCount
-            : typeof res?.likesCount === "number"
-              ? res.likesCount
-              : null;
-        if (serverLikes !== null) {
-          setPosts((prev) =>
-            prev.map((p) =>
-              p.id === post.id
-                ? { ...p, likesCount: serverLikes, likeCount: serverLikes }
-                : p
-            )
-          );
-          if (typeof res?.liked === "boolean") {
-            setLikedMap((prev) => ({ ...prev, [post.id]: res.liked }));
+        const res = await toggleForumPostSaveRequest(postId);
+        const isNowSaved =
+          typeof res?.saved === "boolean" ? res.saved : !currentlySaved;
+        setSavedPosts((prev) => {
+          const synced = isNowSaved
+            ? [...new Set([...prev, postId])]
+            : prev.filter((id) => id !== postId);
+          try {
+            localStorage.setItem("sc_saved_forum_posts", JSON.stringify(synced));
+          } catch {
+            // Ignore storage errors
           }
-        }
-      } catch {
-        // Keep optimistic UI state
+          return synced;
+        });
+        showToast(
+          isNowSaved
+            ? isKm
+              ? "🔖 បានរក្សាទុកការបង្ហោះនេះក្នុងបញ្ជីរបស់អ្នក!"
+              : "🔖 Post saved to your bookmarks!"
+            : isKm
+              ? "បានដកចេញពីបញ្ជីរក្សាទុក។"
+              : "Removed from saved posts."
+        );
+      } catch (err) {
+        setSavedPosts(savedPosts);
+        showToast(
+          err.message || (isKm ? "មិនអាចរក្សាទុកបានទេ។" : "Unable to save post."),
+          "error"
+        );
       }
+    } else {
+      showToast(
+        !currentlySaved
+          ? isKm
+            ? "🔖 បានរក្សាទុកលើឧបករណ៍នេះ! ចូលគណនីដើម្បីរក្សាទុកជាអចិន្ត្រៃយ៍។"
+            : "🔖 Saved on this device! Sign in to sync across devices."
+          : isKm
+            ? "បានដកចេញពីបញ្ជីរក្សាទុក។"
+            : "Removed from saved posts."
+      );
     }
   };
 
-  // Toggle Save / Bookmark Post
-  const handleToggleSave = (postId) => {
-    setSavedPosts((prev) => {
-      const exists = prev.includes(postId);
-      const next = exists
-        ? prev.filter((id) => id !== postId)
-        : [...prev, postId];
-      try {
-        localStorage.setItem("sc_saved_forum_posts", JSON.stringify(next));
-      } catch {
-        // Ignore storage errors
-      }
-      return next;
-    });
-  };
-
-  // Share Post Link
-  const handleSharePost = (postId) => {
+  // Share Post Link (Native Share API -> Clipboard API -> ExecCommand Fallback)
+  const handleSharePost = async (post) => {
+    const postId = typeof post === "object" ? post.id : post;
+    const title = typeof post === "object" ? post.title : "Smart Community";
     const url = `${window.location.origin}/forum/${postId}`;
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(url).catch(() => {});
+
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title,
+          text: isKm
+            ? `ពិនិត្យមើលការពិភាក្សានេះនៅលើ Smart Community៖ ${title}`
+            : `Check out this discussion on Smart Community: ${title}`,
+          url,
+        });
+        showToast(isKm ? "បានចែករំលែកតំណភ្ជាប់រួចរាល់!" : "Post shared successfully!");
+        return;
+      } catch (shareErr) {
+        if (shareErr?.name === "AbortError") return;
+      }
     }
-    setMessage(
-      isKm
-        ? "🔗 បានចម្លងតំណភ្ជាប់ Post សម្រាប់ចែករំលែកបន្ត!"
-        : "🔗 Post link copied to clipboard!"
+
+    let copied = false;
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(url);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+    if (!copied) {
+      try {
+        const helper = document.createElement("textarea");
+        helper.value = url;
+        helper.setAttribute("readonly", "");
+        helper.style.position = "fixed";
+        helper.style.opacity = "0";
+        document.body.appendChild(helper);
+        helper.select();
+        copied = document.execCommand("copy");
+        document.body.removeChild(helper);
+      } catch {
+        copied = false;
+      }
+    }
+
+    setCopiedPostId(postId);
+    setTimeout(() => {
+      setCopiedPostId((current) => (current === postId ? null : current));
+    }, 2400);
+
+    showToast(
+      copied
+        ? isKm
+          ? "🔗 បានចម្លងតំណភ្ជាប់ Post សម្រាប់ចែករំលែកបន្ត!"
+          : "🔗 Post link copied to clipboard!"
+        : url
     );
-    setTimeout(() => setMessage(""), 3000);
+  };
+
+  const handleMessageAuthor = (authorId) => {
+    if (!authorId) return;
+    if (!user) {
+      navigate(`/login?redirect=${encodeURIComponent(`/messages?userId=${authorId}`)}`);
+      return;
+    }
+    navigate(`/messages?userId=${authorId}`);
   };
 
   // Open Inline Comment / Answer Drawer
   const handleToggleCommentDrawer = async (postId) => {
     const isOpen = Boolean(openCommentsMap[postId]);
     setOpenCommentsMap((prev) => ({ ...prev, [postId]: !isOpen }));
+    setCommentErrors((prev) => ({ ...prev, [postId]: "" }));
 
-    if (!isOpen && !postDetailsMap[postId]) {
+    if (!isOpen) {
       try {
         const detail = await fetchForumPost(postId);
         setPostDetailsMap((prev) => ({ ...prev, [postId]: detail }));
       } catch {
-        // Fallback empty
+        // Keep existing cached detail if any
       }
     }
   };
@@ -347,35 +510,61 @@ const Forum = () => {
   const handleInlineCommentSubmit = async (e, postId) => {
     e.preventDefault();
     const text = (commentInputs[postId] || "").trim();
-    if (!text) return;
+    if (text.length < 2) {
+      setCommentErrors((prev) => ({
+        ...prev,
+        [postId]: isKm
+          ? "សូមសរសេរមតិយោបល់យ៉ាងតិច ២ តួអក្សរ។"
+          : "Please enter at least 2 characters.",
+      }));
+      return;
+    }
 
     if (!user) {
-      setError(
-        isKm
-          ? "សូមចូលគណនីជាមុនសិន ដើម្បីបញ្ចេញមតិយោបល់។"
-          : "Please sign in to post a comment."
-      );
+      const msg = isKm
+        ? "សូមចូលគណនីជាមុនសិន ដើម្បីបញ្ចេញមតិយោបល់។"
+        : "Please sign in to post a comment.";
+      setCommentErrors((prev) => ({ ...prev, [postId]: msg }));
+      showToast(msg, "error");
+      navigate("/login?redirect=%2Fforum");
       return;
     }
 
     setCommentSubmitting((prev) => ({ ...prev, [postId]: true }));
+    setCommentErrors((prev) => ({ ...prev, [postId]: "" }));
     try {
       await createForumAnswerRequest(postId, text);
       const updatedDetail = await fetchForumPost(postId);
       setPostDetailsMap((prev) => ({ ...prev, [postId]: updatedDetail }));
       setCommentInputs((prev) => ({ ...prev, [postId]: "" }));
+      const nextAnsCount = updatedDetail?.answers?.length;
+      const nextComCount = updatedDetail?.comments?.length;
       setPosts((prev) =>
         prev.map((p) =>
           p.id === postId
-            ? { ...p, answersCount: (p.answersCount || 0) + 1 }
+            ? {
+                ...p,
+                answersCount:
+                  typeof nextAnsCount === "number"
+                    ? nextAnsCount
+                    : (p.answersCount || 0) + 1,
+                commentsCount:
+                  typeof nextComCount === "number"
+                    ? nextComCount
+                    : p.commentsCount || 0,
+              }
             : p
         )
       );
-    } catch (err) {
-      setError(
-        err.message ||
-          (isKm ? "មិនអាចបញ្ចេញមតិបានទេ។" : "Unable to post comment.")
+      showToast(
+        isKm ? "💬 បានបញ្ចេញមតិយោបល់រួចរាល់!" : "💬 Comment published!"
       );
+    } catch (err) {
+      const errMsg =
+        err.message ||
+        (isKm ? "មិនអាចបញ្ចេញមតិបានទេ។" : "Unable to post comment.");
+      setCommentErrors((prev) => ({ ...prev, [postId]: errMsg }));
+      showToast(errMsg, "error");
     } finally {
       setCommentSubmitting((prev) => ({ ...prev, [postId]: false }));
     }
@@ -817,7 +1006,24 @@ const Forum = () => {
                 const isExpanded = Boolean(expandedBodies[post.id]);
                 const isCommentsOpen = Boolean(openCommentsMap[post.id]);
                 const detail = postDetailsMap[post.id];
-                const answersList = detail?.answers || [];
+                const combinedReplies = [
+                  ...(detail?.answers || []).map((a) => ({
+                    ...a,
+                    _replyKey: `ans-${a.id}`,
+                  })),
+                  ...(detail?.comments || []).map((c) => ({
+                    ...c,
+                    _replyKey: `com-${c.id}`,
+                  })),
+                ].sort(
+                  (a, b) =>
+                    new Date(a.createdAt || 0).getTime() -
+                    new Date(b.createdAt || 0).getTime()
+                );
+                const authorId = post.author?.id || post.authorId;
+                const authorHref = profilePathFor(authorId);
+                const isOwnPost = Boolean(user && Number(user.id) === Number(authorId));
+                const isCopied = copiedPostId === post.id;
                 const bodyText = String(post.body || "");
                 const isLongBody = bodyText.length > 260;
 
@@ -826,19 +1032,31 @@ const Forum = () => {
                     {/* 1. Author Header */}
                     <div className="social-post-header">
                       <div className="social-author-info">
-                        <UserAvatar
-                          user={
-                            post.author || {
-                              fullName: "Community Member",
-                            }
+                        <Link
+                          to={authorHref}
+                          className="social-author-avatar-link"
+                          title={
+                            isKm
+                              ? `មើលប្រវត្តិរូប ${post.author?.fullName || ""}`
+                              : `View ${post.author?.fullName || "member"}'s profile`
                           }
-                          size={44}
-                        />
+                        >
+                          <UserAvatar
+                            user={
+                              post.author || {
+                                fullName: "Community Member",
+                              }
+                            }
+                            size={44}
+                          />
+                        </Link>
                         <div>
                           <div className="author-name-line">
-                            <strong>
-                              {post.author?.fullName || "Community Member"}
-                            </strong>
+                            <Link to={authorHref} className="social-author-link">
+                              <strong>
+                                {post.author?.fullName || "Community Member"}
+                              </strong>
+                            </Link>
                             <span
                               className={`forum-type ${
                                 post.postType || "discussion"
@@ -886,18 +1104,35 @@ const Forum = () => {
                         </div>
                       </div>
 
-                      {post.category && (
-                        <span
-                          className="forum-category-pill"
-                          style={{
-                            "--category-color":
-                              post.category.color || "#315ca8",
-                          }}
-                        >
-                          #{" "}
-                          {translateCategoryName(post.category.name, isKm)}
-                        </span>
-                      )}
+                      <div className="social-post-header-right">
+                        {!isOwnPost && authorId && (
+                          <button
+                            type="button"
+                            className="social-msg-author-btn"
+                            onClick={() => handleMessageAuthor(authorId)}
+                            title={
+                              isKm
+                                ? `ផ្ញើសារទៅ ${post.author?.fullName || ""}`
+                                : `Message ${post.author?.fullName || "author"}`
+                            }
+                          >
+                            <IoMailOutline />
+                            <span>{isKm ? "ផ្ញើសារ" : "Message"}</span>
+                          </button>
+                        )}
+                        {post.category && (
+                          <span
+                            className="forum-category-pill"
+                            style={{
+                              "--category-color":
+                                post.category.color || "#315ca8",
+                            }}
+                          >
+                            #{" "}
+                            {translateCategoryName(post.category.name, isKm)}
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     {/* 2. Post Content Body */}
@@ -984,11 +1219,19 @@ const Forum = () => {
 
                       <button
                         type="button"
-                        className="social-action-btn"
-                        onClick={() => handleSharePost(post.id)}
+                        className={`social-action-btn ${isCopied ? "copied" : ""}`}
+                        onClick={() => handleSharePost(post)}
                       >
-                        <IoShareSocialOutline />
-                        <span>{isKm ? "ចែករំលែក" : "Share"}</span>
+                        {isCopied ? <IoCheckmarkOutline /> : <IoShareSocialOutline />}
+                        <span>
+                          {isCopied
+                            ? isKm
+                              ? "បានចម្លង!"
+                              : "Copied!"
+                            : isKm
+                              ? "ចែករំលែក"
+                              : "Share"}
+                        </span>
                       </button>
 
                       <button
@@ -999,7 +1242,15 @@ const Forum = () => {
                         onClick={() => handleToggleSave(post.id)}
                       >
                         {isSaved ? <IoBookmark /> : <IoBookmarkOutline />}
-                        <span>{isKm ? "រក្សាទុក" : "Save"}</span>
+                        <span>
+                          {isSaved
+                            ? isKm
+                              ? "បានរក្សាទុក"
+                              : "Saved"
+                            : isKm
+                              ? "រក្សាទុក"
+                              : "Save"}
+                        </span>
                       </button>
                     </div>
 
@@ -1032,39 +1283,51 @@ const Forum = () => {
                           <button
                             type="submit"
                             disabled={commentSubmitting[post.id]}
+                            aria-label={isKm ? "ផ្ញើមតិយោបល់" : "Send comment"}
                           >
                             <IoSend />
                           </button>
                         </form>
+                        {commentErrors[post.id] && (
+                          <div className="inline-comment-error" role="alert">
+                            {commentErrors[post.id]}
+                          </div>
+                        )}
 
-                        {answersList.length > 0 ? (
+                        {combinedReplies.length > 0 ? (
                           <div className="inline-answers-list">
-                            {answersList.slice(0, 3).map((ans) => {
+                            {combinedReplies.slice(-5).map((ans) => {
                               const ansAuthorName =
                                 ans.authorName || ans.author?.fullName || "Member";
                               const ansAuthorAvatar =
                                 ans.authorAvatar || ans.author?.avatarUrl || "";
+                              const ansAuthorId = ans.authorId || ans.author?.id;
+                              const ansHref = profilePathFor(ansAuthorId);
                               return (
-                              <div key={ans.id} className="inline-answer-item">
-                                <UserAvatar
-                                  user={{
-                                    fullName: ansAuthorName,
-                                    avatarUrl: ansAuthorAvatar,
-                                  }}
-                                  size={32}
-                                />
-                                <div className="inline-answer-bubble">
-                                  <div className="inline-ans-top">
-                                    <strong>{ansAuthorName}</strong>
-                                    {ans.isAccepted && (
-                                      <span className="ans-accepted-pill">
-                                        ✓ {isKm ? "ចម្លើយត្រឹមត្រូវ" : "Accepted"}
-                                      </span>
-                                    )}
+                                <div key={ans._replyKey} className="inline-answer-item">
+                                  <Link to={ansHref} className="social-author-avatar-link">
+                                    <UserAvatar
+                                      user={{
+                                        fullName: ansAuthorName,
+                                        avatarUrl: ansAuthorAvatar,
+                                      }}
+                                      size={32}
+                                    />
+                                  </Link>
+                                  <div className="inline-answer-bubble">
+                                    <div className="inline-ans-top">
+                                      <Link to={ansHref} className="social-author-link">
+                                        <strong>{ansAuthorName}</strong>
+                                      </Link>
+                                      {ans.isAccepted && (
+                                        <span className="ans-accepted-pill">
+                                          ✓ {isKm ? "ចម្លើយត្រឹមត្រូវ" : "Accepted"}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <p>{ans.body}</p>
                                   </div>
-                                  <p>{ans.body}</p>
                                 </div>
-                              </div>
                               );
                             })}
                             <Link
@@ -1072,8 +1335,8 @@ const Forum = () => {
                               className="view-full-thread-link"
                             >
                               {isKm
-                                ? `មើលការពិភាក្សាពេញលេញទាំងអស់ (${answersList.length}) →`
-                                : `View full discussion thread (${answersList.length}) →`}
+                                ? `មើលការពិភាក្សាពេញលេញទាំងអស់ (${combinedReplies.length}) →`
+                                : `View full discussion thread (${combinedReplies.length}) →`}
                             </Link>
                           </div>
                         ) : (
@@ -1183,6 +1446,15 @@ const Forum = () => {
           </div>
         </aside>
       </section>
+      {toast && (
+        <div
+          className={`forum-floating-toast ${toast.type}`}
+          role="status"
+          aria-live="polite"
+        >
+          {toast.text}
+        </div>
+      )}
     </main>
   );
 };

@@ -1,7 +1,7 @@
 const crypto = require("crypto");
-const fs = require("fs/promises");
-const path = require("path");
 const { v2: cloudinary } = require("cloudinary");
+const db = require("../config/db");
+const { ensureMediaTable } = require("./imageUploadService");
 const { assertValidFileSignature } = require("../utils/fileSignature");
 
 const cloudinaryConfigured = () =>
@@ -50,20 +50,26 @@ const uploadToCloudinary = (file, publicId) => {
   });
 };
 
-const uploadLocally = async (file, publicId) => {
-  const relativeDirectory = path.join("uploads", "messages");
-  const absoluteDirectory = path.join(__dirname, "..", "..", relativeDirectory);
-  await fs.mkdir(absoluteDirectory, { recursive: true });
+// Persistent serverless-safe attachment storage inside TiDB / MySQL (no local disk EROFS on Vercel).
+const uploadToDatabase = async (file, publicId) => {
+  await ensureMediaTable();
+  const safePrefix = String(publicId || "msg")
+    .replace(/[^a-zA-Z0-9_-]/g, "")
+    .slice(0, 36) || "msg";
+  const mediaId = `${safePrefix}-${crypto.randomBytes(6).toString("hex")}${safeExtension(file)}`;
+  const mimeType = String(file.mimetype || "application/octet-stream").slice(0, 120);
 
-  const fileName = `${publicId}-${crypto.randomBytes(5).toString("hex")}${safeExtension(file)}`;
-  await fs.writeFile(path.join(absoluteDirectory, fileName), file.buffer);
-  const publicBaseUrl = (
-    process.env.API_PUBLIC_URL ||
-    process.env.RENDER_EXTERNAL_URL ||
-    "http://localhost:4000"
-  ).replace(/\/$/, "");
-  const relativeUrl = `${relativeDirectory.replace(/\\/g, "/")}/${fileName}`;
-  return { url: `${publicBaseUrl}/${relativeUrl}`, provider: "local" };
+  await db.query(
+    `INSERT INTO uploaded_media (id, folder, mime_type, byte_size, data)
+     VALUES (?, 'messages', ?, ?, ?)`,
+    [mediaId, mimeType, file.buffer.length, file.buffer],
+  );
+
+  return {
+    url: `/api/media/${mediaId}`,
+    provider: "database",
+    mediaId,
+  };
 };
 
 const uploadMessageFile = (file, userId) => {
@@ -71,9 +77,9 @@ const uploadMessageFile = (file, userId) => {
     file,
     "Chat files must be valid JPG, PNG, WebP, PDF, TXT, DOC, or DOCX files.",
   );
-  const publicId = `message-${userId}-${Date.now()}`;
+  const publicId = `msg-${userId}-${Date.now()}`;
   if (cloudinaryConfigured()) return uploadToCloudinary(file, publicId);
-  return uploadLocally(file, publicId);
+  return uploadToDatabase(file, publicId);
 };
 
 module.exports = { uploadMessageFile };

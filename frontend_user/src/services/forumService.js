@@ -44,6 +44,9 @@ export const createForumCommentRequest = (postId, body) =>
 export const toggleForumPostLikeRequest = (postId) =>
   apiFetch(`/forum/posts/${postId}/like`, { method: "POST" });
 
+export const toggleForumPostSaveRequest = (postId) =>
+  apiFetch(`/forum/posts/${postId}/save`, { method: "POST" });
+
 export const toggleForumAnswerLikeRequest = (answerId) =>
   apiFetch(`/forum/answers/${answerId}/like`, { method: "POST" });
 

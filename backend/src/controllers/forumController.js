@@ -21,15 +21,36 @@ const notifyPostAuthor = async (req, post, title, message) => {
   });
 };
 
+let savesTableReadyPromise = null;
+
+const ensureSavesTable = async () => {
+  if (!savesTableReadyPromise) {
+    savesTableReadyPromise = db
+      .query(
+        `CREATE TABLE IF NOT EXISTS forum_post_saves (
+          post_id INT NOT NULL,
+          user_id INT NOT NULL,
+          created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (post_id, user_id),
+          KEY idx_forum_post_saves_user (user_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci`,
+      )
+      .catch((err) => {
+        savesTableReadyPromise = null;
+        throw err;
+      });
+  }
+  return savesTableReadyPromise;
+};
+
 const getForumCategories = async (req, res, next) => {
   try {
     const [rows] = await db.query(
       `SELECT fc.id, fc.slug, fc.name, fc.description, fc.color,
-              COUNT(fp.id) AS postCount
+              (SELECT COUNT(*) FROM forum_posts fp
+               WHERE fp.category_id = fc.id AND fp.status <> 'hidden') AS postCount
        FROM forum_categories fc
-       LEFT JOIN forum_posts fp
-         ON fp.category_id = fc.id AND fp.status <> 'hidden'
-       GROUP BY fc.id ORDER BY fc.name`,
+       ORDER BY fc.name`,
     );
     return res.json({ categories: rows });
   } catch (err) {
@@ -43,19 +64,16 @@ const postSelect = `
          u.full_name AS author_name, u.avatar_url AS author_avatar, u.role AS author_role,
          fc.id AS category_id, fc.slug AS category_slug,
          fc.name AS category_name, fc.color AS category_color,
-         COUNT(DISTINCT fa.id) AS answer_count,
-         COUNT(DISTINCT fco.id) AS comment_count,
-         COUNT(DISTINCT fpl.user_id) AS like_count,
-         MAX(fa.is_accepted) AS has_accepted_answer
+         (SELECT COUNT(*) FROM forum_answers fa WHERE fa.post_id = fp.id) AS answer_count,
+         (SELECT COUNT(*) FROM forum_comments fco WHERE fco.post_id = fp.id) AS comment_count,
+         (SELECT COUNT(*) FROM forum_post_likes fpl WHERE fpl.post_id = fp.id) AS like_count,
+         (SELECT COALESCE(MAX(fa2.is_accepted), 0) FROM forum_answers fa2 WHERE fa2.post_id = fp.id) AS has_accepted_answer
   FROM forum_posts fp
   JOIN users u ON u.id = fp.author_id
   JOIN forum_categories fc ON fc.id = fp.category_id
-  LEFT JOIN forum_answers fa ON fa.post_id = fp.id
-  LEFT JOIN forum_comments fco ON fco.post_id = fp.id
-  LEFT JOIN forum_post_likes fpl ON fpl.post_id = fp.id
 `;
 
-const formatPost = (row, liked = false, currentUser = null) => ({
+const formatPost = (row, liked = false, currentUser = null, saved = false) => ({
   id: row.id,
   authorId: row.author_id,
   authorName: row.author_name,
@@ -77,6 +95,7 @@ const formatPost = (row, liked = false, currentUser = null) => ({
   likeCount: Number(row.like_count || 0),
   hasAcceptedAnswer: Boolean(row.has_accepted_answer),
   liked,
+  saved,
   canModerate: Boolean(
     currentUser &&
       (Number(currentUser.id) === Number(row.author_id) || currentUser.role === "admin"),
@@ -84,6 +103,21 @@ const formatPost = (row, liked = false, currentUser = null) => ({
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
+
+const savedPostIds = async (userId, postIds) => {
+  if (!userId || !postIds.length) return new Set();
+  try {
+    await ensureSavesTable();
+    const placeholders = postIds.map(() => "?").join(",");
+    const [rows] = await db.query(
+      `SELECT post_id FROM forum_post_saves WHERE user_id = ? AND post_id IN (${placeholders})`,
+      [userId, ...postIds],
+    );
+    return new Set(rows.map((row) => Number(row.post_id)));
+  } catch {
+    return new Set();
+  }
+};
 
 const likedPostIds = async (userId, postIds) => {
   if (!userId || !postIds.length) return new Set();
@@ -115,7 +149,9 @@ const getForumPosts = async (req, res, next) => {
       conditions.push("(fp.title LIKE ? OR fp.body LIKE ?)");
       params.push(`%${query.slice(0, 100)}%`, `%${query.slice(0, 100)}%`);
     }
-    const having = sort === "unanswered" ? "HAVING answer_count = 0" : "";
+    if (sort === "unanswered") {
+      conditions.push("NOT EXISTS (SELECT 1 FROM forum_answers fa_u WHERE fa_u.post_id = fp.id)");
+    }
     const orderBy =
       sort === "popular"
         ? "like_count DESC, answer_count DESC, fp.created_at DESC"
@@ -123,13 +159,15 @@ const getForumPosts = async (req, res, next) => {
     const [rows] = await db.query(
       `${postSelect}
        WHERE ${conditions.join(" AND ")}
-       GROUP BY fp.id, u.id, fc.id
-       ${having}
        ORDER BY ${orderBy}
        LIMIT 50`,
       params,
     );
-    const liked = await likedPostIds(req.user?.id, rows.map((row) => row.id));
+    const postIds = rows.map((row) => row.id);
+    const [liked, saved] = await Promise.all([
+      likedPostIds(req.user?.id, postIds),
+      savedPostIds(req.user?.id, postIds),
+    ]);
     const [[stats]] = await db.query(
       `SELECT COUNT(*) AS posts,
               SUM(post_type = 'question') AS questions,
@@ -139,7 +177,12 @@ const getForumPosts = async (req, res, next) => {
     );
     return res.json({
       posts: rows.map((row) =>
-        formatPost(row, liked.has(Number(row.id)), req.user),
+        formatPost(
+          row,
+          liked.has(Number(row.id)),
+          req.user,
+          saved.has(Number(row.id)),
+        ),
       ),
       stats: {
         posts: Number(stats.posts || 0),
@@ -162,22 +205,24 @@ const getForumPost = async (req, res, next) => {
     const [rows] = await db.query(
       `${postSelect}
        WHERE fp.id = ? AND fp.status <> 'hidden'
-       GROUP BY fp.id, u.id, fc.id`,
+       LIMIT 1`,
       [req.params.postId],
     );
     if (!rows.length) return res.status(404).json({ error: "Forum post not found." });
-    const likedPosts = await likedPostIds(req.user?.id, [rows[0].id]);
+    const [likedPosts, savedPosts] = await Promise.all([
+      likedPostIds(req.user?.id, [rows[0].id]),
+      savedPostIds(req.user?.id, [rows[0].id]),
+    ]);
     const [answers] = await db.query(
       `SELECT fa.id, fa.post_id AS postId, fa.author_id AS authorId,
               fa.body, fa.is_accepted AS isAccepted,
               fa.created_at AS createdAt, fa.updated_at AS updatedAt,
               u.full_name AS authorName, u.avatar_url AS authorAvatar,
-              u.role AS authorRole, COUNT(fal.user_id) AS likeCount
+              u.role AS authorRole,
+              (SELECT COUNT(*) FROM forum_answer_likes fal WHERE fal.answer_id = fa.id) AS likeCount
        FROM forum_answers fa
        JOIN users u ON u.id = fa.author_id
-       LEFT JOIN forum_answer_likes fal ON fal.answer_id = fa.id
        WHERE fa.post_id = ?
-       GROUP BY fa.id, u.id
        ORDER BY fa.is_accepted DESC, fa.created_at ASC`,
       [req.params.postId],
     );
@@ -194,7 +239,8 @@ const getForumPost = async (req, res, next) => {
     const [comments] = await db.query(
       `SELECT fc.id, fc.post_id AS postId, fc.author_id AS authorId,
               fc.body, fc.created_at AS createdAt, fc.updated_at AS updatedAt,
-              u.full_name AS authorName, u.avatar_url AS authorAvatar
+              u.full_name AS authorName, u.avatar_url AS authorAvatar,
+              u.role AS authorRole
        FROM forum_comments fc JOIN users u ON u.id = fc.author_id
        WHERE fc.post_id = ? ORDER BY fc.created_at ASC`,
       [req.params.postId],
@@ -203,6 +249,7 @@ const getForumPost = async (req, res, next) => {
       rows[0],
       likedPosts.has(Number(rows[0].id)),
       req.user,
+      savedPosts.has(Number(rows[0].id)),
     );
     return res.json({
       post,
@@ -260,7 +307,7 @@ const createForumPost = async (req, res, next) => {
     const [createdRows] = await db.query(
       `${postSelect}
        WHERE fp.id = ?
-       GROUP BY fp.id, u.id, fc.id`,
+       LIMIT 1`,
       [result.insertId],
     );
     const createdPost = createdRows[0]
@@ -322,7 +369,7 @@ const deleteForumPost = async (req, res, next) => {
 const createForumAnswer = async (req, res, next) => {
   try {
     const body = String(req.body.body || "").trim();
-    if (body.length < 10) return res.status(400).json({ error: "Write a more complete answer." });
+    if (body.length < 2) return res.status(400).json({ error: "Write a response first." });
     const [posts] = await db.query(
       "SELECT id, author_id, title, status FROM forum_posts WHERE id = ?",
       [req.params.postId],
@@ -401,6 +448,39 @@ const togglePostLike = async (req, res, next) => {
       [req.params.postId],
     );
     return res.json({ liked: !existing.length, likeCount: Number(count.total) });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const togglePostSave = async (req, res, next) => {
+  try {
+    await ensureSavesTable();
+    const [posts] = await db.query(
+      "SELECT id FROM forum_posts WHERE id = ? AND status <> 'hidden'",
+      [req.params.postId],
+    );
+    if (!posts.length) return res.status(404).json({ error: "Forum post not found." });
+    const [existing] = await db.query(
+      "SELECT post_id FROM forum_post_saves WHERE post_id = ? AND user_id = ?",
+      [req.params.postId, req.user.id],
+    );
+    if (existing.length) {
+      await db.query(
+        "DELETE FROM forum_post_saves WHERE post_id = ? AND user_id = ?",
+        [req.params.postId, req.user.id],
+      );
+    } else {
+      await db.query(
+        "INSERT INTO forum_post_saves (post_id, user_id) VALUES (?, ?)",
+        [req.params.postId, req.user.id],
+      );
+    }
+    const [[count]] = await db.query(
+      "SELECT COUNT(*) AS total FROM forum_post_saves WHERE post_id = ?",
+      [req.params.postId],
+    );
+    return res.json({ saved: !existing.length, saveCount: Number(count.total) });
   } catch (err) {
     return next(err);
   }
@@ -516,5 +596,6 @@ module.exports = {
   getForumPosts,
   toggleAnswerLike,
   togglePostLike,
+  togglePostSave,
   updateForumPost,
 };

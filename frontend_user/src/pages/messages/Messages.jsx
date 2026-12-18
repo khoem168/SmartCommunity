@@ -5,6 +5,7 @@ import {
   IoArrowBackOutline,
   IoAttachOutline,
   IoCloseOutline,
+  IoCreateOutline,
   IoDocumentTextOutline,
   IoMailOpenOutline,
   IoPeopleOutline,
@@ -13,22 +14,25 @@ import {
   IoBriefcaseOutline,
   IoSchoolOutline,
   IoSwapHorizontalOutline,
+  IoVideocamOutline,
 } from "react-icons/io5";
 import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
-import { fetchMembers } from "../../services/platformService";
 import {
   createConversation,
   createGroupConversation,
+  fetchMessageDirectory,
   listConversationMembers,
   listConversations,
   listMessages,
   removeConversationMember,
   sendMessage,
+  startConversationVideoCall,
 } from "../../services/messageService";
 import { getSocket } from "../../services/realtimeService";
 import UserAvatar from "../../components/ui/UserAvatar";
 import { resolveMediaUrl } from "../../utils/userPresentation";
+import { extractMeetingLinkFromText } from "../../utils/meetingRoom";
 import ConversationContextCapsule from "./ConversationContextCapsule";
 import "./Messages.css";
 
@@ -48,9 +52,12 @@ const Messages = () => {
   const targetUserId = searchParams.get("userId");
   const targetCategory = searchParams.get("category");
   const targetContextId = searchParams.get("contextId");
+  const autoStartCall = searchParams.get("call") === "1";
 
   const navigate = useNavigate();
   const fileInputRef = useRef(null);
+  const messagesEndRef = useRef(null);
+  const autoCallTriggeredRef = useRef(false);
   const [conversations, setConversations] = useState([]);
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState("");
@@ -60,8 +67,12 @@ const Messages = () => {
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
+  const [startingCall, setStartingCall] = useState(false);
   const [typingUser, setTypingUser] = useState("");
   const [liveMessageIds, setLiveMessageIds] = useState(() => new Set());
+  const [directPickerOpen, setDirectPickerOpen] = useState(false);
+  const [directSearch, setDirectSearch] = useState("");
+  const [startingDirectId, setStartingDirectId] = useState(null);
   const [groupOpen, setGroupOpen] = useState(false);
   const [availableMembers, setAvailableMembers] = useState([]);
   const [groupMembers, setGroupMembers] = useState([]);
@@ -281,6 +292,82 @@ const Messages = () => {
     };
   }, [activeId, user, refreshConversations]);
 
+  // Serverless-safe live polling fallback (keeps chat synced in real time on Vercel where WebSockets don't persist)
+  useEffect(() => {
+    if (!user) return undefined;
+    const poll = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        await refreshConversations();
+        if (activeId) {
+          const latest = await listMessages(activeId);
+          setMessages((prev) => {
+            if (
+              prev.length === latest.length &&
+              prev[prev.length - 1]?.id === latest[latest.length - 1]?.id
+            ) {
+              return prev;
+            }
+            return latest;
+          });
+        }
+      } catch {
+        // Silently skip transient poll errors
+      }
+    };
+    const timer = window.setInterval(poll, 3500);
+    return () => window.clearInterval(timer);
+  }, [activeId, user, refreshConversations]);
+
+  // Smooth auto-scroll to newest message
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages.length, activeId]);
+
+  const handleStartVideoCall = useCallback(
+    async (conv = activeConversation) => {
+      if (!user || !conv || startingCall) return;
+      try {
+        setStartingCall(true);
+        setError("");
+        const result = await startConversationVideoCall(conv.id);
+        if (result?.message) {
+          setMessages((prev) =>
+            prev.some((m) => m.id === result.message.id)
+              ? prev
+              : [...prev, result.message],
+          );
+        }
+        refreshConversations().catch(() => {});
+        const roomId = result?.roomId || `SmartCommunityChat-${conv.id}`;
+        const title = conv.displayName || (isKm ? "ការហៅវីដេអូ" : "Video Call");
+        navigate(
+          `/meet/${encodeURIComponent(roomId)}?title=${encodeURIComponent(title)}&back=${encodeURIComponent(`/messages/${conv.id}`)}`,
+        );
+      } catch (err) {
+        setError(
+          err.message ||
+            (isKm ? "មិនអាចចាប់ផ្តើមការហៅវីដេអូបានទេ។" : "Unable to start video call."),
+        );
+      } finally {
+        setStartingCall(false);
+      }
+    },
+    [activeConversation, isKm, navigate, refreshConversations, startingCall, user],
+  );
+
+  useEffect(() => {
+    if (
+      autoStartCall &&
+      activeConversation &&
+      !autoCallTriggeredRef.current &&
+      !startingCall
+    ) {
+      autoCallTriggeredRef.current = true;
+      handleStartVideoCall(activeConversation);
+    }
+  }, [autoStartCall, activeConversation, startingCall, handleStartVideoCall]);
+
   useEffect(() => {
     if (!activeId || !user) return;
     const socket = getSocket();
@@ -331,17 +418,70 @@ const Messages = () => {
     navigate(`/messages/${id}`);
   };
 
+  const openDirectPicker = async () => {
+    try {
+      setError("");
+      setDirectSearch("");
+      const members = await fetchMessageDirectory();
+      setAvailableMembers(
+        members.filter((member) => Number(member.id) !== Number(user?.id)),
+      );
+      setDirectPickerOpen(true);
+    } catch (err) {
+      setError(
+        err.message ||
+          (isKm ? "មិនអាចទាញយកបញ្ជីសមាជិកបានទេ។" : "Unable to load community members."),
+      );
+    }
+  };
+
+  const handleStartDirectChat = async (member) => {
+    if (!member?.id || startingDirectId) return;
+    try {
+      setStartingDirectId(member.id);
+      setError("");
+      const created = await createConversation({ userId: Number(member.id) });
+      setDirectPickerOpen(false);
+      await refreshConversations();
+      if (created?.conversationId) {
+        openConversation(created.conversationId);
+      }
+    } catch (err) {
+      setError(
+        err.message ||
+          (isKm ? "មិនអាចចាប់ផ្តើមសារថ្មីបានទេ។" : "Unable to start direct chat."),
+      );
+    } finally {
+      setStartingDirectId(null);
+    }
+  };
+
   const openGroupCreator = async () => {
     try {
-      const members = await fetchMembers();
+      setError("");
+      const members = await fetchMessageDirectory();
       setAvailableMembers(
-        members.filter((member) => Number(member.id) !== Number(user.id)),
+        members.filter((member) => Number(member.id) !== Number(user?.id)),
       );
       setGroupOpen(true);
     } catch (err) {
-      setError(err.message || "Unable to load community members.");
+      setError(
+        err.message ||
+          (isKm ? "មិនអាចទាញយកបញ្ជីសមាជិកបានទេ។" : "Unable to load community members."),
+      );
     }
   };
+
+  const filteredDirectoryMembers = useMemo(() => {
+    const q = directSearch.trim().toLowerCase();
+    if (!q) return availableMembers;
+    return availableMembers.filter(
+      (m) =>
+        String(m.name || "").toLowerCase().includes(q) ||
+        String(m.title || "").toLowerCase().includes(q) ||
+        String(m.role || "").toLowerCase().includes(q),
+    );
+  }, [availableMembers, directSearch]);
 
   const toggleGroupMember = (memberId) => {
     setGroupForm((current) => ({
@@ -393,15 +533,26 @@ const Messages = () => {
               </p>
             </div>
             {user && (
-              <button
-                type="button"
-                className="icon-action"
-                onClick={openGroupCreator}
-                aria-label={isKm ? "បង្កើតក្រុម" : "Create group"}
-                title={isKm ? "បង្កើតក្រុម" : "Create group"}
-              >
-                <IoAddOutline />
-              </button>
+              <div className="sidebar-header-actions">
+                <button
+                  type="button"
+                  className="icon-action primary-icon"
+                  onClick={openDirectPicker}
+                  aria-label={isKm ? "ផ្ញើសារថ្មី" : "New direct message"}
+                  title={isKm ? "ផ្ញើសារថ្មីទៅសមាជិក" : "New direct message"}
+                >
+                  <IoCreateOutline />
+                </button>
+                <button
+                  type="button"
+                  className="icon-action"
+                  onClick={openGroupCreator}
+                  aria-label={isKm ? "បង្កើតក្រុម" : "Create group"}
+                  title={isKm ? "បង្កើតក្រុមសិក្សា" : "Create study group"}
+                >
+                  <IoAddOutline />
+                </button>
+              </div>
             )}
           </div>
 
@@ -516,9 +667,13 @@ const Messages = () => {
                       ? "ចាប់ផ្តើមសន្ទនាផ្ទាល់ខ្លួន ឬបង្កើតក្រុមសិក្សាថ្មី។"
                       : "Start a private chat from Discover or create a group."}
                   </p>
-                  <Link className="btn primary small" to="/discover">
-                    {isKm ? "ស្វែងរកសមាជិក" : "Browse members"}
-                  </Link>
+                  <button
+                    type="button"
+                    className="btn primary small"
+                    onClick={openDirectPicker}
+                  >
+                    <IoCreateOutline /> {isKm ? "ផ្ញើសារថ្មី" : "New Message"}
+                  </button>
                 </div>
               )
             ) : (
@@ -545,24 +700,48 @@ const Messages = () => {
         <section className="message-thread">
           <div className="thread-header">
             <div className="thread-person">
-              {activeConversation && (
-                <UserAvatar
-                  user={{
-                    name: activeConversation.displayName,
-                    avatarUrl: activeConversation.avatarUrl,
-                  }}
-                  className={`conversation-avatar ${activeConversation.type}`}
-                  icon={
-                    activeConversation.type === "group" ? (
-                      <IoPeopleOutline />
-                    ) : null
-                  }
-                />
-              )}
+              {activeConversation &&
+                (activeConversation.type === "direct" && activeConversation.userId ? (
+                  <Link
+                    to={`/discover/${activeConversation.userId}`}
+                    className="thread-person-link"
+                    title={isKm ? "មើលប្រវត្តិរូប" : "View profile"}
+                  >
+                    <UserAvatar
+                      user={{
+                        name: activeConversation.displayName,
+                        avatarUrl: activeConversation.avatarUrl,
+                      }}
+                      className={`conversation-avatar ${activeConversation.type}`}
+                    />
+                  </Link>
+                ) : (
+                  <UserAvatar
+                    user={{
+                      name: activeConversation.displayName,
+                      avatarUrl: activeConversation.avatarUrl,
+                    }}
+                    className={`conversation-avatar ${activeConversation.type}`}
+                    icon={
+                      activeConversation.type === "group" ? (
+                        <IoPeopleOutline />
+                      ) : null
+                    }
+                  />
+                ))}
               <div>
                 <h2>
-                  {activeConversation?.displayName ||
-                    (isKm ? "ជ្រើសរើសការសន្ទនា" : "Select a conversation")}
+                  {activeConversation?.type === "direct" && activeConversation.userId ? (
+                    <Link
+                      to={`/discover/${activeConversation.userId}`}
+                      className="thread-person-name-link"
+                    >
+                      {activeConversation.displayName}
+                    </Link>
+                  ) : (
+                    activeConversation?.displayName ||
+                    (isKm ? "ជ្រើសរើសការសន្ទនា" : "Select a conversation")
+                  )}
                 </h2>
                 <p>
                   {activeConversation?.type === "group"
@@ -571,8 +750,8 @@ const Messages = () => {
                       : `${groupMembers.length || activeConversation.memberCount} members`
                     : activeConversation
                       ? isKm
-                        ? "ការសន្ទនាផ្ទាល់ខ្លួន"
-                        : "Private conversation"
+                        ? "ការសន្ទនាផ្ទាល់ខ្លួន · ចុចឈ្មោះដើម្បីមើលប្រវត្តិរូប"
+                        : "Private conversation · Click name to view profile"
                       : isKm
                         ? "សូមជ្រើសរើសការសន្ទនាពីប្រអប់សាររបស់អ្នក។"
                         : "Choose a chat from your inbox."}
@@ -580,6 +759,26 @@ const Messages = () => {
               </div>
             </div>
             <div className="thread-header-actions">
+              {activeConversation && (
+                <button
+                  type="button"
+                  className="btn video-call-btn small"
+                  onClick={() => handleStartVideoCall(activeConversation)}
+                  disabled={startingCall}
+                  title={isKm ? "ចាប់ផ្តើមការហៅវីដេអូផ្ទាល់" : "Start live video call"}
+                >
+                  <IoVideocamOutline aria-hidden="true" />
+                  <span>
+                    {startingCall
+                      ? isKm
+                        ? "កំពុងភ្ជាប់…"
+                        : "Starting…"
+                      : isKm
+                        ? "ហៅវីដេអូ"
+                        : "Video Call"}
+                  </span>
+                </button>
+              )}
               {activeConversation?.type === "group" && (
                 <button
                   type="button"
@@ -647,9 +846,13 @@ const Messages = () => {
                     : "Pick a conversation from the left sidebar, or browse members to start a skill swap chat."}
                 </p>
                 <div className="message-empty-actions">
-                  <Link className="btn primary small" to="/skill-exchange">
-                    {isKm ? "ស្វែងរកដៃគូប្តូរជំនាញ" : "Find Skill Partners"}
-                  </Link>
+                  <button
+                    type="button"
+                    className="btn primary small"
+                    onClick={openDirectPicker}
+                  >
+                    <IoCreateOutline /> {isKm ? "ផ្ញើសារទៅសមាជិក" : "Start New Chat"}
+                  </button>
                   <button
                     type="button"
                     className="btn outline small"
@@ -694,7 +897,34 @@ const Messages = () => {
                               {message.senderName}
                             </strong>
                           )}
-                        {message.text && <p>{message.text}</p>}
+                        {(() => {
+                          const meetingInvite = extractMeetingLinkFromText(message.text);
+                          if (meetingInvite) {
+                            return (
+                              <div className="message-video-invite">
+                                <div className="video-invite-head">
+                                  <span className="video-invite-badge">
+                                    <IoVideocamOutline />{" "}
+                                    {isKm ? "បន្ទប់ប្រជុំវីដេអូផ្ទាល់" : "Live Video Meeting"}
+                                  </span>
+                                </div>
+                                <p className="video-invite-note">
+                                  {isKm
+                                    ? `${message.senderName || "សមាជិក"} បានបើកការហៅវីដេអូផ្ទាល់។ ចុចប៊ូតុងខាងក្រោមដើម្បីចូលរួមភ្លាមៗ!`
+                                    : `${message.senderName || "Member"} started a live video call. Click below to join right away!`}
+                                </p>
+                                <Link
+                                  to={`/meet/${encodeURIComponent(meetingInvite.roomId)}?title=${encodeURIComponent(activeConversation.displayName || "Video Call")}&back=${encodeURIComponent(`/messages/${activeConversation.id}`)}`}
+                                  className="video-invite-join-btn"
+                                >
+                                  <IoVideocamOutline />{" "}
+                                  {isKm ? "ចូលរួមការហៅវីដេអូ" : "Join Video Call"}
+                                </Link>
+                              </div>
+                            );
+                          }
+                          return message.text ? <p>{message.text}</p> : null;
+                        })()}
                         {message.attachmentUrl &&
                           (message.messageType === "image" ? (
                             <a
@@ -759,6 +989,7 @@ const Messages = () => {
                     {isKm ? `${typingUser} កំពុងវាយអត្ថបទ…` : `${typingUser} is typing…`}
                   </div>
                 )}
+                <div ref={messagesEndRef} />
               </div>
             )}
           </div>
@@ -787,7 +1018,17 @@ const Messages = () => {
                 value={draft}
                 maxLength={5000}
                 onChange={(event) => setDraft(event.target.value)}
-                placeholder={isKm ? "សរសេរសារនៅទីនេះ…" : "Write a message…"}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.shiftKey) {
+                    event.preventDefault();
+                    handleSend(event);
+                  }
+                }}
+                placeholder={
+                  isKm
+                    ? "សរសេរសារនៅទីនេះ… (ចុច Enter ដើម្បីផ្ញើ)"
+                    : "Write a message… (Press Enter to send)"
+                }
                 aria-label="Message"
               />
               <div className="compose-actions">
@@ -828,6 +1069,84 @@ const Messages = () => {
           )}
         </section>
       </div>
+
+      {directPickerOpen && (
+        <div
+          className="group-dialog-backdrop"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDirectPickerOpen(false);
+          }}
+        >
+          <div className="group-dialog direct-picker-dialog" role="dialog" aria-modal="true">
+            <div className="group-dialog-header">
+              <div>
+                <h2>{isKm ? "ផ្ញើសារថ្មីទៅសមាជិក" : "Start a Direct Message"}</h2>
+                <p>
+                  {isKm
+                    ? "ជ្រើសរើសមិត្តភក្តិ អ្នកណែនាំ ឬអ្នកគ្រប់គ្រង ដើម្បីចាប់ផ្តើមជជែកភ្លាមៗ។"
+                    : "Choose any community member to start chatting immediately."}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="icon-action"
+                onClick={() => setDirectPickerOpen(false)}
+                aria-label={isKm ? "បិទ" : "Close"}
+              >
+                <IoCloseOutline />
+              </button>
+            </div>
+
+            <label className="conversation-search">
+              <IoSearchOutline aria-hidden="true" />
+              <input
+                autoFocus
+                value={directSearch}
+                onChange={(event) => setDirectSearch(event.target.value)}
+                placeholder={
+                  isKm ? "ស្វែងរកឈ្មោះ ឬតួនាទី..." : "Search by name or role..."
+                }
+              />
+            </label>
+
+            <div className="group-member-picker direct-picker-list">
+              {filteredDirectoryMembers.length ? (
+                filteredDirectoryMembers.map((member) => (
+                  <button
+                    type="button"
+                    key={member.id}
+                    className="group-member-option direct-member-btn"
+                    disabled={startingDirectId === member.id}
+                    onClick={() => handleStartDirectChat(member)}
+                  >
+                    <UserAvatar user={member} className="mini-avatar" />
+                    <span className="direct-member-copy">
+                      <strong>{member.name}</strong>
+                      <small>{member.title || member.role}</small>
+                    </span>
+                    <span className="direct-member-cta">
+                      {startingDirectId === member.id
+                        ? isKm
+                          ? "កំពុងបើក…"
+                          : "Opening…"
+                        : isKm
+                          ? "ផ្ញើសារ →"
+                          : "Chat →"}
+                    </span>
+                  </button>
+                ))
+              ) : (
+                <p className="direct-picker-empty">
+                  {isKm
+                    ? "រកមិនឃើញសមាជិកត្រូវនឹងការស្វែងរកទេ។"
+                    : "No matching community members found."}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {groupOpen && (
         <div className="group-dialog-backdrop" role="presentation">

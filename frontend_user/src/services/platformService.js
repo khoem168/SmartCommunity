@@ -10,6 +10,11 @@ export const fetchMembers = async () => {
   return response.members || [];
 };
 
+export const fetchMemberById = async (memberId) => {
+  const response = await apiFetch(`/members/${encodeURIComponent(memberId)}`);
+  return response.member || null;
+};
+
 export const fetchMentors = async (filters = {}) => {
   const search = new URLSearchParams();
   if (filters.q) search.set("q", filters.q);

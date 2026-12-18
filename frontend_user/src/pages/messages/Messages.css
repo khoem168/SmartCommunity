@@ -1040,3 +1040,174 @@
   }
 }
 
+/* ==========================================================================
+   DIRECT MESSAGE PICKER, PROFILE LINKS & IN-CHAT VIDEO CALL INVITES
+   ========================================================================== */
+.sidebar-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-action.primary-icon {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
+}
+
+.icon-action.primary-icon:hover {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.thread-person-link {
+  display: inline-flex;
+  border-radius: 50%;
+  text-decoration: none;
+  transition: transform 0.16s ease;
+}
+
+.thread-person-link:hover {
+  transform: scale(1.05);
+}
+
+.thread-person-name-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.thread-person-name-link:hover {
+  color: #2563eb;
+  text-decoration: underline;
+}
+
+[data-theme="dark"] .thread-person-name-link:hover {
+  color: #60a5fa;
+}
+
+.video-call-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  color: #ffffff;
+  border: 0;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+}
+
+.video-call-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.42);
+}
+
+.video-call-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.message-video-invite {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  min-width: 220px;
+}
+
+.message-row.received .message-video-invite {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.28);
+}
+
+.video-invite-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.video-invite-note {
+  margin: 0 !important;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  opacity: 0.94;
+}
+
+.video-invite-join-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #10b981;
+  color: #ffffff !important;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.video-invite-join-btn:hover {
+  background: #059669;
+  transform: translateY(-1px);
+}
+
+.direct-picker-list {
+  max-height: 360px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.direct-member-btn {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  background: rgba(15, 23, 42, 0.03);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: inherit;
+  transition: all 0.16s ease;
+}
+
+[data-theme="dark"] .direct-member-btn {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.direct-member-btn:hover {
+  border-color: #2563eb;
+  background: rgba(37, 99, 235, 0.08);
+}
+
+.direct-member-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.direct-member-cta {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #2563eb;
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .direct-member-cta {
+  color: #60a5fa;
+}
+
+.direct-picker-empty {
+  text-align: center;
+  padding: 24px 12px;
+  opacity: 0.72;
+  margin: 0;
+}
+
+

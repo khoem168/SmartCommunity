@@ -24,6 +24,17 @@ export const listConversations = async () => {
   return (response.conversations || []).map(normalizeConversation);
 };
 
+export const fetchMessageDirectory = async (q = "") => {
+  const query = q ? `?q=${encodeURIComponent(q)}` : "";
+  const response = await apiFetch(`/messages/directory${query}`);
+  return response.members || [];
+};
+
+export const startConversationVideoCall = async (conversationId) =>
+  apiFetch(`/messages/conversations/${conversationId}/call`, {
+    method: "POST",
+  });
+
 export const createConversation = async (userIdOrPayload, options = {}) => {
   const payload =
     typeof userIdOrPayload === "object"

@@ -202,6 +202,21 @@ const LearningSessions = () => {
     }
   };
 
+  const handleStartInstantMeeting = () => {
+    if (!user) {
+      navigate("/login?redirect=%2Fsessions");
+      return;
+    }
+    const shortStamp = Date.now().toString(36).slice(-5);
+    const roomId = `SmartCommunityLive-${user.id}-${shortStamp}`;
+    const title = isKm
+      ? `បន្ទប់ប្រជុំផ្ទាល់របស់ ${user.fullName || "សមាជិក"}`
+      : `${user.fullName || "Community"} Instant Meeting`;
+    navigate(
+      `/meet/${encodeURIComponent(roomId)}?title=${encodeURIComponent(title)}&back=${encodeURIComponent("/sessions")}`,
+    );
+  };
+
   return (
     <main className="sessions-page">
       <section className="sessions-hero">
@@ -211,10 +226,18 @@ const LearningSessions = () => {
             <p className="eyebrow">{t("sessionsPage.eyebrow")}</p>
             <h1>{t("sessionsPage.title")}</h1>
             <p>{t("sessionsPage.description")}</p>
-            {canCreate && (
-              <div className="sessions-hero-actions">
+            <div className="sessions-hero-actions" style={{ display: "flex", flexWrap: "wrap", gap: "10px", marginTop: "14px" }}>
+              <button
+                className="btn primary"
+                type="button"
+                onClick={handleStartInstantMeeting}
+              >
+                <IoVideocamOutline />{" "}
+                {isKm ? "បើកបន្ទប់វីដេអូផ្ទាល់ភ្លាមៗ" : "Start Instant Video Meeting"}
+              </button>
+              {canCreate && (
                 <button
-                  className="btn primary"
+                  className="btn outline"
                   type="button"
                   disabled={isUnverifiedMentor}
                   title={
@@ -236,8 +259,8 @@ const LearningSessions = () => {
                       : "Pending Admin Approval"
                     : t("sessionsPage.createSession")}
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </section>
@@ -365,7 +388,15 @@ const LearningSessions = () => {
                       session.description ||
                       t("sessionsPage.defaultDescription")}
                   </p>
-                  <div className="session-host">
+                  <Link
+                    to={
+                      user && Number(user.id) === Number(session.hostId)
+                        ? "/profile"
+                        : `/discover/${session.hostId}`
+                    }
+                    className="session-host"
+                    style={{ textDecoration: "none", color: "inherit" }}
+                  >
                     <UserAvatar
                       user={{
                         name: session.hostName,
@@ -376,7 +407,7 @@ const LearningSessions = () => {
                       <strong>{session.hostName}</strong>
                       <small>{session.hostTitle || t("sessionsPage.host")}</small>
                     </div>
-                  </div>
+                  </Link>
                   <div className="session-meta">
                     <span>
                       <IoCalendarOutline />{" "}

@@ -1,5 +1,9 @@
 const db = require("../config/db");
 const { createNotification } = require("../services/notificationDeliveryService");
+const {
+  mentorshipMeetingLink,
+  normalizeMeetingLink,
+} = require("../utils/meetingLinks");
 
 const parseJson = (value, fallback) => {
   if (!value) return fallback;
@@ -32,8 +36,7 @@ const toMysqlDateTime = (value) => {
     : date.toISOString().slice(0, 19).replace("T", " ");
 };
 
-const meetingLinkFor = (mentorshipId) =>
-  `https://meet.jit.si/smart-community-mentorship-${mentorshipId}`;
+const meetingLinkFor = (mentorshipId) => mentorshipMeetingLink(mentorshipId);
 
 const emitNotification = (req, userId, notification) => {
   const io = req.app.get("io");
@@ -347,7 +350,7 @@ const formatMentorship = (row, userId) => ({
   status: row.status,
   rejectionReason: row.rejection_reason,
   completedAt: row.completed_at,
-  meetingLink: row.meeting_link,
+  meetingLink: normalizeMeetingLink(row.meeting_link) || null,
   sessionId: row.session_id,
   review: row.review_id
     ? { id: row.review_id, rating: row.review_rating, review: row.review_text }

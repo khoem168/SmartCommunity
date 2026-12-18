@@ -10,6 +10,7 @@ import {
   IoTimeOutline,
 } from "react-icons/io5";
 import { useLanguage } from "../../context/LanguageContext";
+import { extractMeetingRoomId } from "../../utils/meetingRoom";
 
 const formatDateTime = (value) => {
   if (!value) return "";
@@ -83,16 +84,14 @@ export default function ConversationContextCapsule({ conversation, user }) {
 
         <div className="context-capsule-actions">
           {context.interviewMeetingLink && (
-            <a
-              href={context.interviewMeetingLink}
-              target="_blank"
-              rel="noreferrer"
+            <Link
+              to={`/meet/${encodeURIComponent(extractMeetingRoomId(context.interviewMeetingLink))}?title=${encodeURIComponent(context.jobTitle || "Interview Meeting")}&back=${encodeURIComponent(`/messages/${conversation.id}`)}`}
               className="context-btn interview-join"
               title={isKm ? "ចូលជួបសម្ភាសន៍" : "Join Interview Meeting"}
             >
               <IoVideocamOutline />
               <span>{isKm ? "ចូលសម្ភាសន៍" : "Join Interview"}</span>
-            </a>
+            </Link>
           )}
 
           {isRecruiter ? (
@@ -152,16 +151,14 @@ export default function ConversationContextCapsule({ conversation, user }) {
 
         <div className="context-capsule-actions">
           {context.meetingLink && (
-            <a
-              href={context.meetingLink}
-              target="_blank"
-              rel="noreferrer"
+            <Link
+              to={`/meet/${encodeURIComponent(extractMeetingRoomId(context.meetingLink))}?title=${encodeURIComponent(`${context.skillOffered || "Skill"} ⇄ ${context.skillWanted || "Swap"}`)}&back=${encodeURIComponent(`/messages/${conversation.id}`)}`}
               className="context-btn session-join"
               title={isKm ? "ចូលបន្ទប់រៀនផ្ទាល់" : "Join Skill Swap Session"}
             >
               <IoVideocamOutline />
-              <span>{isKm ? "បន្ទប់រៀន (Jitsi)" : "Join Session"}</span>
-            </a>
+              <span>{isKm ? "ចូលបន្ទប់វីដេអូ" : "Join Video Room"}</span>
+            </Link>
           )}
 
           <Link to="/skill-exchange?tab=swaps" className="context-btn secondary">

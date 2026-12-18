@@ -108,7 +108,7 @@ export default function RecruiterATS({ initialView = "candidates" }) {
     });
     setModalInterviewLink(
       candidate.interviewMeetingLink ||
-        `https://meet.jit.si/interview-${(company?.name || "sc").toLowerCase().replace(/[^a-z0-9]/g, "")}-${candidate.id}`,
+        `https://jitsi.riot.im/SmartCommunityInterview-${(company?.name || "sc").toLowerCase().replace(/[^a-z0-9]/g, "")}-${candidate.id}`,
     );
     setModalInterviewNote(candidate.interviewNote || "");
   };

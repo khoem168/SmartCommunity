@@ -23,6 +23,7 @@ const CourseDetail = lazy(() => import("./pages/courses/CourseDetail"));
 const CertificatePage = lazy(() => import("./pages/certificates/CertificatePage"));
 const LearningSessions = lazy(() => import("./pages/sessions/LearningSessions"));
 const SessionRoom = lazy(() => import("./pages/sessions/SessionRoom"));
+const QuickMeetRoom = lazy(() => import("./pages/sessions/QuickMeetRoom"));
 const DiscoverProfile = lazy(() => import("./pages/discover/DiscoverProfile"));
 const SkillExchangeHub = lazy(() => import("./pages/exchange/SkillExchangeHub"));
 const Jobs = lazy(() => import("./pages/Jobs/Jobs"));
@@ -89,6 +90,7 @@ const routes = createBrowserRouter(
         <Route path="sessions" element={pageElement(LearningSessions, "Loading live sessions...")} />
         <Route path="sessions/:sessionId" element={pageElement(LearningSessions, "Loading session...")} />
         <Route path="sessions/:sessionId/room" element={protectedPage(SessionRoom, "Preparing session room...")} />
+        <Route path="meet/:roomId" element={protectedPage(QuickMeetRoom, "Preparing video meeting room...")} />
         {/* Unified Skill Exchange Hub & Backward-Compatible URLs */}
         <Route path="skill-exchange" element={pageElement(SkillExchangeHub, "Preparing Skill Exchange Hub...")} />
         <Route path="exchange" element={pageElement(SkillExchangeHub, "Preparing Skill Exchange Hub...")} />

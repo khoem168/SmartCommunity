@@ -13,23 +13,26 @@ let mediaTableReadyPromise = null;
 
 const ensureMediaTable = async () => {
   if (!mediaTableReadyPromise) {
-    mediaTableReadyPromise = db
-      .query(
+    mediaTableReadyPromise = (async () => {
+      await db.query(
         `CREATE TABLE IF NOT EXISTS uploaded_media (
           id VARCHAR(64) NOT NULL,
           folder VARCHAR(40) NOT NULL DEFAULT 'avatars',
-          mime_type VARCHAR(40) NOT NULL,
+          mime_type VARCHAR(120) NOT NULL,
           byte_size INT NOT NULL DEFAULT 0,
           data LONGBLOB NOT NULL,
           created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
           PRIMARY KEY (id),
           KEY idx_uploaded_media_folder (folder, created_at)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci`,
-      )
-      .catch((err) => {
-        mediaTableReadyPromise = null;
-        throw err;
-      });
+      );
+      await db
+        .query("ALTER TABLE uploaded_media MODIFY COLUMN mime_type VARCHAR(120) NOT NULL")
+        .catch(() => {});
+    })().catch((err) => {
+      mediaTableReadyPromise = null;
+      throw err;
+    });
   }
   return mediaTableReadyPromise;
 };

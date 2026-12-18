@@ -2,13 +2,16 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   IoCalendarOutline,
+  IoChatbubbleEllipsesOutline,
   IoLocationOutline,
   IoSwapHorizontalOutline,
+  IoVideocamOutline,
 } from "react-icons/io5";
 import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
 import {
   createSkillExchangeRequest,
+  fetchMemberById,
   fetchMembers,
   fetchSkillExchanges,
 } from "../../services/platformService";
@@ -102,6 +105,7 @@ const DiscoverProfile = () => {
   const isKm = language === "km";
   const navigate = useNavigate();
   const [rawMembers, setRawMembers] = useState([]);
+  const [directMember, setDirectMember] = useState(null);
   const [loading, setLoading] = useState(true);
   const [requests, setRequests] = useState([]);
   const [error, setError] = useState("");
@@ -111,7 +115,23 @@ const DiscoverProfile = () => {
     let active = true;
     const loadProfile = async () => {
       setLoading(true);
+      setError("");
+      setDirectMember(null);
       try {
+        // Prefer direct member lookup by ID (supports Student, Mentor, Recruiter, AND Admin!)
+        const isNumericId = /^\d+$/.test(String(memberId || ""));
+        if (isNumericId) {
+          try {
+            const single = await fetchMemberById(memberId);
+            if (active && single) {
+              setDirectMember(single);
+              setLoading(false);
+              return;
+            }
+          } catch {
+            // Fall through to full members list / static team lookup
+          }
+        }
         const rows = await fetchMembers();
         if (active) {
           setRawMembers(rows || []);
@@ -127,10 +147,11 @@ const DiscoverProfile = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [memberId]);
 
   const member = useMemo(() => {
     const found =
+      directMember ||
       rawMembers.find((item) => String(item.id) === String(memberId)) ||
       CMU_SKILL_SWAP_TEAM.find(
         (item) => String(item.id) === String(memberId),
@@ -138,10 +159,9 @@ const DiscoverProfile = () => {
       FEATURED_MENTORS_ROSTER.find(
         (item) => String(item.id) === String(memberId),
       ) ||
-      rawMembers[0] ||
-      CMU_SKILL_SWAP_TEAM[0];
+      null;
     return found ? normalizeMember(found, isKm) : null;
-  }, [isKm, memberId, rawMembers]);
+  }, [directMember, isKm, memberId, rawMembers]);
 
   const existingRequest = requests.find(
     (request) =>
@@ -196,9 +216,17 @@ const DiscoverProfile = () => {
     }
   };
 
-  const handleMessage = async () => {
+  const handleMessage = async (startCall = false) => {
     if (!user) {
-      navigate("/register");
+      navigate(`/login?redirect=${encodeURIComponent(`/discover/${memberId}`)}`);
+      return;
+    }
+    if (!member || !Number.isInteger(Number(member.id))) {
+      setError(
+        isKm
+          ? "សមាជិកគំរូនេះមិនទាន់មានគណនីផ្ញើសារផ្ទាល់នៅឡើយទេ។"
+          : "This showcase profile is not linked to a live messaging account yet.",
+      );
       return;
     }
 
@@ -206,12 +234,17 @@ const DiscoverProfile = () => {
     try {
       const conversation = await createConversation(member.id);
       if (conversation?.conversationId) {
-        navigate(`/messages/${conversation.conversationId}`);
+        navigate(
+          `/messages/${conversation.conversationId}${startCall ? "?call=1" : ""}`,
+        );
       }
     } catch (err) {
       setError(err.message || (isKm ? "មិនអាចបើកការសន្ទនាបានទេ។" : "Unable to open conversation."));
     }
   };
+
+  const isOwnProfile = Boolean(user && member && String(user.id) === String(member.id));
+  const isLiveAccount = Boolean(member && /^\d+$/.test(String(member.id)));
 
   if (loading) {
     return (
@@ -310,20 +343,104 @@ const DiscoverProfile = () => {
               </div>
             )}
 
+            {error && (
+              <div
+                className="request-note"
+                style={{
+                  background: "rgba(239, 68, 68, 0.12)",
+                  borderColor: "rgba(239, 68, 68, 0.35)",
+                  color: "#ef4444",
+                }}
+              >
+                {error}
+              </div>
+            )}
+
+            {member.recentPosts?.length > 0 && (
+              <div style={{ margin: "18px 0" }}>
+                <h3 style={{ marginBottom: "10px", fontSize: "1rem" }}>
+                  {isKm ? "ការបង្ហោះថ្មីៗក្នុងសហគមន៍" : "Recent Community Posts"}
+                </h3>
+                <div style={{ display: "grid", gap: "8px" }}>
+                  {member.recentPosts.map((p) => (
+                    <Link
+                      key={p.id}
+                      to={`/forum/${p.id}`}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: "12px",
+                        padding: "10px 14px",
+                        borderRadius: "12px",
+                        border: "1px solid rgba(148, 163, 184, 0.25)",
+                        textDecoration: "none",
+                        color: "inherit",
+                      }}
+                    >
+                      <strong style={{ fontSize: "0.92rem" }}>{p.title}</strong>
+                      <small style={{ opacity: 0.72, whiteSpace: "nowrap" }}>
+                        ♥ {p.likeCount} · 💬 {p.replyCount}
+                      </small>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="discover-actions">
-              {isDirectMessageRole ? (
-                <button
-                  type="button"
-                  className="btn primary small"
-                  onClick={handleMessage}
-                >
-                  {isKm ? "ផ្ញើសារផ្ទាល់" : "Message"}
-                </button>
+              {isOwnProfile ? (
+                <Link className="btn primary small" to="/profile">
+                  {isKm ? "កែសម្រួលប្រវត្តិរូបរបស់ខ្ញុំ" : "Edit My Profile"}
+                </Link>
+              ) : isDirectMessageRole || member.role === "admin" || member.role === "recruiter" ? (
+                <>
+                  {isLiveAccount && (
+                    <>
+                      <button
+                        type="button"
+                        className="btn primary small"
+                        onClick={() => handleMessage(false)}
+                      >
+                        <IoChatbubbleEllipsesOutline />{" "}
+                        {isKm ? "ផ្ញើសារផ្ទាល់" : "Message"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn outline small"
+                        onClick={() => handleMessage(true)}
+                      >
+                        <IoVideocamOutline />{" "}
+                        {isKm ? "ហៅវីដេអូ" : "Video Call"}
+                      </button>
+                    </>
+                  )}
+                </>
               ) : (
                 <>
+                  {isLiveAccount && (
+                    <>
+                      <button
+                        type="button"
+                        className="btn primary small"
+                        onClick={() => handleMessage(false)}
+                      >
+                        <IoChatbubbleEllipsesOutline />{" "}
+                        {isKm ? "ផ្ញើសារ" : "Message"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn outline small"
+                        onClick={() => handleMessage(true)}
+                      >
+                        <IoVideocamOutline />{" "}
+                        {isKm ? "ហៅវីដេអូ" : "Video Call"}
+                      </button>
+                    </>
+                  )}
                   <button
                     type="button"
-                    className="btn primary small"
+                    className="btn outline small"
                     onClick={handleRequest}
                     disabled={Boolean(existingRequest)}
                   >
@@ -335,23 +452,10 @@ const DiscoverProfile = () => {
                         ? "ស្នើសុំប្តូរជំនាញ"
                         : "Request skill exchange"}
                   </button>
-                  <button
-                    type="button"
-                    className="btn outline small"
-                    onClick={handleMessage}
-                  >
-                    {isKm ? "ផ្ញើសារ" : "Message"}
-                  </button>
                 </>
               )}
-              <Link className="btn outline small" to="/skill-exchange">
-                {isDirectMessageRole
-                  ? isKm
-                    ? "ត្រឡប់ទៅបញ្ជីសមាជិក"
-                    : "Browse more members"
-                  : isKm
-                    ? "ស្វែងរកដៃគូផ្សេងទៀត"
-                    : "Browse more matches"}
+              <Link className="btn outline small" to="/forum">
+                {isKm ? "ត្រឡប់ទៅសហគមន៍" : "Back to Community"}
               </Link>
             </div>
           </section>
