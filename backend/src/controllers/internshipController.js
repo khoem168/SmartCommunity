@@ -241,13 +241,26 @@ const upsertCompanyProfile = async (req, res, next) => {
 const uploadCompanyLogo = async (req, res, next) => {
   try {
     if (!req.file) return res.status(400).json({ error: "Choose a company logo image." });
-    const [rows] = await db.query("SELECT id FROM company_profiles WHERE owner_id = ?", [
+    let [rows] = await db.query("SELECT id FROM company_profiles WHERE owner_id = ?", [
       req.user.id,
     ]);
-    if (!rows.length) return res.status(400).json({ error: "Create your company profile first." });
+    if (!rows.length) {
+      const [[owner]] = await db.query(
+        "SELECT full_name, email, company, location FROM users WHERE id = ?",
+        [req.user.id],
+      );
+      const companyName = String(owner?.company || owner?.full_name || "My Company").trim().slice(0, 150);
+      const [created] = await db.query(
+        `INSERT INTO company_profiles
+           (owner_id, name, industry, contact_email, location, verification_status, is_verified)
+         VALUES (?, ?, 'Technology', ?, ?, 'pending', 0)`,
+        [req.user.id, companyName, owner?.email || null, owner?.location || "Phnom Penh"],
+      );
+      rows = [{ id: created.insertId }];
+    }
     const uploaded = await uploadImage(req.file, {
       folder: "company-logos",
-      publicId: `company-${rows[0].id}`,
+      publicId: `company-${rows[0].id}-${Date.now()}`,
     });
     await db.query("UPDATE company_profiles SET logo_url = ? WHERE id = ?", [
       uploaded.url,
@@ -256,6 +269,10 @@ const uploadCompanyLogo = async (req, res, next) => {
     await db.query("UPDATE internships SET company_logo = ? WHERE company_profile_id = ?", [
       uploaded.url,
       rows[0].id,
+    ]);
+    await db.query("UPDATE users SET avatar_url = ? WHERE id = ?", [
+      uploaded.url,
+      req.user.id,
     ]);
     return res.json({ message: "Company logo uploaded.", logoUrl: uploaded.url });
   } catch (err) {

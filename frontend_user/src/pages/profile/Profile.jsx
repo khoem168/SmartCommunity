@@ -413,13 +413,22 @@ const Profile = () => {
     if (!file) return;
     setBusy(true);
     setError("");
+    setMessage("");
     try {
-      const result = await uploadAvatarRequest(file);
-      await refreshUser();
-      await reloadProfile();
-      setMessage(`Profile picture uploaded using ${result.provider}.`);
+      await uploadAvatarRequest(file);
+      await Promise.all([refreshUser(), reloadProfile()]);
+      setMessage(
+        isKm
+          ? "បានប្តូររូបថត Profile ដោយជោគជ័យ!"
+          : "Profile picture updated successfully!",
+      );
     } catch (err) {
-      setError(err.message || "Unable to upload your profile picture.");
+      setError(
+        err.message ||
+          (isKm
+            ? "មិនអាចបញ្ចូលរូបថត Profile បានទេ។ សូមជ្រើសរើសរូបភាព JPG, PNG ឬ WebP។"
+            : "Unable to upload your profile picture."),
+      );
     } finally {
       setBusy(false);
       event.target.value = "";
@@ -474,9 +483,21 @@ const Profile = () => {
     <main className="profile-page">
       {user.role === "admin" && renderAdminSwitcher()}
 
+      {(message || error) && (
+        <div className="container" style={{ paddingTop: "0.75rem" }}>
+          {message && <div className="profile-success">{message}</div>}
+          {error && <div className="profile-error">{error}</div>}
+        </div>
+      )}
+
       {/* Recruiter Role View */}
       {effectiveRole === "recruiter" ? (
-        <RecruiterProfileView user={profileUser} />
+        <RecruiterProfileView
+          user={profileUser}
+          onLogoUploaded={async () => {
+            await Promise.all([refreshUser(), reloadProfile()]);
+          }}
+        />
       ) : effectiveRole === "mentor" ? (
         /* Mentor Role View */
         <MentorProfileView
@@ -487,10 +508,6 @@ const Profile = () => {
       ) : (
         /* Student Role View (Default) */
         <>
-          <div className="container">
-            {message && <div className="profile-success">{message}</div>}
-            {error && <div className="profile-error">{error}</div>}
-          </div>
 
           {editing && (
             <section className="container section">

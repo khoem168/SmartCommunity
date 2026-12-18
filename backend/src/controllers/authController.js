@@ -34,8 +34,12 @@ const normalizeEmail = (email) => String(email || "").trim().toLowerCase();
 const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 const cleanUrl = (value) => {
   if (!value) return null;
+  const raw = String(value).trim();
+  if ((raw.startsWith("/uploads/") || raw.startsWith("/api/media/")) && !raw.includes("..")) {
+    return raw;
+  }
   try {
-    const url = new URL(String(value));
+    const url = new URL(raw);
     return ["http:", "https:"].includes(url.protocol) ? url.toString() : null;
   } catch {
     return null;

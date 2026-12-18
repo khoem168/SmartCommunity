@@ -1,4 +1,5 @@
 import { apiFetch } from "./api";
+import { compressImageFile } from "../utils/imageCompress";
 
 export const fetchStats = async () => apiFetch("/stats");
 
@@ -102,9 +103,10 @@ export const saveCompanyProfileRequest = (payload) =>
     body: JSON.stringify(payload),
   });
 
-export const uploadCompanyLogoRequest = (logo) => {
+export const uploadCompanyLogoRequest = async (logo) => {
+  const readyFile = await compressImageFile(logo, { maxSize: 512, quality: 0.86 });
   const formData = new FormData();
-  formData.append("logo", logo);
+  formData.append("logo", readyFile);
   return apiFetch("/company-profile/logo", { method: "POST", body: formData });
 };
 

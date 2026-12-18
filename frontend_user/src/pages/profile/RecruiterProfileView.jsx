@@ -23,8 +23,9 @@ import {
 import AntigravityField from "../../components/ui/AntigravityField";
 import { ButtonLoader } from "../../components/ui/LoadingStates";
 import { useLanguage } from "../../context/LanguageContext";
+import { resolveMediaUrl } from "../../utils/userPresentation";
 
-export default function RecruiterProfileView({ user }) {
+export default function RecruiterProfileView({ user, onLogoUploaded }) {
   const { language } = useLanguage();
   const isKm = language === "km";
 
@@ -91,6 +92,7 @@ export default function RecruiterProfileView({ user }) {
     try {
       const result = await uploadCompanyLogoRequest(file);
       setCompany((cur) => ({ ...cur, logoUrl: result.logoUrl }));
+      await onLogoUploaded?.();
       setMessage(isKm ? "រូបសញ្ញាក្រុមហ៊ុនត្រូវបាន Update ដោយជោគជ័យ!" : "Company logo updated successfully!");
     } catch (err) {
       setError(err.message || "Unable to upload company logo.");
@@ -129,7 +131,7 @@ export default function RecruiterProfileView({ user }) {
             <div className="profile-avatar-wrap company-logo-wrap">
               {company?.logoUrl ? (
                 <img
-                  src={company.logoUrl}
+                  src={resolveMediaUrl(company.logoUrl)}
                   alt={company.name}
                   className="company-logo-img"
                 />
@@ -138,11 +140,11 @@ export default function RecruiterProfileView({ user }) {
                   <IoBusinessOutline />
                 </div>
               )}
-              <label className="profile-avatar-upload" title="Upload company logo">
+              <label className="profile-avatar-upload" title={isKm ? "ប្តូររូបសញ្ញាក្រុមហ៊ុន" : "Upload company logo"}>
                 <IoCameraOutline />
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/*"
                   onChange={handleLogoUpload}
                   disabled={busy}
                 />

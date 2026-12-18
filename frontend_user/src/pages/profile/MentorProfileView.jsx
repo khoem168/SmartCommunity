@@ -132,7 +132,7 @@ export default function MentorProfileView({
                 <IoCameraOutline />
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/*"
                   onChange={onAvatarUpload}
                 />
               </label>

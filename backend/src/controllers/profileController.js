@@ -69,7 +69,7 @@ const resourceConfigs = {
 const cleanUrl = (value) => {
   if (!value) return null;
   const raw = String(value).trim();
-  if (raw.startsWith("/uploads/") && !raw.includes("..")) {
+  if ((raw.startsWith("/uploads/") || raw.startsWith("/api/media/")) && !raw.includes("..")) {
     return raw;
   }
   try {

@@ -2419,3 +2419,92 @@
 [data-theme="dark"] .auth-google-role-hint.role-recruiter {
   color: #c4b5fd;
 }
+
+/* Optional Profile Picture Picker on Step 2 of Registration */
+.reg-avatar-picker {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(59, 130, 246, 0.05);
+}
+
+.reg-avatar-preview {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #2563eb, #0ea5e9);
+  color: #ffffff;
+  font-size: 1.3rem;
+  font-weight: 800;
+  border: 2px solid rgba(59, 130, 246, 0.35);
+}
+
+.reg-avatar-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.reg-avatar-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.reg-avatar-copy strong {
+  font-size: 0.9rem;
+}
+
+.reg-avatar-copy small {
+  font-size: 0.78rem;
+  opacity: 0.75;
+}
+
+.reg-avatar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.reg-avatar-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: #2563eb;
+  background: rgba(37, 99, 235, 0.12);
+  border: 1px solid rgba(37, 99, 235, 0.28);
+  cursor: pointer;
+}
+
+[data-theme="dark"] .reg-avatar-upload-btn {
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.2);
+}
+
+.reg-avatar-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #dc2626;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.24);
+  cursor: pointer;
+}

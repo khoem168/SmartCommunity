@@ -1,8 +1,38 @@
 const crypto = require("crypto");
-const fs = require("fs/promises");
-const path = require("path");
 const { v2: cloudinary } = require("cloudinary");
+const db = require("../config/db");
 const { assertValidFileSignature } = require("../utils/fileSignature");
+
+const EXTENSION_BY_TYPE = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+};
+
+let mediaTableReadyPromise = null;
+
+const ensureMediaTable = async () => {
+  if (!mediaTableReadyPromise) {
+    mediaTableReadyPromise = db
+      .query(
+        `CREATE TABLE IF NOT EXISTS uploaded_media (
+          id VARCHAR(64) NOT NULL,
+          folder VARCHAR(40) NOT NULL DEFAULT 'avatars',
+          mime_type VARCHAR(40) NOT NULL,
+          byte_size INT NOT NULL DEFAULT 0,
+          data LONGBLOB NOT NULL,
+          created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (id),
+          KEY idx_uploaded_media_folder (folder, created_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci`,
+      )
+      .catch((err) => {
+        mediaTableReadyPromise = null;
+        throw err;
+      });
+  }
+  return mediaTableReadyPromise;
+};
 
 const cloudinaryConfigured = () =>
   Boolean(
@@ -37,26 +67,38 @@ const uploadToCloudinary = (file, folder, publicId) => {
   });
 };
 
-const uploadLocally = async (file, folder, publicId) => {
-  const extensionByType = {
-    "image/jpeg": ".jpg",
-    "image/png": ".png",
-    "image/webp": ".webp",
-  };
-  const extension = extensionByType[file.mimetype];
-  const relativeDirectory = path.join("uploads", folder);
-  const absoluteDirectory = path.join(__dirname, "..", "..", relativeDirectory);
-  await fs.mkdir(absoluteDirectory, { recursive: true });
+// Persistent serverless-safe image storage inside TiDB / MySQL (works on Vercel & local).
+const uploadToDatabase = async (file, folder, publicId) => {
+  await ensureMediaTable();
+  const extension = EXTENSION_BY_TYPE[file.mimetype] || ".jpg";
+  const safePrefix = String(publicId || "img")
+    .replace(/[^a-zA-Z0-9_-]/g, "")
+    .slice(0, 32) || "img";
+  const mediaId = `${safePrefix}-${crypto.randomBytes(6).toString("hex")}${extension}`;
+  const safeFolder = String(folder || "avatars").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40) || "avatars";
 
-  const fileName = `${publicId}-${crypto.randomBytes(5).toString("hex")}${extension}`;
-  await fs.writeFile(path.join(absoluteDirectory, fileName), file.buffer);
-  const publicBaseUrl = (
-    process.env.API_PUBLIC_URL ||
-    process.env.RENDER_EXTERNAL_URL ||
-    "http://localhost:4000"
-  ).replace(/\/$/, "");
-  const relativeUrl = `${relativeDirectory.replace(/\\/g, "/")}/${fileName}`;
-  return { url: `${publicBaseUrl}/${relativeUrl}`, provider: "local" };
+  await db.query(
+    `INSERT INTO uploaded_media (id, folder, mime_type, byte_size, data)
+     VALUES (?, ?, ?, ?, ?)`,
+    [mediaId, safeFolder, file.mimetype, file.buffer.length, file.buffer],
+  );
+
+  return {
+    url: `/api/media/${mediaId}`,
+    provider: "database",
+    mediaId,
+  };
+};
+
+const getStoredMedia = async (mediaId) => {
+  const cleanId = String(mediaId || "").trim();
+  if (!/^[a-zA-Z0-9._-]{4,64}$/.test(cleanId)) return null;
+  await ensureMediaTable();
+  const [[row]] = await db.query(
+    "SELECT id, mime_type AS mimeType, byte_size AS byteSize, data FROM uploaded_media WHERE id = ? LIMIT 1",
+    [cleanId],
+  );
+  return row || null;
 };
 
 const uploadImage = (file, { folder, publicId }) => {
@@ -64,9 +106,11 @@ const uploadImage = (file, { folder, publicId }) => {
   if (cloudinaryConfigured()) {
     return uploadToCloudinary(file, `smart-community/${folder}`, publicId);
   }
-  return uploadLocally(file, folder, publicId);
+  return uploadToDatabase(file, folder, publicId);
 };
 
 module.exports = {
+  ensureMediaTable,
+  getStoredMedia,
   uploadImage,
 };

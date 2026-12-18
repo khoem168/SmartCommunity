@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -10,6 +10,7 @@ import {
   FiBriefcase,
   FiAward,
   FiBookOpen,
+  FiCamera,
   FiCheck,
   FiArrowRight,
   FiArrowLeft,
@@ -21,6 +22,7 @@ import {
 import GoogleLoginButton from "../../components/auth/GoogleLoginButton";
 import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
+import { uploadAvatarRequest } from "../../services/profileService";
 import { ButtonLoader } from "../../components/ui/LoadingStates";
 import "./Auth.css";
 
@@ -191,13 +193,36 @@ const Register = () => {
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [avatarPreview, setAvatarPreview] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const { googleLogin, registerUser } = useGlobleContext();
+  const { googleLogin, registerUser, refreshUser } = useGlobleContext();
   const { language, t } = useLanguage();
   const isKm = language === "km";
   const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    return () => {
+      if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    };
+  }, [avatarPreview]);
+
+  const handleAvatarSelect = (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    setAvatarFile(file);
+    setAvatarPreview(URL.createObjectURL(file));
+    event.target.value = "";
+  };
+
+  const handleAvatarClear = () => {
+    if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+    setAvatarFile(null);
+    setAvatarPreview("");
+  };
 
   const handleChange = (event) => {
     setFormData((current) => ({
@@ -320,6 +345,14 @@ const Register = () => {
       });
 
       if (result?.token) {
+        if (avatarFile) {
+          try {
+            await uploadAvatarRequest(avatarFile);
+            await refreshUser();
+          } catch {
+            // Account created cleanly; user can retry avatar in Profile anytime
+          }
+        }
         navigate(redirectTo, {
           state: {
             authEvent: "registered",
@@ -681,6 +714,59 @@ const Register = () => {
               exit={prefersReducedMotion ? undefined : { opacity: 0, x: 18 }}
               transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
             >
+              <div className="reg-avatar-picker">
+                <div className="reg-avatar-preview">
+                  {avatarPreview ? (
+                    <img src={avatarPreview} alt="Profile preview" />
+                  ) : (
+                    <span>
+                      {(formData.fullName.trim().charAt(0) || "U").toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <div className="reg-avatar-copy">
+                  <strong>
+                    {isKm
+                      ? "រូបថត Profile (ជាជម្រើស)"
+                      : "Profile Picture (Optional)"}
+                  </strong>
+                  <small>
+                    {isKm
+                      ? "បន្ថែមរូបថតឥឡូវនេះ ឬបន្ថែមពេលក្រោយក្នុង Profile"
+                      : "Add a photo now or update it later in your Profile"}
+                  </small>
+                  <div className="reg-avatar-actions">
+                    <label className="reg-avatar-upload-btn">
+                      <FiCamera />
+                      <span>
+                        {avatarPreview
+                          ? isKm
+                            ? "ប្តូររូបភាព"
+                            : "Change Photo"
+                          : isKm
+                            ? "ជ្រើសរើសរូបភាព"
+                            : "Choose Photo"}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleAvatarSelect}
+                        hidden
+                      />
+                    </label>
+                    {avatarPreview && (
+                      <button
+                        type="button"
+                        className="reg-avatar-clear-btn"
+                        onClick={handleAvatarClear}
+                      >
+                        <FiX /> {isKm ? "លុប" : "Remove"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
               {formData.role === "student" && (
                 <>
                   <QuickSkillChipPicker
