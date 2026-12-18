@@ -53,6 +53,9 @@ const completeLesson = async (req, res, next) => {
     const course = await findCourse(req.params.courseSlug);
     if (!course) return res.status(404).json({ error: "Course not found." });
     const lessonId = Number(req.params.lessonId);
+    if (!Number.isInteger(lessonId) || lessonId <= 0) {
+      return res.status(404).json({ error: "Lesson not found." });
+    }
     const [[lesson]] = await db.query("SELECT id FROM course_lessons WHERE id = ? AND course_id = ?", [lessonId, course.id]);
     if (!lesson) return res.status(404).json({ error: "Lesson not found." });
 
@@ -88,11 +91,15 @@ const uncompleteLesson = async (req, res, next) => {
   try {
     const course = await findCourse(req.params.courseSlug);
     if (!course) return res.status(404).json({ error: "Course not found." });
+    const lessonId = Number(req.params.lessonId);
+    if (!Number.isInteger(lessonId) || lessonId <= 0) {
+      return res.status(404).json({ error: "Lesson not found." });
+    }
     await db.query(
       `DELETE c FROM course_lesson_completions c
        JOIN course_lessons l ON l.id = c.lesson_id
        WHERE c.user_id = ? AND c.lesson_id = ? AND l.course_id = ?`,
-      [req.user.id, Number(req.params.lessonId), course.id],
+      [req.user.id, lessonId, course.id],
     );
     // An issued certificate stays valid; it records a completion that happened.
     const progress = await progressFor(req.user.id, course.id);

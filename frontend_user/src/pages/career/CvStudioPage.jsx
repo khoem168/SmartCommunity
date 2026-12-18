@@ -226,7 +226,6 @@ const CV_FIELD_TRANSLATIONS = {
 
   // Languages
   "ភាសាខ្មែរ": "Khmer",
-  "ខ្មែរ": "Khmer",
   "khmer": "ភាសាខ្មែរ",
   "ភាសាអង់គ្លេស": "English",
   "អង់គ្លេស": "English",
@@ -4313,7 +4312,7 @@ export default function CvStudioPage() {
                       </section>
                     )}
 
-                    {referencesList.length > 0 ? (
+                    {referencesList.length > 0 && (
                       <section className="cv-doc-section">
                         <h2 className="section-heading">
                           {isCvKm ? "បុគ្គលធានា" : "REFERENCES"}
@@ -4334,14 +4333,7 @@ export default function CvStudioPage() {
                           ))}
                         </div>
                       </section>
-                    ) : referencesText ? (
-                      <section className="cv-doc-section">
-                        <h2 className="section-heading">
-                          {isCvKm ? "បុគ្គលធានា" : "REFERENCES"}
-                        </h2>
-                        <p className="cv-body-text">{referencesText}</p>
-                      </section>
-                    ) : null}
+                    )}
                   </>
                 )}
 

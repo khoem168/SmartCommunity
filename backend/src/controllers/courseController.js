@@ -125,16 +125,20 @@ const getCourseDetail = async (req, res, next) => {
 
 const getCourseLesson = async (req, res, next) => {
   try {
+    const lessonId = Number(req.params.lessonId);
+    if (!Number.isInteger(lessonId) || lessonId <= 0) {
+      return res.status(404).json({ error: "Lesson not found." });
+    }
     const rawSlug = req.params.courseSlug;
     const slugOrId = rawSlug === "react-fundamentals" ? "react-modern-web" : rawSlug;
-    const isNum = !isNaN(Number(slugOrId));
+    const isNum = /^\d+$/.test(String(slugOrId || ""));
     const [[lesson]] = await db.query(
       `SELECT l.*, c.id AS course_id, c.slug AS course_slug,
               c.title AS course_title, c.is_published
        FROM course_lessons l
        JOIN courses c ON c.id = l.course_id
        WHERE l.id = ? AND (c.slug = ? OR (1 = ? AND c.id = ?))`,
-      [Number(req.params.lessonId), slugOrId, isNum ? 1 : 0, isNum ? Number(slugOrId) : 0],
+      [lessonId, slugOrId, isNum ? 1 : 0, isNum ? Number(slugOrId) : 0],
     );
     if (!lesson || !lesson.is_published) {
       return res.status(404).json({ error: "Lesson not found." });
@@ -179,6 +183,9 @@ const getCourseLesson = async (req, res, next) => {
 const createCoursePayment = async (req, res, next) => {
   try {
     const courseId = Number(req.params.courseId);
+    if (!Number.isInteger(courseId) || courseId <= 0) {
+      return res.status(404).json({ error: "Course not found." });
+    }
     const [[course]] = await db.query(
       "SELECT * FROM courses WHERE id = ? AND is_published = 1",
       [courseId],
@@ -264,6 +271,9 @@ const createCoursePayment = async (req, res, next) => {
 const verifyCoursePayment = async (req, res, next) => {
   try {
     const paymentId = Number(req.params.paymentId);
+    if (!Number.isInteger(paymentId) || paymentId <= 0) {
+      return res.status(404).json({ error: "Payment not found." });
+    }
     const [[payment]] = await db.query(
       `SELECT p.*, c.title AS course_title, c.slug AS course_slug
        FROM course_payments p

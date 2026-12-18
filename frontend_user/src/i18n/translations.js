@@ -170,12 +170,6 @@ export const translations = {
         completed: "Completed",
         cancelled: "Cancelled",
       },
-      level: {
-        all: "All levels",
-        beginner: "Beginner",
-        intermediate: "Intermediate",
-        advanced: "Advanced",
-      },
       form: {
         title: "Title",
         category: "Category",
@@ -1179,12 +1173,6 @@ export const translations = {
         ongoing: "កំពុងផ្សាយផ្ទាល់",
         completed: "បានបញ្ចប់",
         cancelled: "បានបោះបង់",
-      },
-      level: {
-        all: "គ្រប់កម្រិត",
-        beginner: "កម្រិតដំបូង",
-        intermediate: "កម្រិតមធ្យម",
-        advanced: "កម្រិតខ្ពស់",
       },
       form: {
         title: "ចំណងជើង",
