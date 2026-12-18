@@ -664,7 +664,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   BAKONG KHQR PAYMENT MODAL (iOS 27 Liquid Glass Sheet)
+   OFFICIAL BAKONG KHQR STANDEE PAYMENT MODAL
    -------------------------------------------------------------------------- */
 .payment-backdrop {
   position: fixed;
@@ -673,11 +673,11 @@
   display: grid;
   place-items: center;
   overflow-y: auto;
-  padding: 24px;
-  background: rgba(7, 15, 29, 0.72);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  animation: backdrop-fade 250ms ease forwards;
+  padding: 20px 14px;
+  background: rgba(7, 15, 29, 0.74);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  animation: backdrop-fade 220ms ease forwards;
 }
 
 @keyframes backdrop-fade {
@@ -685,31 +685,10 @@
   to { opacity: 1; }
 }
 
-.payment-modal {
-  width: min(100%, 460px);
-  max-height: calc(100vh - 36px);
-  max-height: calc(100dvh - 36px);
-  overflow-x: hidden;
-  overflow-y: auto;
-  border-radius: 32px;
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(40px) saturate(200%);
-  -webkit-backdrop-filter: blur(40px) saturate(200%);
-  border: 1px solid rgba(255, 255, 255, 0.95);
-  box-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(0, 0, 0, 0.05);
-  animation: modal-pop 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-[data-theme="dark"] .payment-modal {
-  background: rgba(18, 24, 38, 0.94);
-  border-color: rgba(255, 255, 255, 0.16);
-  box-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-}
-
 @keyframes modal-pop {
   from {
     opacity: 0;
-    transform: scale(0.92) translateY(18px);
+    transform: scale(0.94) translateY(16px);
   }
   to {
     opacity: 1;
@@ -717,319 +696,548 @@
   }
 }
 
-.payment-modal > .khqr-modal-header {
+/* Official Pure-White Bakong Standee Card (Always crisp white for instant QR camera scanning) */
+.bk-card-modal {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px 24px;
-  color: #ffffff;
-  background: linear-gradient(135deg, #e21e2b 0%, #c41320 60%, #990f19 100%);
-  box-shadow: 0 4px 20px rgba(226, 30, 43, 0.3);
+  width: min(100%, 420px);
+  max-height: calc(100vh - 28px);
+  max-height: calc(100dvh - 28px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  border-radius: 26px;
+  background-color: #ffffff;
+  /* Delicate official repeating Khmer 8-point star watermark */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M32 10 L37.5 15.5 L45 15.5 L45 23 L50.5 28.5 L45 34 L45 41.5 L37.5 41.5 L32 47 L26.5 41.5 L19 41.5 L19 34 L13.5 28.5 L19 23 L19 15.5 L26.5 15.5 Z' fill='none' stroke='%23e2e8f0' stroke-width='1.1' opacity='0.45'/%3E%3C/svg%3E");
+  background-size: 64px 64px;
+  color: #0b1220;
+  box-shadow:
+    0 32px 84px -18px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(15, 23, 42, 0.08);
+  animation: modal-pop 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.khqr-brand-lockup {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+/* Official Top Crimson Bar + Top-Left Diagonal Red Accent Wedge */
+.bk-top-bar {
+  position: relative;
+  height: 10px;
+  background: #e1232e;
 }
 
-.khqr-brand-mark {
-  padding-right: 14px;
-  border-right: 1px solid rgba(255, 255, 255, 0.35);
-  font-size: 1.55rem;
-  font-weight: 900;
-  letter-spacing: -0.04em;
-  line-height: 1;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+.bk-top-wedge {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  width: 24px;
+  height: 22px;
+  background: #e1232e;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 
-.khqr-brand-lockup > div {
-  display: grid;
-  gap: 2px;
-  text-align: left;
-}
-
-.khqr-brand-lockup strong {
-  font-size: 0.92rem;
-  font-weight: 700;
-}
-
-.khqr-brand-lockup small {
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 0.72rem;
-}
-
-.payment-modal > .khqr-modal-header button {
-  width: 36px;
-  height: 36px;
+.bk-close-btn {
+  position: absolute;
+  top: 20px;
+  right: 16px;
+  z-index: 4;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  background: rgba(255, 255, 255, 0.92);
+  color: #475569;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.18);
+  font-size: 1.05rem;
   cursor: pointer;
-  font-size: 1.1rem;
-  transition: all 0.2s ease;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
 }
 
-.payment-modal > .khqr-modal-header button:hover {
-  background: rgba(255, 255, 255, 0.35);
-  transform: scale(1.08);
+.bk-close-btn:hover {
+  background: #fee2e2;
+  border-color: rgba(225, 35, 46, 0.3);
+  color: #e1232e;
+  transform: scale(1.06);
 }
 
-.payment-body {
-  padding: 24px 24px 20px;
+/* Official Bakong Brand Header */
+.bk-brand-header {
+  padding: 22px 24px 6px;
   text-align: center;
 }
 
-/* KHQR Receipt Inside Modal */
-.khqr-receipt {
-  position: relative;
-  overflow: hidden;
-  padding: 20px 22px;
-  border-radius: 24px;
-  background: rgba(255, 255, 255, 0.8);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.05);
+.bk-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
 }
 
-[data-theme="dark"] .khqr-receipt {
-  background: rgba(25, 34, 52, 0.85);
-  border-color: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
-}
-
-.khqr-receiver {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  padding-bottom: 14px;
-  text-align: center;
-}
-
-.khqr-receiver small,
-.payment-summary small,
-.khqr-support-row small {
-  color: var(--soft, #64748b);
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-}
-
-.khqr-receiver strong {
-  color: var(--text, #0f172a);
-  font-size: 1.15rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-}
-
-.khqr-receiver span {
-  color: var(--soft, #64748b);
-  font-size: 0.74rem;
-}
-
-.payment-summary {
+.bk-brand-words {
   display: flex;
-  align-items: flex-end;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1;
+}
+
+.bk-khmer-title {
+  color: #e1232e;
+  font-size: 1.82rem;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+}
+
+.bk-latin-title {
+  margin-top: 2px;
+  color: #e1232e;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+}
+
+.bk-tagline {
+  margin: 10px 0 0;
+  color: #1e293b;
+  font-size: 1.02rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+/* Modal Body */
+.bk-card-body {
+  padding: 12px 24px 16px;
+  text-align: center;
+}
+
+.bk-order-pill {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 14px 0;
-  border-top: 1px dashed rgba(0, 0, 0, 0.12);
-  border-bottom: 1px dashed rgba(0, 0, 0, 0.12);
+  gap: 12px;
+  margin: 0 auto 14px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
   text-align: left;
 }
 
-[data-theme="dark"] .payment-summary {
-  border-color: rgba(255, 255, 255, 0.15);
+.bk-order-course {
+  min-width: 0;
+  flex: 1;
+  color: #334155;
+  font-size: 0.8rem;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.payment-summary > div strong {
-  margin-top: 4px;
-  color: var(--text, #0f172a);
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-.payment-summary .payment-amount strong {
-  color: #e21e2b;
-  font-size: 1.25rem;
+.bk-order-amount {
+  flex-shrink: 0;
+  color: #e1232e;
+  font-size: 1.05rem;
   font-weight: 800;
 }
 
-/* KHQR QR Box */
-.khqr-box {
-  width: fit-content;
-  margin: 18px auto 14px;
-  padding: 12px;
-  border-radius: 20px;
+/* Iconic Rounded Gray Scanner Viewfinder Frame */
+.bk-scanner-stage {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0 14px;
+}
+
+.bk-scanner-frame {
+  position: relative;
+  display: inline-flex;
+  padding: 16px;
+}
+
+.bk-corner {
+  position: absolute;
+  width: 38px;
+  height: 38px;
+  border-color: #b8bdc6;
+  border-style: solid;
+  pointer-events: none;
+}
+
+.bk-corner.tl {
+  top: 0;
+  left: 0;
+  border-width: 3.5px 0 0 3.5px;
+  border-top-left-radius: 18px;
+}
+
+.bk-corner.tr {
+  top: 0;
+  right: 0;
+  border-width: 3.5px 3.5px 0 0;
+  border-top-right-radius: 18px;
+}
+
+.bk-corner.bl {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 3.5px 3.5px;
+  border-bottom-left-radius: 18px;
+}
+
+.bk-corner.br {
+  bottom: 0;
+  right: 0;
+  border-width: 0 3.5px 3.5px 0;
+  border-bottom-right-radius: 18px;
+}
+
+.bk-qr-surface {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  padding: 6px;
+  border-radius: 10px;
   background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
 }
 
-.khqr-box svg {
-  max-width: min(210px, 62vw);
-  height: auto;
+.bk-qr-surface > svg {
   display: block;
+  max-width: min(208px, 60vw);
+  height: auto;
 }
 
-.payment-timer {
+/* Centered Official Red Bakong Circle Emblem inside QR */
+.bk-qr-center-seal {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #e1232e;
+  border: 3px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+/* Bold Uppercase Merchant Name (Official Standee Typography) */
+.bk-merchant-name {
+  margin: 2px 0 12px;
+  color: #0b1220;
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+}
+
+/* Timer + Save QR Row */
+.bk-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bk-timer-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 16px;
+  gap: 7px;
+  padding: 6px 13px;
   border-radius: 999px;
-  color: #2563eb;
-  background: rgba(37, 99, 235, 0.09);
-  font-size: 0.78rem;
+  font-size: 0.77rem;
   font-weight: 700;
-  border: 1px solid rgba(37, 99, 235, 0.18);
+  color: #1d4ed8;
+  background: rgba(37, 99, 235, 0.09);
+  border: 1px solid rgba(37, 99, 235, 0.2);
 }
 
-[data-theme="dark"] .payment-timer {
-  color: #93c5fd;
-  background: rgba(59, 130, 246, 0.2);
-  border-color: rgba(99, 102, 241, 0.35);
+.bk-timer-pill.is-expired {
+  color: #dc2626;
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.28);
 }
 
-.payment-timer > span {
+.bk-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #2563eb;
+  background: currentColor;
 }
 
-[data-theme="dark"] .payment-timer > span {
-  background: #60a5fa;
-}
-
-.payment-timer .pulse {
+.bk-dot.is-pulsing {
   animation: timer-pulse 1.5s infinite;
 }
 
 @keyframes timer-pulse {
-  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7); }
-  70% { transform: scale(1.05); box-shadow: 0 0 0 8px rgba(37, 99, 235, 0); }
-  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(29, 78, 216, 0.6); }
+  70% { transform: scale(1.05); box-shadow: 0 0 0 8px rgba(29, 78, 216, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(29, 78, 216, 0); }
 }
 
-.payment-body h2 {
-  margin: 16px 0 6px;
-  color: var(--text, #0f172a);
-  font-size: 1.15rem;
+.bk-save-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.77rem;
   font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
 
-.payment-body > p {
-  max-width: 380px;
-  margin: 0 auto;
-  color: var(--soft, #64748b);
-  font-size: 0.82rem;
-  line-height: 1.55;
+.bk-save-btn:hover {
+  border-color: #e1232e;
+  color: #e1232e;
+  background: #fff5f5;
 }
 
-.payment-safe-note {
+.bk-helper-note {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  margin-top: 14px;
-  padding: 10px 14px;
-  border-radius: 999px;
-  color: #059669;
-  background: rgba(16, 185, 129, 0.1);
-  border: 1px solid rgba(16, 185, 129, 0.2);
-  font-size: 0.75rem;
+  gap: 7px;
+  margin: 12px auto 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(16, 185, 129, 0.09);
+  border: 1px solid rgba(16, 185, 129, 0.22);
+  color: #047857;
+  font-size: 0.74rem;
   font-weight: 600;
-}
-
-[data-theme="dark"] .payment-safe-note {
-  color: #34d399;
-  background: rgba(16, 185, 129, 0.18);
-  border-color: rgba(16, 185, 129, 0.35);
-}
-
-.khqr-support-row {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 18px;
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line, rgba(15, 23, 42, 0.08));
+  line-height: 1.45;
   text-align: left;
 }
 
-.khqr-support-row strong {
-  color: #e21e2b;
+.bk-helper-note svg {
+  flex-shrink: 0;
   font-size: 0.95rem;
-  font-weight: 800;
 }
 
-.khqr-support-row span {
-  color: var(--soft, #64748b);
-  font-size: 0.72rem;
+.bk-inline-error {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  font-size: 0.78rem;
   font-weight: 600;
 }
 
-.payment-help {
+.bk-primary-btn {
+  margin-top: 14px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 0;
+  background: linear-gradient(135deg, #e1232e 0%, #c41320 100%);
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
-  justify-self: end;
-  gap: 6px;
-  color: var(--blue, #2563eb);
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-decoration: none;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 10px 22px -6px rgba(225, 35, 46, 0.45);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 
-.payment-help:hover {
-  text-decoration: underline;
+.bk-primary-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 26px -6px rgba(225, 35, 46, 0.55);
 }
 
-.payment-message {
-  min-height: 340px;
+/* Creating / Success / Error Centered Box */
+.bk-state-box {
+  min-height: 250px;
+  padding: 20px 8px 24px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 35px 25px;
   text-align: center;
 }
 
-.payment-message.success > span {
-  width: 68px;
-  height: 68px;
+.bk-state-box h2 {
+  margin: 0 0 8px;
+  color: #0b1220;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.bk-state-box p {
+  margin: 0 0 10px;
+  max-width: 330px;
+  color: #64748b;
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
+.bk-loading-ring {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  border: 3.5px solid rgba(225, 35, 46, 0.16);
+  border-top-color: #e1232e;
+  animation: bk-spin 0.8s linear infinite;
+}
+
+@keyframes bk-spin {
+  to { transform: rotate(360deg); }
+}
+
+.bk-state-icon {
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
   display: grid;
   place-items: center;
+  font-size: 1.65rem;
+  margin-bottom: 14px;
+}
+
+.bk-state-icon.is-success {
   color: #ffffff;
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-  box-shadow: 0 10px 30px rgba(16, 185, 129, 0.4);
-  font-size: 1.8rem;
-  margin-bottom: 16px;
-  animation: success-bounce 400ms cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 12px 26px rgba(16, 185, 129, 0.35);
+  animation: success-bounce 380ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bk-state-icon.is-error {
+  color: #e1232e;
+  background: #fef2f2;
+  border: 1.5px solid #fecaca;
 }
 
 @keyframes success-bounce {
   0% { transform: scale(0.5); opacity: 0; }
-  60% { transform: scale(1.15); opacity: 1; }
+  60% { transform: scale(1.12); opacity: 1; }
   100% { transform: scale(1); }
 }
 
-.payment-message h2 {
-  margin: 0 0 8px;
-  font-size: 1.35rem;
-  color: var(--text, #0f172a);
+/* Official Bakong Footer Strip + Curved Red Bottom-Right Swoop */
+.bk-card-footer {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 20px 18px;
+  border-top: 1px solid #f1f5f9;
+  background: rgba(255, 255, 255, 0.92);
 }
 
-.payment-message p {
-  margin: 0 0 24px;
-  color: var(--soft, #64748b);
-  font-size: 0.92rem;
-  line-height: 1.6;
+.bk-footer-left {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 62px);
+}
+
+.bk-member-block,
+.bk-accepted-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.bk-footer-caption {
+  color: #64748b;
+  font-size: 0.68rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.bk-khqr-logo {
+  display: block;
+  height: 20px;
+  width: auto;
+}
+
+.bk-footer-divider {
+  width: 1px;
+  height: 32px;
+  background: #e2e8f0;
+  flex-shrink: 0;
+}
+
+.bk-network-badges {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.bk-badge-unionpay {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: linear-gradient(110deg, #d91f26 0%, #00447c 50%, #007b84 100%);
+  color: #ffffff;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.bk-badge-alipay {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #1677ff;
+  color: #ffffff;
+  font-size: 0.6rem;
+  font-weight: 800;
+}
+
+.bk-badge-banks {
+  color: #475569;
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.bk-bottom-swoosh {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  width: 112px;
+  height: 76px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@media (max-width: 440px) {
+  .bk-card-modal {
+    border-radius: 22px;
+  }
+
+  .bk-card-body {
+    padding: 10px 16px 14px;
+  }
+
+  .bk-merchant-name {
+    font-size: 1.08rem;
+  }
+
+  .bk-footer-left {
+    max-width: calc(100% - 44px);
+    gap: 9px;
+  }
+
+  .bk-bottom-swoosh {
+    width: 86px;
+    height: 58px;
+  }
 }
 
 /* --------------------------------------------------------------------------

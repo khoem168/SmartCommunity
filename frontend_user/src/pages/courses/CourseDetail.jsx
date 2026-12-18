@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { QRCodeSVG } from "qrcode.react";
 import {
   FiArrowLeft,
   FiAward,
@@ -10,17 +9,14 @@ import {
   FiCheckCircle,
   FiClock,
   FiDownload,
-  FiExternalLink,
   FiFileText,
   FiLock,
   FiPlay,
-  FiRefreshCw,
   FiShield,
   FiUnlock,
   FiUser,
   FiUserPlus,
   FiVideo,
-  FiX,
 } from "react-icons/fi";
 import { useGlobleContext } from "../../context/GlobleContext";
 import {
@@ -37,6 +33,7 @@ import AntigravityField from "../../components/ui/AntigravityField";
 import { ButtonLoader, CardSkeleton } from "../../components/ui/LoadingStates";
 import { useLanguage } from "../../context/LanguageContext";
 import { enrichCourseRecord } from "../../utils/bilingualCatalog";
+import BakongKhqrModal from "./BakongKhqrModal";
 import "./CourseDetail.css";
 
 const PAYMENT_POLL_MS = 3000;
@@ -1017,176 +1014,20 @@ const CourseDetail = () => {
         </section>
       )}
 
-      {(payment || paymentState === "creating" || paymentState === "error") && (
-        <div className="payment-backdrop" role="presentation">
-          <section
-            className="payment-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Bakong KHQR payment"
-          >
-            <header className="khqr-modal-header">
-              <div className="khqr-brand-lockup">
-                <span className="khqr-brand-mark" aria-hidden="true">
-                  KHQR
-                </span>
-                <div>
-                  <strong>
-                    {isKm ? "ទូទាត់ថ្លៃវគ្គសិក្សាវីដេអូ ($12.00)" : "Secure Course Video Payment ($12.00)"}
-                  </strong>
-                  <small>{isKm ? "គាំទ្រដោយប្រព័ន្ធ Bakong KHQR" : "Powered by Bakong KHQR"}</small>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={closePayment}
-                aria-label="Close payment"
-              >
-                <FiX />
-              </button>
-            </header>
-
-            {paymentState === "creating" ? (
-              <div className="payment-message">
-                <h2>
-                  <ButtonLoader>
-                    {isKm ? "កំពុងបង្កើតកូដ KHQR សុវត្ថិភាព…" : "Creating secure KHQR…"}
-                  </ButtonLoader>
-                </h2>
-                <p>
-                  {isKm
-                    ? "តម្លៃវគ្គសិក្សា $12.00 កំពុងត្រូវបានផ្ទៀងផ្ទាត់ដោយប្រព័ន្ធម៉ាស៊ីនមេ។"
-                    : "The $12.00 course price is being verified by the server."}
-                </p>
-              </div>
-            ) : paymentState === "success" ? (
-              <div className="payment-message success">
-                <span>
-                  <FiCheck />
-                </span>
-                <h2>{isKm ? "ការទូទាត់បានជោគជ័យ!" : "Payment confirmed"}</h2>
-                <p>
-                  {isKm
-                    ? `វីដេអូទាំងអស់ក្នុងវគ្គ ${course.titleKm || course.title} ត្រូវបានដោះសោសម្រាប់គណនីរបស់អ្នក។`
-                    : `${course.title} is now unlocked for your account.`}
-                </p>
-                <button
-                  type="button"
-                  className="learning-button primary"
-                  onClick={closePayment}
-                >
-                  {isKm ? "ចាប់ផ្តើមទស្សនាវីដេអូ" : "Start learning"}
-                </button>
-              </div>
-            ) : paymentState === "error" && !payment ? (
-              <div className="payment-message error">
-                <h2>{isKm ? "មិនអាចបង្កើតកូដ KHQR បានទេ" : "KHQR unavailable"}</h2>
-                <p>{paymentError}</p>
-                <button
-                  type="button"
-                  className="learning-button secondary"
-                  onClick={beginPayment}
-                >
-                  <FiRefreshCw /> {isKm ? "ព្យាយាមម្តងទៀត" : "Try again"}
-                </button>
-              </div>
-            ) : (
-              <div className="payment-body">
-                <div className="khqr-receipt">
-                  <div className="khqr-receiver">
-                    <small>{isKm ? "ទូទាត់ជូន" : "PAY TO"}</small>
-                    <strong>
-                      {payment?.merchantName || "Smart Community"}
-                    </strong>
-                    <span>Smart Community Skill &amp; Career</span>
-                  </div>
-
-                  <div className="payment-summary">
-                    <div>
-                      <small>{isKm ? "វគ្គសិក្សាវីដេអូ" : "COURSE"}</small>
-                      <strong>{isKm ? course.titleKm || course.title : course.title}</strong>
-                    </div>
-                    <div className="payment-amount">
-                      <small>{isKm ? "តម្លៃថេរ" : "AMOUNT"}</small>
-                      <strong>
-                        {money(payment?.amount || 12, payment?.currency || "USD")}
-                      </strong>
-                    </div>
-                  </div>
-
-                  <div className="khqr-box">
-                    {payment?.qrCode && (
-                      <QRCodeSVG
-                        value={payment.qrCode}
-                        size={210}
-                        level="H"
-                        title="Bakong KHQR payment code"
-                      />
-                    )}
-                  </div>
-
-                  <div className="payment-timer">
-                    <span
-                      className={paymentState === "pending" ? "pulse" : ""}
-                    />
-                    {paymentState === "expired"
-                      ? isKm
-                        ? "កូដ QR បានផុតកំណត់"
-                        : "QR expired"
-                      : isKm
-                        ? `កំពុងរង់ចាំការទូទាត់ · ${countdown}`
-                        : `Waiting for payment · ${countdown}`}
-                  </div>
-                </div>
-
-                <h2>{isKm ? "ស្កេនកូដ QR ដើម្បីទូទាត់ប្រាក់ $12.00" : "Scan to pay $12.00 securely"}</h2>
-                <p>
-                  {isKm
-                    ? "សូមបើកកម្មវិធី Bakong ឬកម្មវិធីធនាគារដែលគាំទ្រ KHQR (ABA, ACLEDA, Wing...) រួចស្កេនកូដខាងលើដើម្បីដោះសោវីដេអូមេរៀនទាំងអស់ភ្លាមៗ។"
-                    : "Open Bakong or any KHQR-supported banking app, scan the code, and confirm the $12.00 amount shown above."}
-                </p>
-                {paymentError && (
-                  <div className="payment-error">{paymentError}</div>
-                )}
-                {paymentState === "expired" ? (
-                  <button
-                    type="button"
-                    className="learning-button primary full"
-                    onClick={beginPayment}
-                  >
-                    <FiRefreshCw /> {isKm ? "បង្កើតកូដ KHQR ថ្មី" : "Generate new KHQR"}
-                  </button>
-                ) : (
-                  <div className="payment-safe-note">
-                    <FiShield />
-                    {isKm
-                      ? "វីដេអូមេរៀនទាំងអស់នឹងបើកដោយស្វ័យប្រវត្តិភ្លាមៗបន្ទាប់ពីស្កេនបង់ប្រាក់រួច។"
-                      : "Course video access unlocks automatically once payment is confirmed."}
-                  </div>
-                )}
-                <div className="khqr-support-row">
-                  <div>
-                    <small>MEMBER OF</small>
-                    <strong>BAKONG</strong>
-                  </div>
-                  <div>
-                    <small>{isKm ? "ទទួលស្គាល់ដោយ" : "ACCEPTED BY"}</small>
-                    <span>{isKm ? "គ្រប់ធនាគារគាំទ្រ KHQR" : "KHQR-enabled banks"}</span>
-                  </div>
-                  <a
-                    href="https://bakong.nbc.gov.kh/"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="payment-help"
-                  >
-                    {isKm ? "ស្វែងយល់បន្ថែម" : "Learn more"} <FiExternalLink />
-                  </a>
-                </div>
-              </div>
-            )}
-          </section>
-        </div>
-      )}
+      <BakongKhqrModal
+        isOpen={Boolean(
+          payment || paymentState === "creating" || paymentState === "error",
+        )}
+        isKm={isKm}
+        course={course}
+        payment={payment}
+        paymentState={paymentState}
+        paymentError={paymentError}
+        countdown={countdown}
+        money={money}
+        onClose={closePayment}
+        onRetry={beginPayment}
+      />
     </main>
   );
 };
