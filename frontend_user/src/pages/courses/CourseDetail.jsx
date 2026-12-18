@@ -4,19 +4,14 @@ import {
   FiArrowLeft,
   FiAward,
   FiBookOpen,
-  FiBriefcase,
-  FiCheck,
   FiCheckCircle,
   FiClock,
   FiDownload,
-  FiFileText,
   FiLock,
   FiPlay,
-  FiShield,
   FiUnlock,
   FiUser,
   FiUserPlus,
-  FiVideo,
 } from "react-icons/fi";
 import { useGlobleContext } from "../../context/GlobleContext";
 import {
@@ -29,7 +24,6 @@ import {
   verifyKhqrCoursePayment,
 } from "../../services/courseService";
 import { fetchCareerBridge } from "../../services/careerService";
-import AntigravityField from "../../components/ui/AntigravityField";
 import { ButtonLoader, CardSkeleton } from "../../components/ui/LoadingStates";
 import { useLanguage } from "../../context/LanguageContext";
 import { enrichCourseRecord } from "../../utils/bilingualCatalog";
@@ -443,34 +437,29 @@ const CourseDetail = () => {
 
   return (
     <main className="course-detail-page">
-      <section className="course-detail-hero">
-        <AntigravityField variant="subtle" />
+      <section className="course-detail-hero is-clean">
         <div className="container">
-          <Link to="/courses" className="course-back">
-            <FiArrowLeft /> {isKm ? "បណ្ណាល័យវគ្គសិក្សា" : "Course library"}
-          </Link>
+          <div className="course-top-breadcrumb">
+            <Link to="/courses" className="course-back">
+              <FiArrowLeft /> {isKm ? "វគ្គសិក្សា" : "Courses"}
+            </Link>
+            <span className="course-crumb-sep" aria-hidden="true">/</span>
+            <span className="course-crumb-pill">
+              {isKm ? course.catKm || course.category : course.category}
+            </span>
+            <span className="course-crumb-sep" aria-hidden="true">·</span>
+            <span className="course-crumb-pill">
+              {isKm ? course.levelKm || course.level : course.level}
+            </span>
+            {course.isEnrolled && (
+              <span className="course-crumb-owned">
+                <FiCheckCircle /> {isKm ? "បានដោះសោពេញ" : "Enrolled"}
+              </span>
+            )}
+          </div>
+
           <div className="course-detail-heading">
-            <div>
-              <div className="course-detail-tags">
-                <span>{isKm ? course.catKm || course.category : course.category}</span>
-                <span>{isKm ? course.levelKm || course.level : course.level}</span>
-                <span className="pdf-free-tag">
-                  <FiFileText /> {isKm ? "ឯកសារ PDF ឥតគិតថ្លៃ" : "Free PDF Study Guide"}
-                </span>
-                {course.isEnrolled ? (
-                  <span className="owned">
-                    <FiCheckCircle /> {isKm ? "បានទិញវីដេអូពេញលេញ" : "Video Course Unlocked"}
-                  </span>
-                ) : user ? (
-                  <span className="video-price-tag">
-                    <FiVideo /> {isKm ? "វីដេអូពេញលេញ $12.00" : "Full Video $12.00"}
-                  </span>
-                ) : (
-                  <span className="video-price-tag">
-                    <FiVideo /> {isKm ? "វីដេអូមេរៀន HD" : "HD Video Lessons"}
-                  </span>
-                )}
-              </div>
+            <div className="course-hero-copy">
               <h1>{isKm ? course.titleKm || course.title : course.title}</h1>
               <p>{isKm ? course.descKm || course.description : course.description}</p>
               <div className="course-detail-meta">
@@ -481,52 +470,33 @@ const CourseDetail = () => {
                   <FiClock /> {isKm ? course.durationKm || course.duration : course.durationEn || course.duration}
                 </span>
                 <span>
-                  <FiFileText /> {isKm ? "អាន PDF ឥតគិតថ្លៃសម្រាប់សមាជិក" : "Free PDF for registered members"}
-                </span>
-                <span>
-                  <FiAward /> {isKm ? "វិញ្ញាបនបត្រឌីជីថលផ្លូវការ" : "Digital Certificate of Completion"}
-                </span>
-                <span>
-                  <FiUser /> {isKm ? `បង្រៀនដោយ ${course.instructor}` : `By ${course.instructor}`}
+                  <FiUser /> {course.instructor}
                 </span>
               </div>
             </div>
+
             {!course.isEnrolled && (
-              <aside className="course-price-card">
+              <aside className="course-price-card is-compact">
                 {user ? (
                   <>
-                    <small>
-                      {isKm
-                        ? "គម្រោងសិក្សា · ឯកសារ PDF & វីដេអូ"
-                        : "Course Access · Free PDF & Full Video"}
-                    </small>
-                    <strong>$12.00 USD</strong>
-                    <div className="course-access-breakdown">
-                      <div className="access-row free">
-                        <FiCheckCircle />
-                        <span>
-                          {isKm
-                            ? "ឯកសារមេរៀន PDF: ឥតគិតថ្លៃគ្រប់មេរៀន"
-                            : "Lesson PDF Guides: FREE for every lesson"}
-                        </span>
-                      </div>
-                      <div className="access-row paid">
-                        <FiVideo />
-                        <span>
-                          {isKm
-                            ? "វីដេអូបង្រៀនគ្រប់មេរៀន: $12.00 ថេរ (បង់តែម្តង)"
-                            : "All Course Videos: $12.00 fixed (Lifetime access)"}
-                        </span>
-                      </div>
-                      <div className="access-row cert">
-                        <FiAward />
-                        <span>
-                          {isKm
-                            ? "វិញ្ញាបនបត្រឌីជីថល: ទទួលបានក្រោយបញ្ចប់ការសិក្សា"
-                            : "Digital Certificate: Included upon completion"}
-                        </span>
-                      </div>
+                    <div className="price-card-top">
+                      <strong>{money(course.price || 12, course.currency || "USD")}</strong>
+                      <span className="price-khqr-chip">Bakong KHQR</span>
                     </div>
+                    <ul className="price-card-perks">
+                      <li>
+                        <FiCheckCircle />
+                        <span>{isKm ? "ឯកសារ PDF ឥតគិតថ្លៃ" : "Free PDF Study Guides"}</span>
+                      </li>
+                      <li>
+                        <FiCheckCircle />
+                        <span>{isKm ? "វីដេអូ HD គ្រប់មេរៀន" : "Full HD Video Lessons"}</span>
+                      </li>
+                      <li>
+                        <FiCheckCircle />
+                        <span>{isKm ? "វិញ្ញាបនបត្របញ្ចប់វគ្គ" : "Completion Certificate"}</span>
+                      </li>
+                    </ul>
                     <button
                       type="button"
                       className="learning-button primary full"
@@ -537,81 +507,48 @@ const CourseDetail = () => {
                         <ButtonLoader>{isKm ? "កំពុងបង្កើត KHQR…" : "Creating KHQR…"}</ButtonLoader>
                       ) : (
                         <>
-                          <FiUnlock />{" "}
-                          {isKm
-                            ? "ទិញវីដេអូមេរៀនពេញលេញ $12.00 (KHQR)"
-                            : "Unlock All Videos · $12.00 (KHQR)"}
+                          <FiUnlock />
+                          <span>
+                            {isKm
+                              ? `ដោះសោវីដេអូ · ${money(course.price || 12, course.currency || "USD")}`
+                              : `Unlock Videos · ${money(course.price || 12, course.currency || "USD")}`}
+                          </span>
                         </>
                       )}
                     </button>
-                    <span>
-                      <FiShield />{" "}
-                      {isKm
-                        ? "ទូទាត់ប្រកបដោយសុវត្ថិភាពតាម Bakong KHQR ($12.00)"
-                        : "Verified $12.00 checkout via Bakong KHQR"}
-                    </span>
                   </>
                 ) : (
                   <>
-                    <small>
-                      {isKm
-                        ? "ចាប់ផ្តើមសិក្សាជាមួយគណនីឥតគិតថ្លៃ"
-                        : "Start Learning · Free Member Access"}
-                    </small>
-                    <strong>{isKm ? "PDF ឥតគិតថ្លៃ" : "Free PDF Access"}</strong>
-                    <div className="course-access-breakdown">
-                      <div className="access-row free">
+                    <div className="price-card-top">
+                      <strong>{isKm ? "PDF ឥតគិតថ្លៃ" : "Free PDF"}</strong>
+                    </div>
+                    <ul className="price-card-perks">
+                      <li>
                         <FiCheckCircle />
-                        <span>
-                          {isKm
-                            ? "អាន និងទាញយកឯកសារមេរៀន PDF ឥតគិតថ្លៃគ្រប់មេរៀន"
-                            : "Read & download free PDF study guides for every lesson"}
-                        </span>
-                      </div>
-                      <div className="access-row paid">
-                        <FiVideo />
-                        <span>
-                          {isKm
-                            ? "ចូលមើលថ្នាក់រៀនវីដេអូ HD និងមាតិកាអនុវត្តតាមជំហាន"
-                            : "Explore step-by-step curriculum & HD video classroom"}
-                        </span>
-                      </div>
-                      <div className="access-row cert">
-                        <FiAward />
-                        <span>
-                          {isKm
-                            ? "តាមដានវឌ្ឍនភាព និងទទួលវិញ្ញាបនបត្រឌីជីថល"
-                            : "Track your progress & earn a digital certificate"}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="guest-hero-actions">
-                      <Link
-                        to={`/register?redirect=${encodeURIComponent(`/courses/${courseSlug}`)}`}
-                        className="learning-button primary full"
-                      >
-                        <FiUserPlus />{" "}
-                        <span>
-                          {isKm
-                            ? "បង្កើតគណនីឥតគិតថ្លៃ · អាន PDF"
-                            : "Create Free Account · Read PDFs"}
-                        </span>
-                      </Link>
-                      <Link
-                        to={`/login?redirect=${encodeURIComponent(`/courses/${courseSlug}`)}`}
-                        className="learning-button secondary full"
-                      >
-                        {isKm
-                          ? "មានគណនីរួចហើយ? ចូលរៀនឥឡូវ"
-                          : "Already have an account? Sign In"}
-                      </Link>
-                    </div>
-                    <span>
-                      <FiShield />{" "}
-                      {isKm
-                        ? "ចុះឈ្មោះឥតគិតថ្លៃ ១០០% • ចូលមើលមេរៀនភ្លាមៗ"
-                        : "100% free to register • Instant PDF access inside"}
-                    </span>
+                        <span>{isKm ? "អាន & ទាញយក PDF ឥតគិតថ្លៃ" : "Free PDF study guides"}</span>
+                      </li>
+                      <li>
+                        <FiCheckCircle />
+                        <span>{isKm ? "តាមដានវឌ្ឍនភាពសិក្សា" : "Track lesson progress"}</span>
+                      </li>
+                      <li>
+                        <FiCheckCircle />
+                        <span>{isKm ? "វិញ្ញាបនបត្រឌីជីថល" : "Digital certificate"}</span>
+                      </li>
+                    </ul>
+                    <Link
+                      to={`/register?redirect=${encodeURIComponent(`/courses/${courseSlug}`)}`}
+                      className="learning-button primary full"
+                    >
+                      <FiUserPlus />
+                      <span>{isKm ? "បង្កើតគណនីឥតគិតថ្លៃ" : "Create Free Account"}</span>
+                    </Link>
+                    <Link
+                      to={`/login?redirect=${encodeURIComponent(`/courses/${courseSlug}`)}`}
+                      className="course-signin-link"
+                    >
+                      {isKm ? "មានគណនីរួចហើយ? ចូលប្រើ" : "Already have an account? Sign in"}
+                    </Link>
                   </>
                 )}
               </aside>
@@ -622,33 +559,19 @@ const CourseDetail = () => {
 
       <section className="container course-classroom">
         <aside className="lesson-sidebar">
-          <header>
-            <div>
-              <small>{isKm ? "មាតិកាវគ្គសិក្សា" : "Course content"}</small>
-              <strong>
-                {course.lessonCount} {isKm ? "មេរៀន" : "lessons"}
-              </strong>
-            </div>
-            {course.isEnrolled ? (
-              <span className="access-pill">
-                <FiCheck /> {isKm ? "វីដេអូ + PDF បើកពេញលេញ" : "Video + PDF Unlocked"}
-              </span>
-            ) : user ? (
-              <span className="access-pill pdf-free">
-                <FiFileText /> {isKm ? "PDF ឥតគិតថ្លៃ" : "PDF Unlocked"}
-              </span>
-            ) : (
-              <span className="access-pill preview">
-                <FiLock /> {isKm ? "តម្រូវឱ្យចុះឈ្មោះ" : "Register Required"}
+          <header className="lesson-sidebar-head">
+            <strong>
+              {isKm ? "មេរៀន" : "Lessons"} ({course.lessonCount})
+            </strong>
+            {user && progress && progress.total > 0 && (
+              <span className="lesson-progress-ratio">
+                {progress.completed}/{progress.total}
               </span>
             )}
           </header>
+
           {user && progress && progress.total > 0 && (
-            <div className="course-progress-box">
-              <div className="course-progress-head">
-                <span>{isKm ? "វឌ្ឍនភាពរបស់អ្នក" : "Your progress"}</span>
-                <strong>{progress.completed}/{progress.total}</strong>
-              </div>
+            <div className="course-progress-slim">
               <div
                 className="course-progress-bar"
                 role="progressbar"
@@ -659,53 +582,41 @@ const CourseDetail = () => {
               >
                 <span style={{ width: `${progress.progressPercent}%` }} />
               </div>
-              {progress.certificate ? (
+              {progress.certificate && (
                 <Link className="course-certificate-link" to={`/certificates/${progress.certificate.code}`}>
-                  <FiAward /> {isKm ? "មើលវិញ្ញាបនបត្ររបស់អ្នក" : "View your certificate"}
+                  <FiAward /> {isKm ? "មើលវិញ្ញាបនបត្រ" : "View certificate"}
                 </Link>
-              ) : (
-                <small>
-                  {isKm
-                    ? "បញ្ចប់មេរៀនទាំងអស់ ដើម្បីទទួលបានវិញ្ញាបនបត្រ។"
-                    : "Finish every lesson to earn your certificate."}
-                </small>
               )}
             </div>
           )}
+
           <div className="lesson-list">
-            {course.lessons.map((item) => (
-              <button
-                type="button"
-                key={item.id}
-                className={`lesson-item ${selectedLessonId === item.id ? "active" : ""}`}
-                onClick={() => selectLesson(item)}
-              >
-                <span className={`lesson-item-icon${completedIds.has(item.id) ? " done" : ""}`}>
-                  {completedIds.has(item.id) ? (
-                    <FiCheckCircle aria-label={isKm ? "បានបញ្ចប់" : "Completed"} />
-                  ) : course.isEnrolled ? (
-                    <FiPlay />
-                  ) : user ? (
-                    <FiFileText />
-                  ) : (
-                    <FiLock />
-                  )}
-                </span>
-                <span className="lesson-item-body">
-                  <small>
-                    {isKm ? `មេរៀនទី ${item.position}` : `Lesson ${item.position}`}
-                    {" · "}
-                    <span className="lesson-inline-badge free">
-                      {isKm ? "PDF ឥតគិតថ្លៃ" : "Free PDF"}
-                    </span>
-                  </small>
-                  <strong>{getLocalizedLessonTitle(item.title)}</strong>
-                </span>
-                <em className="lesson-item-time">
-                  {item.durationMinutes} {isKm ? "នាទី" : "min"}
-                </em>
-              </button>
-            ))}
+            {course.lessons.map((item) => {
+              const isDone = completedIds.has(item.id);
+              const isActive = selectedLessonId === item.id;
+              return (
+                <button
+                  type="button"
+                  key={item.id}
+                  className={`lesson-item ${isActive ? "active" : ""}`}
+                  onClick={() => selectLesson(item)}
+                >
+                  <span className={`lesson-item-icon${isDone ? " done" : ""}`}>
+                    {isDone ? (
+                      <FiCheckCircle aria-label={isKm ? "បានបញ្ចប់" : "Completed"} />
+                    ) : (
+                      item.position
+                    )}
+                  </span>
+                  <span className="lesson-item-body">
+                    <strong>{getLocalizedLessonTitle(item.title)}</strong>
+                  </span>
+                  <em className="lesson-item-time">
+                    {item.durationMinutes}{isKm ? "នាទី" : "m"}
+                  </em>
+                </button>
+              );
+            })}
           </div>
         </aside>
 
@@ -715,11 +626,12 @@ const CourseDetail = () => {
               <ButtonLoader>{isKm ? "កំពុងផ្ទុកមេរៀន…" : "Loading lesson…"}</ButtonLoader>
             </div>
           ) : !user ? (
-            <div className="lesson-guest-gate">
-              <div className="guest-gate-banner">
+            <div className="video-shell">
+              <div className="video-locked-paywall is-calm">
                 <img
                   src={course.thumbnailUrl || course.fallbackThumbnailUrl}
                   alt={isKm ? course.titleKm : course.title}
+                  className="video-locked-thumb"
                   onError={(e) => {
                     if (
                       course.fallbackThumbnailUrl &&
@@ -729,41 +641,27 @@ const CourseDetail = () => {
                     }
                   }}
                 />
-                <div className="guest-gate-overlay">
-                  <span className="guest-gate-lock">
+                <div className="video-locked-overlay">
+                  <span className="video-locked-icon">
                     <FiLock />
                   </span>
-                  <div className="guest-gate-badges">
-                    <span className="gate-pill free">
-                      <FiFileText /> {isKm ? "ឯកសារមេរៀន PDF: ឥតគិតថ្លៃ" : "Lesson PDFs: FREE"}
-                    </span>
-                    <span className="gate-pill paid">
-                      <FiVideo /> {isKm ? "វីដេអូមេរៀន HD ពេញលេញ" : "HD Video Lessons"}
-                    </span>
-                  </div>
-                  <h2>
+                  <h3>
                     {isKm
-                      ? "បង្កើតគណនីឥតគិតថ្លៃ ដើម្បីចូលរៀន និងអានឯកសារ PDF!"
-                      : "Create a Free Account to Start Learning & Read PDFs!"}
-                  </h2>
-                  <p>
-                    {isKm
-                      ? "សមាជិកដែលបានចុះឈ្មោះគណនី អាចបើកអាន និងទាញយកឯកសារមេរៀន PDF គ្រប់មេរៀនដោយឥតគិតថ្លៃ ព្រមទាំងចូលមើលថ្នាក់រៀនវីដេអូពេញលេញនៅខាងក្នុង។"
-                      : "Registered members can open and download every lesson's PDF study guide for free, track learning progress, and explore full video lessons inside."}
-                  </p>
+                      ? "ចូលគណនីដើម្បីអាន PDF ឥតគិតថ្លៃ"
+                      : "Sign in to read free lesson PDFs"}
+                  </h3>
                   <div className="guest-gate-cta-row">
                     <Link
                       to={`/register?redirect=${encodeURIComponent(`/courses/${courseSlug}`)}`}
                       className="learning-button primary"
                     >
-                      <FiUserPlus />{" "}
-                      {isKm ? "ចុះឈ្មោះគណនីឥតគិតថ្លៃឥឡូវនេះ" : "Create Free Account Now"}
+                      <FiUserPlus /> {isKm ? "បង្កើតគណនីឥតគិតថ្លៃ" : "Create Free Account"}
                     </Link>
                     <Link
                       to={`/login?redirect=${encodeURIComponent(`/courses/${courseSlug}`)}`}
                       className="learning-button secondary"
                     >
-                      {isKm ? "មានគណនីរួចហើយ? ចូលប្រើប្រាស់" : "Already have an account? Sign In"}
+                      {isKm ? "ចូលគណនី" : "Sign In"}
                     </Link>
                   </div>
                 </div>
@@ -771,7 +669,7 @@ const CourseDetail = () => {
             </div>
           ) : lesson ? (
             <>
-              {/* 1. Video Player Shell Flush at Top of Workspace */}
+              {/* 1. Clean 16:9 Player Shell */}
               <div className="video-shell">
                 {course.isEnrolled && embedUrl ? (
                   <iframe
@@ -782,7 +680,7 @@ const CourseDetail = () => {
                     allowFullScreen
                   />
                 ) : (
-                  <div className="video-locked-paywall">
+                  <div className="video-locked-paywall is-calm">
                     <img
                       src={course.thumbnailUrl || course.fallbackThumbnailUrl}
                       alt={getLocalizedLessonTitle(lesson.title)}
@@ -800,101 +698,56 @@ const CourseDetail = () => {
                       <span className="video-locked-icon">
                         <FiLock />
                       </span>
-                      <div className="guest-gate-badges">
-                        <span className="gate-pill free">
-                          <FiFileText /> {isKm ? "ឯកសារ PDF: បើកអានឥតគិតថ្លៃ" : "PDF Guide: Unlocked Free"}
-                        </span>
-                        <span className="video-locked-pill">
-                          <FiVideo /> {isKm ? "វីដេអូមេរៀនពេញលេញ: $12.00" : "Full Video Course: $12.00"}
-                        </span>
-                      </div>
-                      <h3>{getLocalizedLessonTitle(lesson.title)}</h3>
+                      <h3>
+                        {isKm
+                          ? `វីដេអូមេរៀនពេញលេញ · ${money(course.price || 12, course.currency || "USD")}`
+                          : `Full HD Video · ${money(course.price || 12, course.currency || "USD")}`}
+                      </h3>
                       <p>
                         {isKm
-                          ? "អ្នកអាចបើកអានឯកសារមេរៀន PDF ដោយឥតគិតថ្លៃ! សម្រាប់ការទស្សនាវីដេអូបង្រៀនពេញលេញគ្រប់មេរៀន គឺតម្លៃថេរ $12.00 USD ក្នុងមួយវគ្គសិក្សា។"
-                          : "You can read the PDF study guide for free! Unlock all full-length HD video lessons in this course for a one-time $12.00 USD payment."}
+                          ? "បង់តែម្តងតាម Bakong KHQR ដើម្បីទស្សនាវីដេអូគ្រប់មេរៀន"
+                          : "One-time Bakong KHQR payment unlocks all video lessons"}
                       </p>
-                      <div className="guest-gate-cta-row">
-                        {lesson.pdfUrl && (
-                          <a
-                            href={lesson.pdfUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="learning-button secondary"
-                          >
-                            <FiFileText />{" "}
-                            {isKm ? "បើកអានឯកសារ PDF (ឥតគិតថ្លៃ)" : "Read Free PDF Guide"}
-                          </a>
-                        )}
-                        <button
-                          type="button"
-                          className="learning-button primary"
-                          onClick={beginPayment}
-                        >
-                          <FiPlay />{" "}
-                          {isKm
-                            ? "ដោះសោវីដេអូគ្រប់មេរៀន ($12.00 KHQR)"
-                            : "Unlock All Videos ($12.00 KHQR)"}
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        className="learning-button primary"
+                        onClick={beginPayment}
+                      >
+                        <FiPlay />{" "}
+                        {isKm
+                          ? `ដោះសោវីដេអូទាំងអស់ (${money(course.price || 12, course.currency || "USD")})`
+                          : `Unlock All Videos (${money(course.price || 12, course.currency || "USD")})`}
+                      </button>
                     </div>
                   </div>
                 )}
               </div>
 
-              {/* 2. Lesson Description & Prominent Free PDF Study Guide Bar */}
-              <article className="lesson-detail">
-                <div className="lesson-resource unlocked-pdf-banner">
-                  <span>
-                    <FiFileText />
-                  </span>
-                  <div>
-                    <div className="pdf-banner-title-row">
-                      <strong>
-                        {isKm
-                          ? `ឯកសារមេរៀនទី ${lesson.position} (PDF Study Guide)`
-                          : `Lesson ${lesson.position} PDF Study Guide`}
-                      </strong>
-                      <span className="pdf-free-chip">
-                        {isKm ? "ឥតគិតថ្លៃសម្រាប់សមាជិក" : "FREE FOR MEMBERS"}
-                      </span>
-                    </div>
-                    <small>
-                      {isKm
-                        ? "អាចបើកអាន និងទាញយកឯកសារមេរៀន PDF នេះបានដោយឥតគិតថ្លៃ!"
-                        : "Open or download this lesson's PDF study guide for free!"}
-                    </small>
-                  </div>
-                  {lesson.pdfUrl ? (
-                    <a
-                      href={lesson.pdfUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="learning-button primary"
-                    >
-                      <FiDownload />{" "}
-                      {isKm ? "បើកអាន PDF" : "Open Free PDF"}
-                    </a>
-                  ) : (
-                    <small>{isKm ? "មិនមានភ្ជាប់ PDF" : "No PDF attached"}</small>
-                  )}
-                </div>
-
-                <div className="lesson-detail-title">
-                  <div>
-                    <p className="courses-kicker">
+              {/* 2. Single Clean Unified Lesson Info + Action Bar */}
+              <article className="lesson-detail is-clean">
+                <div className="lesson-clean-row">
+                  <div className="lesson-clean-copy">
+                    <span className="lesson-clean-meta">
                       {isKm ? `មេរៀនទី ${lesson.position}` : `Lesson ${lesson.position}`}
                       {" · "}
-                      {course.isEnrolled
-                        ? isKm
-                          ? "បើកពេញលេញ (វីដេអូ + PDF)"
-                          : "Full Access (Video + PDF)"
-                        : isKm
-                          ? "បើកអានឯកសារ PDF ឥតគិតថ្លៃ"
-                          : "Free PDF Study Mode"}
-                    </p>
+                      {lesson.durationMinutes} {isKm ? "នាទី" : "min"}
+                    </span>
                     <h2>{getLocalizedLessonTitle(lesson.title)}</h2>
                     <p>{getLocalizedLessonDesc(lesson.title, lesson.description)}</p>
+                  </div>
+
+                  <div className="lesson-clean-actions">
+                    {lesson.pdfUrl && (
+                      <a
+                        href={lesson.pdfUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="lesson-pdf-pill-btn"
+                      >
+                        <FiDownload />
+                        <span>{isKm ? "បើក PDF ឥតគិតថ្លៃ" : "Free PDF"}</span>
+                      </a>
+                    )}
                     {progress && (
                       <button
                         type="button"
@@ -903,44 +756,49 @@ const CourseDetail = () => {
                         disabled={progressBusy}
                         aria-pressed={completedIds.has(lesson.id)}
                       >
-                        <FiCheckCircle />{" "}
-                        {completedIds.has(lesson.id)
-                          ? isKm ? "បានបញ្ចប់មេរៀននេះ (ចុចដើម្បីដកចេញ)" : "Lesson completed (tap to undo)"
-                          : isKm ? "សម្គាល់ថាបានបញ្ចប់មេរៀននេះ" : "Mark this lesson as complete"}
+                        <FiCheckCircle />
+                        <span>
+                          {completedIds.has(lesson.id)
+                            ? isKm
+                              ? "បានបញ្ចប់"
+                              : "Completed"
+                            : isKm
+                              ? "សម្គាល់ថាបានរៀន"
+                              : "Mark Complete"}
+                        </span>
                       </button>
                     )}
-                    {justCertified && progress?.certificate && (
-                      <div className="course-certified-banner" role="status">
-                        <FiAward />
-                        <div>
-                          <strong>{isKm ? "អបអរសាទរ! អ្នកបានបញ្ចប់វគ្គសិក្សានេះ។" : "Congratulations! You finished this course."}</strong>
-                          <Link to={`/certificates/${progress.certificate.code}`}>
-                            {isKm ? "មើល និងទាញយកវិញ្ញាបនបត្រ" : "View and download your certificate"}
-                          </Link>
-                        </div>
-                      </div>
-                    )}
                   </div>
-                  <span>
-                    <FiClock /> {lesson.durationMinutes} {isKm ? "នាទី" : "min"}
-                  </span>
                 </div>
+
+                {justCertified && progress?.certificate && (
+                  <div className="course-certified-banner" role="status">
+                    <FiAward />
+                    <div>
+                      <strong>
+                        {isKm
+                          ? "អបអរសាទរ! អ្នកបានបញ្ចប់វគ្គសិក្សានេះ។"
+                          : "Congratulations! You finished this course."}
+                      </strong>
+                      <Link to={`/certificates/${progress.certificate.code}`}>
+                        {isKm ? "មើល និងទាញយកវិញ្ញាបនបត្រ" : "View and download your certificate"}
+                      </Link>
+                    </div>
+                  </div>
+                )}
               </article>
             </>
           ) : (
             <div className="lesson-placeholder">
               <FiBookOpen />
-              <strong>{isKm ? "សូមជ្រើសរើសមេរៀនដើម្បីចាប់ផ្តើម" : "Select a lesson to begin"}</strong>
+              <strong>{isKm ? "ជ្រើសរើសមេរៀនដើម្បីចាប់ផ្តើម" : "Select a lesson to begin"}</strong>
             </div>
           )}
         </div>
       </section>
 
-      <section className="container course-outcomes">
-        <div>
-          <p className="courses-kicker">{isKm ? "លទ្ធផលនៃការសិក្សា" : "Learning outcomes"}</p>
-          <h2>{isKm ? "អ្វីដែលអ្នកនឹងអាចធ្វើបានបន្ទាប់ពីបញ្ចប់វគ្គនេះ" : "What you will be able to do"}</h2>
-        </div>
+      <section className="container course-outcomes is-clean">
+        <h2>{isKm ? "អ្វីដែលអ្នកនឹងរៀន" : "What you will learn"}</h2>
         <div className="outcome-grid">
           {(isKm && course.outcomesKm?.length ? course.outcomesKm : course.highlights).map(
             (item) => (
@@ -954,29 +812,10 @@ const CourseDetail = () => {
 
       {matchingJobs.length > 0 && (
         <section className="container course-career-bridge-section">
-          <div className="course-career-bridge-card">
-            <div className="bridge-card-header">
-              <div className="bridge-icon-pill">
-                <FiBriefcase />
-              </div>
-              <div className="bridge-card-heading">
-                <p className="courses-kicker">
-                  {isKm
-                    ? "ស្ពានភ្ជាប់អាជីព · ឱកាសការងារ និងកម្មសិក្សា"
-                    : "Career Bridge · Employment Opportunities"}
-                </p>
-                <h2>
-                  {isKm
-                    ? "ការងារ និងកម្មសិក្សាដែលត្រូវការជំនាញក្នុងវគ្គសិក្សានេះ"
-                    : "Jobs & Internships Requiring Skills in This Course"}
-                </h2>
-                <p>
-                  {isKm
-                    ? "ការបញ្ចប់វគ្គសិក្សានេះជួយឱ្យអ្នកមានលក្ខណៈសម្បត្តិគ្រប់គ្រាន់សម្រាប់ដាក់ពាក្យការងារខាងក្រោម៖"
-                    : "Completing this course directly qualifies you for open positions on our platform:"}
-                </p>
-              </div>
-              <Link to="/jobs" className="learning-button secondary bridge-all-btn">
+          <div className="course-career-bridge-card is-clean">
+            <div className="bridge-clean-head">
+              <h2>{isKm ? "ឱកាសការងារពាក់ព័ន្ធ" : "Related Jobs & Internships"}</h2>
+              <Link to="/jobs" className="course-view-all-link">
                 {isKm ? "មើលការងារទាំងអស់ →" : "Explore All Jobs →"}
               </Link>
             </div>
@@ -986,8 +825,8 @@ const CourseDetail = () => {
                   <div className="course-job-main">
                     <h4>{job.title}</h4>
                     <p className="course-job-meta">
-                      {job.company} · {job.location}{" "}
-                      {job.isRemote ? (isKm ? "· ធ្វើការពីចម្ងាយ" : "· Remote") : ""}
+                      {job.company} · {job.location}
+                      {job.isRemote ? (isKm ? " · ពីចម្ងាយ" : " · Remote") : ""}
                     </p>
                   </div>
                   <div className="course-job-reqs">
@@ -997,15 +836,15 @@ const CourseDetail = () => {
                     )
                       .map((r) => String(r).replace(/^[\s[\]"']+|[\s[\]"']+$/g, "").trim())
                       .filter(Boolean)
-                      .slice(0, 4)
+                      .slice(0, 3)
                       .map((r) => (
                         <span key={r} className="course-req-pill">
                           {r}
                         </span>
                       ))}
                   </div>
-                  <Link to="/jobs" className="learning-button primary small">
-                    {isKm ? "មើលព័ត៌មានការងារ →" : "View in Jobs →"}
+                  <Link to="/jobs" className="learning-button secondary small">
+                    {isKm ? "មើលលម្អិត →" : "View Job →"}
                   </Link>
                 </article>
               ))}
