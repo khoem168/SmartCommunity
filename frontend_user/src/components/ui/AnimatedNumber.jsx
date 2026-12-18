@@ -19,8 +19,8 @@ export default function AnimatedNumber({ value = "", duration = 900 }) {
   useEffect(() => {
     if (target === null) return undefined;
     if (reduceMotion) {
-      setDisplayNum(target);
-      return undefined;
+      const id = requestAnimationFrame(() => setDisplayNum(target));
+      return () => cancelAnimationFrame(id);
     }
     if (!inView) return undefined;
 

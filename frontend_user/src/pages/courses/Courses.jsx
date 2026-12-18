@@ -4,14 +4,12 @@ import { motion, useReducedMotion } from "framer-motion";
 import {
   FiArrowRight,
   FiBookOpen,
-  FiCheckCircle,
   FiClock,
   FiFileText,
   FiSearch,
   FiVideo,
   FiX,
   FiAward,
-  FiLayers,
 } from "react-icons/fi";
 import AntigravityField from "../../components/ui/AntigravityField";
 import ScrollReveal from "../../components/ui/ScrollReveal";

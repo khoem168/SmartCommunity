@@ -45,7 +45,7 @@ const TelegramSecuritySettings = () => {
   }, [isAdmin, isKm]);
 
   useEffect(() => {
-    loadStatus();
+    Promise.resolve().then(loadStatus).catch(() => undefined);
   }, [loadStatus]);
 
   if (!isAdmin) return null;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   IoAddOutline,
@@ -115,17 +115,6 @@ const LearningSessions = () => {
     };
     loadDetail();
   }, [sessionId, t]);
-
-  const stats = useMemo(
-    () => ({
-      upcoming: sessions.filter((item) =>
-        ["scheduled", "ongoing"].includes(item.status),
-      ).length,
-      registered: sessions.filter((item) => item.isRegistered).length,
-      live: sessions.filter((item) => item.status === "ongoing").length,
-    }),
-    [sessions],
-  );
 
   const refreshSelected = async (id = sessionId) => {
     await loadSessions();

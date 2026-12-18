@@ -26,7 +26,7 @@ const TelegramConnectCard = () => {
   const [error, setError] = useState("");
 
   const loadStatus = useCallback(async () => {
-    if (!user) return;
+    if (!user?.id) return;
     setLoading(true);
     setError("");
     try {
@@ -46,11 +46,13 @@ const TelegramConnectCard = () => {
   }, [user?.id, isKm]);
 
   useEffect(() => {
-    setStatus(null);
-    setLinkPayload(null);
-    setNotice("");
-    setError("");
-    loadStatus();
+    Promise.resolve().then(() => {
+      setStatus(null);
+      setLinkPayload(null);
+      setNotice("");
+      setError("");
+      loadStatus();
+    });
   }, [loadStatus]);
 
   if (!user) return null;

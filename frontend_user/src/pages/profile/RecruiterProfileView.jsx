@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   IoBusinessOutline,
@@ -39,13 +39,11 @@ export default function RecruiterProfileView({ user }) {
     contactEmail: "",
     location: "",
   });
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = useCallback(async () => {
     setError("");
     try {
       const [compRes, jobsRes] = await Promise.all([
@@ -77,14 +75,12 @@ export default function RecruiterProfileView({ user }) {
       });
     } catch (err) {
       setError(err.message || "Failed to load company profile.");
-    } finally {
-      setLoading(false);
     }
-  };
+  }, [user]);
 
   useEffect(() => {
-    loadData();
-  }, []);
+    Promise.resolve().then(loadData).catch(() => undefined);
+  }, [loadData]);
 
   const handleLogoUpload = async (e) => {
     const file = e.target.files?.[0];

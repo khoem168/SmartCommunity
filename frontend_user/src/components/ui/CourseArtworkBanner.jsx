@@ -9,8 +9,6 @@ import {
   IoCloudOutline,
   IoPhonePortraitOutline,
   IoSparklesOutline,
-  IoPlay,
-  IoDocumentTextOutline,
 } from "react-icons/io5";
 import { useLanguage } from "../../context/LanguageContext";
 
@@ -89,7 +87,7 @@ const ARTWORK_THEMES = {
   },
 };
 
-export function resolveCourseArtworkKey(course = {}) {
+function resolveCourseArtworkKey(course = {}) {
   const text = `${course.slug || ""} ${course.category || ""} ${course.title || ""} ${course.titleEn || ""}`.toLowerCase();
   if (text.includes("flutter") || text.includes("react-native") || text.includes("mobile") || text.includes("android") || text.includes("ios")) {
     return "mobile";

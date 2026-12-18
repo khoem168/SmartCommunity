@@ -74,7 +74,7 @@ const ForumDetail = () => {
     } finally {
       setLoading(false);
     }
-  }, [postId]);
+  }, [postId, isKm]);
 
   useEffect(() => {
     Promise.resolve()

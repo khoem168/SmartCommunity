@@ -1,7 +1,6 @@
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  IoSchoolOutline,
   IoLogoLinkedin,
   IoCheckmarkCircle,
   IoStar,
@@ -12,7 +11,6 @@ import {
   IoPeopleOutline,
   IoRibbonOutline,
   IoTimeOutline,
-  IoArrowForwardOutline,
 } from "react-icons/io5";
 import AntigravityField from "../../components/ui/AntigravityField";
 import UserAvatar from "../../components/ui/UserAvatar";
@@ -43,7 +41,6 @@ export default function MentorProfileView({
     linkedinUrl: "",
     expertise: "",
   });
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -54,8 +51,7 @@ export default function MentorProfileView({
     ...(skillData.candidate || []),
   ];
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = useCallback(async () => {
     try {
       const [bookingRows, appData] = await Promise.all([
         fetchMentorships().catch(() => []),
@@ -66,25 +62,25 @@ export default function MentorProfileView({
       const app = appData.application || {};
       setMentorApp(app);
 
+      const sData = user.skills || {};
+      const expList = [...(sData.teach || []), ...(sData.candidate || [])];
       setForm({
         professionalTitle: user.profession || app.professionalTitle || "",
         company: user.company || app.company || "",
         experienceYears: Number(user.experienceYears ?? app.experienceYears ?? 0),
         bio: user.bio || app.motivation || "",
-        availability: skillData.availability || app.availability || "Flexible schedule",
+        availability: sData.availability || app.availability || "Flexible schedule",
         linkedinUrl: user.linkedinUrl || app.linkedinUrl || "",
-        expertise: expertiseList.join(", ") || (app.expertise || []).join(", "),
+        expertise: expList.join(", ") || (app.expertise || []).join(", "),
       });
     } catch {
       // fallback
-    } finally {
-      setLoading(false);
     }
-  };
+  }, [user]);
 
   useEffect(() => {
-    loadData();
-  }, [user]);
+    Promise.resolve().then(loadData).catch(() => undefined);
+  }, [loadData]);
 
   const handleSave = async (e) => {
     e.preventDefault();

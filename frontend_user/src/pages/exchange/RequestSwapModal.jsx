@@ -51,15 +51,17 @@ export default function RequestSwapModal({
       userTeach[0] ||
       "";
 
-    setSkillRequested(bestRequest);
-    setSkillOffered(bestOffer);
-    setMessage(
-      isKm
-        ? `សួស្តី ${targetMember.name} ខ្ញុំចង់ផ្លាស់ប្តូរជំនាញជាមួយអ្នក។ ខ្ញុំអាចជួយលើ ${bestOffer || "ជំនាញរបស់ខ្ញុំ"} ហើយចង់រៀនបន្ថែមលើ ${bestRequest || "ជំនាញរបស់អ្នក"}!`
-        : `Hi ${targetMember.name}, I would love to exchange skills with you! I can help with ${bestOffer || "my skills"} and would love to learn ${bestRequest || "your skills"}.`,
-    );
-    setScheduledDate("");
-    setError("");
+    Promise.resolve().then(() => {
+      setSkillRequested(bestRequest);
+      setSkillOffered(bestOffer);
+      setMessage(
+        isKm
+          ? `សួស្តី ${targetMember.name} ខ្ញុំចង់ផ្លាស់ប្តូរជំនាញជាមួយអ្នក។ ខ្ញុំអាចជួយលើ ${bestOffer || "ជំនាញរបស់ខ្ញុំ"} ហើយចង់រៀនបន្ថែមលើ ${bestRequest || "ជំនាញរបស់អ្នក"}!`
+          : `Hi ${targetMember.name}, I would love to exchange skills with you! I can help with ${bestOffer || "my skills"} and would love to learn ${bestRequest || "your skills"}.`,
+      );
+      setScheduledDate("");
+      setError("");
+    });
   }, [targetMember, isOpen, currentUser, isKm]);
 
   if (!isOpen || !targetMember) return null;

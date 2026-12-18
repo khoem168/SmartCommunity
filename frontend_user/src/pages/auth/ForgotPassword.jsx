@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { FiMail, FiArrowRight, FiArrowLeft, FiKey, FiCheckCircle, FiAlertCircle } from "react-icons/fi";
+import { FiMail, FiArrowRight, FiArrowLeft, FiCheckCircle, FiAlertCircle } from "react-icons/fi";
 import { forgotPasswordRequest } from "../../services/authService";
 import { useLanguage } from "../../context/LanguageContext";
 import { ButtonLoader } from "../../components/ui/LoadingStates";

@@ -10,13 +10,10 @@ import {
   FiExternalLink,
   FiCheckCircle,
   FiX,
-  FiClock,
-  FiAlertCircle,
   FiRefreshCw,
   FiFilter,
   FiMessageSquare,
 } from "react-icons/fi";
-import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
 import {
   fetchCompanyProfile,
@@ -42,8 +39,7 @@ const formatDate = (dateStr, language) => {
 };
 
 export default function RecruiterATS({ initialView = "candidates" }) {
-  const { user } = useGlobleContext();
-  const { language, t } = useLanguage();
+  const { language } = useLanguage();
   const isKm = language === "km";
   const [searchParams] = useSearchParams();
   const urlJobId = searchParams.get("jobId");
@@ -59,8 +55,10 @@ export default function RecruiterATS({ initialView = "candidates" }) {
 
   useEffect(() => {
     if (urlJobId) {
-      setFilterJobId(urlJobId);
-      setActiveView("candidates");
+      Promise.resolve().then(() => {
+        setFilterJobId(urlJobId);
+        setActiveView("candidates");
+      });
     }
   }, [urlJobId]);
 
@@ -93,7 +91,7 @@ export default function RecruiterATS({ initialView = "candidates" }) {
   }, []);
 
   useEffect(() => {
-    loadData();
+    Promise.resolve().then(loadData).catch(() => undefined);
   }, [loadData]);
 
   // Open candidate modal

@@ -63,7 +63,7 @@ const Login = () => {
 
   useEffect(() => {
     if (location.state?.registeredEmail) {
-      setEmail(location.state.registeredEmail);
+      Promise.resolve().then(() => setEmail(location.state.registeredEmail));
     }
   }, [location.state]);
 

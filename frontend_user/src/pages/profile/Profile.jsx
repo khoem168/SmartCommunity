@@ -2,19 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   IoAddOutline,
-  IoBriefcaseOutline,
-  IoCalendarOutline,
-  IoCameraOutline,
   IoCreateOutline,
-  IoLogoGithub,
-  IoLogoLinkedin,
-  IoRibbonOutline,
-  IoSchoolOutline,
   IoTrashOutline,
 } from "react-icons/io5";
 import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
-import UserAvatar from "../../components/ui/UserAvatar";
 import { CardSkeleton } from "../../components/ui/LoadingStates";
 import {
   createProfileItemRequest,
@@ -35,14 +27,6 @@ const splitList = (value = "") =>
     .map((item) => item.trim())
     .filter(Boolean)
     .filter((item, index, values) => values.indexOf(item) === index);
-
-const formatDate = (value) => {
-  if (!value) return "Present";
-  return new Intl.DateTimeFormat("en", {
-    month: "short",
-    year: "numeric",
-  }).format(new Date(value));
-};
 
 const educationFields = [
   { name: "institution", label: "School or institution", labelKm: "សាលា ឬគ្រឹះស្ថានសិក្សា", required: true },

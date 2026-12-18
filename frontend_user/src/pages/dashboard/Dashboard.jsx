@@ -650,7 +650,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (location.state?.authEvent) {
-      setAuthEvent(location.state.authEvent);
+      Promise.resolve().then(() => setAuthEvent(location.state.authEvent));
     }
   }, [location.state?.authEvent]);
 
@@ -658,11 +658,14 @@ export default function Dashboard() {
     if (!user?.id) return undefined;
     let cancelled = false;
     const storageKey = `sc_dismiss_2fa_prompt_${user.id}`;
-    try {
-      setTwoFactorDismissed(localStorage.getItem(storageKey) === "1");
-    } catch {
-      setTwoFactorDismissed(false);
-    }
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      try {
+        setTwoFactorDismissed(localStorage.getItem(storageKey) === "1");
+      } catch {
+        setTwoFactorDismissed(false);
+      }
+    });
     twoFactorStatusRequest()
       .then((res) => {
         if (!cancelled) setTwoFactorStatus(res);
@@ -675,16 +678,17 @@ export default function Dashboard() {
     };
   }, [user?.id]);
 
+  const userIdForDismiss = user?.id;
   const handleDismiss2fa = useCallback(() => {
     setTwoFactorDismissed(true);
-    if (user?.id) {
+    if (userIdForDismiss) {
       try {
-        localStorage.setItem(`sc_dismiss_2fa_prompt_${user.id}`, "1");
+        localStorage.setItem(`sc_dismiss_2fa_prompt_${userIdForDismiss}`, "1");
       } catch {
         // Ignore storage restrictions
       }
     }
-  }, [user?.id]);
+  }, [userIdForDismiss]);
 
   const showTwoFactorBanner =
     twoFactorStatus &&
@@ -720,36 +724,6 @@ export default function Dashboard() {
     ];
     return Math.min(100, Math.round((fields.filter(Boolean).length / 7) * 100));
   }, [user]);
-
-  const next = useMemo(() => {
-    if (!user?.bio || !user?.careerGoal)
-      return {
-        title: t("refresh.completeProfile"),
-        text: t("refresh.completeProfileText"),
-        to: "/profile",
-        action: t("refresh.editProfile"),
-      };
-    if (!data?.courses?.length)
-      return {
-        title: t("refresh.libraryTitle"),
-        text: t("refresh.noEnrolled"),
-        to: "/courses",
-        action: t("refresh.allCourses"),
-      };
-    if (!data?.roadmap)
-      return {
-        title: t("refresh.chooseRoadmap"),
-        text: t("refresh.chooseRoadmapText"),
-        to: "/career",
-        action: t("refresh.openCareer"),
-      };
-    return {
-      title: t("refresh.continueRoadmap"),
-      text: t("refresh.continueRoadmapText"),
-      to: "/career",
-      action: t("refresh.openCareer"),
-    };
-  }, [data, t, user]);
 
   if (loading) {
     return (

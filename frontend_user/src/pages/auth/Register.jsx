@@ -13,13 +13,11 @@ import {
   FiCheck,
   FiArrowRight,
   FiArrowLeft,
-  FiShield,
   FiAlertCircle,
   FiPlus,
   FiX,
   FiInfo,
 } from "react-icons/fi";
-import logo from "../../assets/logo/logo-mark.png";
 import GoogleLoginButton from "../../components/auth/GoogleLoginButton";
 import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
@@ -226,10 +224,6 @@ const Register = () => {
       /[a-z]/.test(formData.password) && /[A-Z]/.test(formData.password),
     hasNumber: /\d/.test(formData.password),
   };
-
-  const passwordScore =
-    Object.values(passwordRules).filter(Boolean).length +
-    (formData.password.length >= 12 ? 1 : 0);
 
   const validateStepOne = () => {
     if (!formData.fullName.trim()) {

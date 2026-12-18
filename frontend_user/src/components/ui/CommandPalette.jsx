@@ -13,9 +13,7 @@ import {
   FiSun,
   FiMoon,
   FiGlobe,
-  FiArrowRight,
   FiCornerDownLeft,
-  FiLayers,
   FiFileText,
   FiRepeat,
   FiGrid,
@@ -36,7 +34,7 @@ export default function CommandPalette() {
   const navigate = useNavigate();
   const { language, setLanguage } = useLanguage();
   const { isDark, toggleTheme } = useTheme();
-  const { user, logout } = useGlobleContext();
+  const { user } = useGlobleContext();
   const reduceMotion = useReducedMotion();
 
   const isKm = language === "km";
@@ -69,11 +67,11 @@ export default function CommandPalette() {
   // Focus input when opened and always restore body scroll on cleanup
   useEffect(() => {
     if (isOpen) {
-      setQuery("");
-      setSelectedIndex(0);
       const timer = setTimeout(() => {
+        setQuery("");
+        setSelectedIndex(0);
         inputRef.current?.focus();
-      }, 50);
+      }, 20);
       document.body.style.overflow = "hidden";
       return () => {
         clearTimeout(timer);

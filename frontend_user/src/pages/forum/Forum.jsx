@@ -9,7 +9,6 @@ import {
   IoHeartOutline,
   IoHeart,
   IoHelpBuoyOutline,
-  IoPricetagsOutline,
   IoSearchOutline,
   IoSparklesOutline,
   IoShareSocialOutline,
@@ -17,15 +16,9 @@ import {
   IoBookmark,
   IoSend,
   IoFlameOutline,
-  IoPeopleOutline,
-  IoDocumentTextOutline,
-  IoRepeatOutline,
-  IoSchoolOutline,
   IoCodeSlashOutline,
   IoBulbOutline,
   IoRocketOutline,
-  IoFlashOutline,
-  IoRibbonOutline,
 } from "react-icons/io5";
 import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
@@ -48,49 +41,6 @@ const initialForm = {
   categoryId: "",
   postType: "discussion",
 };
-
-const TECH_REELS_STORIES = [
-  {
-    id: "reel-1",
-    Icon: IoFlashOutline,
-    tagKm: "គន្លឹះ React 60s",
-    tagEn: "60s React Tip",
-    titleKm: "ប្រើប្រាស់ useMemo & useCallback ឱ្យត្រឹមត្រូវ",
-    titleEn: "Master useMemo & useCallback in React",
-    gradient: "linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%)",
-    searchKeyword: "React",
-  },
-  {
-    id: "reel-2",
-    Icon: IoRibbonOutline,
-    tagKm: "អាជីព & CV",
-    tagEn: "Career & CV",
-    titleKm: "៣ ចំណុចដែល HR មើលមុនគេលើ PDF CV របស់និស្សិត IT",
-    titleEn: "3 Things Tech Recruiters Check First on Your CV",
-    gradient: "linear-gradient(135deg, #0f766e 0%, #0d9488 100%)",
-    searchKeyword: "CV",
-  },
-  {
-    id: "reel-3",
-    Icon: IoRocketOutline,
-    tagKm: "គម្រោងនិស្សិត",
-    tagEn: "Project Reel",
-    titleKm: "របៀបរៀបចំ Portfolio GitHub ឱ្យទាក់ទាញក្រុមហ៊ុន",
-    titleEn: "How to Structure Your GitHub Portfolio for Internships",
-    gradient: "linear-gradient(135deg, #3730a3 0%, #4f46e5 100%)",
-    searchKeyword: "Portfolio",
-  },
-  {
-    id: "reel-4",
-    Icon: IoBulbOutline,
-    tagKm: "UX/UI ទំនើប",
-    tagEn: "UI/UX Shorts",
-    titleKm: "គោលការណ៍រចនា Dark Mode និងពុម្ពអក្សរខ្មែរឱ្យស្អាត",
-    titleEn: "Designing Clean Khmer Typography & Dark Mode UI",
-    gradient: "linear-gradient(135deg, #1e293b 0%, #334155 100%)",
-    searchKeyword: "UI",
-  },
-];
 
 const formatDate = (value, isKm = false) => {
   if (!value) return "";
@@ -232,7 +182,7 @@ const Forum = () => {
   };
 
   useEffect(() => {
-    loadForum();
+    Promise.resolve().then(loadForum).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCategory, postType, search, sort]);
 
@@ -254,22 +204,6 @@ const Forum = () => {
       )
       .slice(0, 4);
   }, [posts]);
-
-  const stats = useMemo(
-    () => ({
-      posts: posts.length,
-      solved: posts.filter((post) => post.isSolved).length,
-      interactions: posts.reduce(
-        (total, post) =>
-          total +
-          (post.answersCount || 0) +
-          (post.commentsCount || 0) +
-          (post.likesCount || 0),
-        0
-      ),
-    }),
-    [posts]
-  );
 
   const handleSearch = (event) => {
     event.preventDefault();

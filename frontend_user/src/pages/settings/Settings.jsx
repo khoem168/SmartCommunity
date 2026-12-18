@@ -36,22 +36,26 @@ const Settings = () => {
   useEffect(() => {
     if (!user) return;
     const rawBio = user.bio || "";
-    setForm((current) => ({
-      ...current,
-      fullName: user.fullName || "",
-      bio:
-        (isKm &&
-        rawBio
-          .toLowerCase()
-          .includes("friendly community member focused on building practical web projects")
-          ? "សមាជិកសហគមន៍ដែលផ្តោតលើការបង្កើតគម្រោងគេហទំព័រជាក់ស្តែង និងការចែករំលែកចំណេះដឹងមូលដ្ឋានផ្នែក Frontend។"
-          : rawBio),
-      availability: user.availability || "Flexible schedule",
-    }));
-  }, [user?.id, isKm]);
+    Promise.resolve().then(() => {
+      setForm((current) => ({
+        ...current,
+        fullName: user.fullName || "",
+        bio:
+          isKm &&
+          rawBio
+            .toLowerCase()
+            .includes("friendly community member focused on building practical web projects")
+            ? "សមាជិកសហគមន៍ដែលផ្តោតលើការបង្កើតគម្រោងគេហទំព័រជាក់ស្តែង និងការចែករំលែកចំណេះដឹងមូលដ្ឋានផ្នែក Frontend។"
+            : rawBio,
+        availability: user.availability || "Flexible schedule",
+      }));
+    });
+  }, [user, isKm]);
 
   useEffect(() => {
-    setForm((current) => ({ ...current, darkMode: theme === "dark" }));
+    Promise.resolve().then(() => {
+      setForm((current) => ({ ...current, darkMode: theme === "dark" }));
+    });
   }, [theme]);
 
   useEffect(() => {

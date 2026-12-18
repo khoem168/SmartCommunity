@@ -55,7 +55,7 @@ function stripBilingual(text, isKm) {
   const trimmed = text.trim();
 
   // Match pattern: "Khmer (English)"
-  const parenMatch = trimmed.match(/^([^\(\)]+?)\s*\((.+?)\)$/);
+  const parenMatch = trimmed.match(/^([^()]+?)\s*\((.+?)\)$/);
   if (parenMatch) {
     const p1 = parenMatch[1].trim();
     const p2 = parenMatch[2].trim();
@@ -68,7 +68,7 @@ function stripBilingual(text, isKm) {
   
   // Match pattern: "Khmer / English" or "English / Khmer"
   // ONLY split if there is whitespace around the delimiter to avoid splitting terms like UI/UX
-  const slashMatch = trimmed.split(/\s+[\/|•]\s+/);
+  const slashMatch = trimmed.split(/\s+[/|•]\s+/);
   if (slashMatch.length === 2 && !/ui\/ux/i.test(trimmed)) {
     const hasKhmer0 = /[\u1780-\u17FF]/.test(slashMatch[0]);
     const hasKhmer1 = /[\u1780-\u17FF]/.test(slashMatch[1]);
@@ -720,8 +720,6 @@ const SAMPLE_CV_DATA_EN = {
   ],
 };
 
-const SAMPLE_CV_DATA = SAMPLE_CV_DATA_KM;
-
 const CV_TEMPLATES = [
   {
     id: "khmer_std",
@@ -781,7 +779,7 @@ export default function CvStudioPage() {
 
   // Sync with global language if changed externally
   useEffect(() => {
-    setCvLanguage(language === "en" ? "en" : "km");
+    Promise.resolve().then(() => setCvLanguage(language === "en" ? "en" : "km"));
   }, [language]);
 
   // View Mode: 'cv' (A4 Document) vs 'portfolio' (Interactive Web Showcase)
@@ -1130,7 +1128,7 @@ export default function CvStudioPage() {
   };
 
   useEffect(() => {
-    loadFullProfile();
+    Promise.resolve().then(loadFullProfile).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 

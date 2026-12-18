@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   IoSwapHorizontalOutline,
   IoSearchOutline,
-  IoFilterOutline,
   IoSparklesOutline,
   IoCheckmarkCircleOutline,
   IoTimeOutline,
@@ -16,7 +15,6 @@ import {
   IoBookOutline,
   IoArrowForwardOutline,
   IoPeopleOutline,
-  IoRibbonOutline,
   IoCloseCircleOutline,
   IoAddOutline,
   IoLocationOutline,
@@ -58,7 +56,6 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
   const isKm = language === "km";
   const reduceMotion = useReducedMotion();
   const navigate = useNavigate();
-  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const isRecruiter = user?.role === "recruiter";
@@ -76,7 +73,6 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
 
   // Data states
   const [matches, setMatches] = useState([]);
-  const [profileSkills, setProfileSkills] = useState({ teach: [], learn: [] });
   const [allMembers, setAllMembers] = useState([]);
   const [exchanges, setExchanges] = useState([]);
   const [historyStats, setHistoryStats] = useState({});
@@ -152,7 +148,6 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
       setAllMembers(membersData || []);
       setExchanges(exchangesData || []);
       setMatches(matchesData?.matches || []);
-      setProfileSkills(matchesData?.profileSkills || { teach: [], learn: [] });
       setHistoryStats(historyData?.stats || {});
     } catch (err) {
       setError(
@@ -167,7 +162,7 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
   }, [user, isKm]);
 
   useEffect(() => {
-    loadHubData();
+    Promise.resolve().then(loadHubData).catch(() => undefined);
   }, [loadHubData]);
 
   // Real-time updates

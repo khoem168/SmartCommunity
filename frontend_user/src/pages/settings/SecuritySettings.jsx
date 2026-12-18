@@ -170,11 +170,14 @@ const SecuritySettings = () => {
   useEffect(() => {
     if (!user?.id) return undefined;
     let cancelled = false;
-    setStatus(null);
-    setMode("idle");
-    setSetup(null);
-    setError("");
-    setMessage("");
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      setStatus(null);
+      setMode("idle");
+      setSetup(null);
+      setError("");
+      setMessage("");
+    });
     twoFactorStatusRequest()
       .then((data) => {
         if (!cancelled) setStatus(data);

@@ -35,13 +35,15 @@ export default function PostOfferModal({ isOpen, onClose, onSuccess }) {
     ];
     const learn = user.skills?.learn || [];
 
-    setTeachSkills([...new Set(teach)]);
-    setLearnSkills([...new Set(learn)]);
-    setAvailability(user.skills?.availability || user.availability || "Flexible schedule");
-    setBio(user.bio || "");
-    setNewTeachInput("");
-    setNewLearnInput("");
-    setError("");
+    Promise.resolve().then(() => {
+      setTeachSkills([...new Set(teach)]);
+      setLearnSkills([...new Set(learn)]);
+      setAvailability(user.skills?.availability || user.availability || "Flexible schedule");
+      setBio(user.bio || "");
+      setNewTeachInput("");
+      setNewLearnInput("");
+      setError("");
+    });
   }, [user, isOpen]);
 
   if (!isOpen) return null;

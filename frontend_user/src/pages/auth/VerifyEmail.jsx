@@ -6,7 +6,6 @@ import {
   FiAlertCircle,
   FiArrowRight,
   FiArrowLeft,
-  FiShield,
   FiRefreshCw,
 } from "react-icons/fi";
 import {

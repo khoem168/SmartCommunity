@@ -26,11 +26,15 @@ export default function TabBar() {
   const [unreadMessages, setUnreadMessages] = useState(0);
 
   useEffect(() => {
-    if (!user) {
-      setUnreadMessages(0);
-      return;
-    }
     let active = true;
+    if (!user) {
+      Promise.resolve().then(() => {
+        if (active) setUnreadMessages(0);
+      });
+      return () => {
+        active = false;
+      };
+    }
     listConversations()
       .then((conversations) => {
         if (!active) return;

@@ -15,10 +15,7 @@ import { getAuthToken } from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
 import { useTheme } from "../../context/ThemeContext";
 import { NavProfile } from "./NavProfile";
-import {
-  fetchNotifications,
-  fetchUnreadNotificationCount,
-} from "../../services/notificationService";
+import { fetchUnreadNotificationCount } from "../../services/notificationService";
 import { getSocket } from "../../services/realtimeService";
 import { getHybridNav } from "./navPillars";
 import MoreDropdown from "./MoreDropdown";
@@ -50,11 +47,15 @@ export default function Navbar() {
 
   // Notification badge polling and realtime socket
   useEffect(() => {
-    if (!user) {
-      setUnreadNotifications(0);
-      return;
-    }
     let active = true;
+    if (!user) {
+      Promise.resolve().then(() => {
+        if (active) setUnreadNotifications(0);
+      });
+      return () => {
+        active = false;
+      };
+    }
 
     const refreshBadge = (forcedCount) => {
       if (typeof forcedCount === "number") {

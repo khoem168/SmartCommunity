@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import { useSearchParams, useNavigate, Link } from "react-router-dom";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { useSearchParams, Link } from "react-router-dom";
 import {
   FiSearch,
   FiX,
@@ -13,7 +13,6 @@ import {
   FiFilter,
   FiArrowRight,
   FiCheckCircle,
-  FiDollarSign,
   FiSliders,
 } from "react-icons/fi";
 import { fetchGlobalSearch } from "../../services/searchService";
@@ -53,7 +52,6 @@ function HighlightedText({ text = "", highlight = "" }) {
 
 export default function SearchResultsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
   const { user } = useGlobleContext();
   const { language } = useLanguage();
   const isKm = language === "km";
@@ -70,7 +68,6 @@ export default function SearchResultsPage() {
   const [searchQuery, setSearchQuery] = useState(queryParam);
   const [activeType, setActiveType] = useState(typeParam);
   const [levelFilter, setLevelFilter] = useState(levelParam);
-  const [priceFilter, setPriceFilter] = useState(priceParam);
   const [jobTypeFilter, setJobTypeFilter] = useState(jobTypeParam);
   const [sortOrder, setSortOrder] = useState(sortParam);
 
@@ -88,13 +85,14 @@ export default function SearchResultsPage() {
 
   // Sync state when URL search params change
   useEffect(() => {
-    setSearchQuery(queryParam);
-    setActiveType(typeParam);
-    setLevelFilter(levelParam);
-    setPriceFilter(priceParam);
-    setJobTypeFilter(jobTypeParam);
-    setSortOrder(sortParam);
-  }, [queryParam, typeParam, levelParam, priceParam, jobTypeParam, sortParam]);
+    Promise.resolve().then(() => {
+      setSearchQuery(queryParam);
+      setActiveType(typeParam);
+      setLevelFilter(levelParam);
+      setJobTypeFilter(jobTypeParam);
+      setSortOrder(sortParam);
+    });
+  }, [queryParam, typeParam, levelParam, jobTypeParam, sortParam]);
 
   // Execute Search API call
   const executeSearch = useCallback(async () => {
@@ -136,7 +134,7 @@ export default function SearchResultsPage() {
   }, [queryParam, typeParam, levelParam, priceParam, jobTypeParam, sortParam, isKm]);
 
   useEffect(() => {
-    executeSearch();
+    Promise.resolve().then(executeSearch).catch(() => undefined);
     return () => {
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
@@ -439,7 +437,6 @@ export default function SearchResultsPage() {
               onClick={() => {
                 setSearchQuery("");
                 setLevelFilter("All");
-                setPriceFilter("All");
                 setJobTypeFilter("All");
                 setSearchParams({});
               }}

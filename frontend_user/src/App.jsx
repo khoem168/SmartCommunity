@@ -23,9 +23,7 @@ const CourseDetail = lazy(() => import("./pages/courses/CourseDetail"));
 const CertificatePage = lazy(() => import("./pages/certificates/CertificatePage"));
 const LearningSessions = lazy(() => import("./pages/sessions/LearningSessions"));
 const SessionRoom = lazy(() => import("./pages/sessions/SessionRoom"));
-const Discover = lazy(() => import("./pages/discover/Discover"));
 const DiscoverProfile = lazy(() => import("./pages/discover/DiscoverProfile"));
-const SkillRequests = lazy(() => import("./pages/discover/SkillRequests"));
 const SkillExchangeHub = lazy(() => import("./pages/exchange/SkillExchangeHub"));
 const Jobs = lazy(() => import("./pages/Jobs/Jobs"));
 const StudentApplicationTracker = lazy(() => import("./pages/Jobs/StudentApplicationTracker"));
@@ -34,7 +32,6 @@ const InternshipDashboard = lazy(() => import("./pages/Jobs/InternshipDashboard"
 const CareerDevelopment = lazy(() => import("./pages/career/CareerDevelopment"));
 const Mentorship = lazy(() => import("./pages/mentorship/Mentorship"));
 const MentorDetail = lazy(() => import("./pages/mentorship/MentorDetail"));
-const Community = lazy(() => import("./pages/community/Community"));
 const SkillExchangeDetail = lazy(() => import("./pages/community/SkillExchangeDetail"));
 const Forum = lazy(() => import("./pages/forum/Forum"));
 const ForumDetail = lazy(() => import("./pages/forum/ForumDetail"));

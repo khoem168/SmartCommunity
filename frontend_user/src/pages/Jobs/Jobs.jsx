@@ -46,13 +46,13 @@ const cleanRequirements = (raw) => {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
         return parsed
-          .map((s) => String(s).replace(/^["'\[\]\s]+|["'\[\]\s]+$/g, ""))
+          .map((s) => String(s).replace(/^["'[\]\s]+|["'[\]\s]+$/g, ""))
           .filter(Boolean);
       }
     } catch {
       return raw
         .split(",")
-        .map((s) => s.replace(/^["'\[\]\s]+|["'\[\]\s]+$/g, "").trim())
+        .map((s) => s.replace(/^["'[\]\s]+|["'[\]\s]+$/g, "").trim())
         .filter(Boolean);
     }
   }
@@ -64,14 +64,14 @@ const cleanRequirements = (raw) => {
             const parsed = JSON.parse(r);
             if (Array.isArray(parsed)) {
               return parsed
-                .map((s) => String(s).replace(/^["'\[\]\s]+|["'\[\]\s]+$/g, "").trim())
+                .map((s) => String(s).replace(/^["'[\]\s]+|["'[\]\s]+$/g, "").trim())
                 .filter(Boolean);
             }
           } catch {
             // fallback
           }
         }
-        const clean = r.replace(/^["'\[\]\s]+|["'\[\]\s]+$/g, "").trim();
+        const clean = r.replace(/^["'[\]\s]+|["'[\]\s]+$/g, "").trim();
         return clean ? [clean] : [];
       }
       return [r];
@@ -136,7 +136,9 @@ const Jobs = () => {
 
   useEffect(() => {
     const qParam = searchParams.get("q");
-    if (qParam !== null) setQuery(qParam);
+    if (qParam !== null) {
+      Promise.resolve().then(() => setQuery(qParam));
+    }
   }, [searchParams]);
 
   useEffect(() => {
@@ -150,7 +152,7 @@ const Jobs = () => {
     const matchedJob = internships[matchedIdx];
     const enriched = enrichInternshipRecord(matchedJob, matchedIdx);
     if (openDetailParam) {
-      setDetailJob({ ...matchedJob, _enriched: enriched });
+      Promise.resolve().then(() => setDetailJob({ ...matchedJob, _enriched: enriched }));
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);
@@ -164,12 +166,14 @@ const Jobs = () => {
         navigate(`/register?redirect=${encodeURIComponent(`/jobs?jobId=${matchedJob.id}&apply=1`)}`);
         return;
       }
-      if (user.role === "student" && !matchedJob.isFeaturedPreview) {
-        setApplyingJob({ ...matchedJob, _enriched: enriched });
-        setApplicationForm({ resume: null, coverLetter: "", portfolioUrl: "" });
-      } else {
-        setDetailJob({ ...matchedJob, _enriched: enriched });
-      }
+      Promise.resolve().then(() => {
+        if (user.role === "student" && !matchedJob.isFeaturedPreview) {
+          setApplyingJob({ ...matchedJob, _enriched: enriched });
+          setApplicationForm({ resume: null, coverLetter: "", portfolioUrl: "" });
+        } else {
+          setDetailJob({ ...matchedJob, _enriched: enriched });
+        }
+      });
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);

@@ -53,7 +53,7 @@ export default function MoreDropdown({ items = [], language }) {
 
   // Close when path changes
   useEffect(() => {
-    setIsOpen(false);
+    Promise.resolve().then(() => setIsOpen(false));
   }, [location.pathname]);
 
   // Handle escape key and click outside

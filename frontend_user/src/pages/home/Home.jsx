@@ -19,7 +19,6 @@ import {
   FaReact,
   FaServer,
   FaShieldAlt,
-  FaStar,
 } from "react-icons/fa";
 import {
   SiLaravel,
@@ -31,13 +30,11 @@ import {
   FiArrowRight,
   FiBookOpen,
   FiBriefcase,
-  FiCalendar,
   FiClock,
   FiCode,
   FiExternalLink,
   FiEye,
   FiFileText,
-  FiLayers,
   FiMapPin,
   FiMessageSquare,
   FiPlus,

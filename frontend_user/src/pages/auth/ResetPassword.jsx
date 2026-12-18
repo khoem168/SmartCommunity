@@ -8,7 +8,6 @@ import {
   FiAlertCircle,
   FiArrowRight,
   FiArrowLeft,
-  FiShield,
 } from "react-icons/fi";
 import { resetPasswordRequest } from "../../services/authService";
 import { useLanguage } from "../../context/LanguageContext";

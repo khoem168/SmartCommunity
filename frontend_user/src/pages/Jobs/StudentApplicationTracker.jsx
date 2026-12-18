@@ -7,7 +7,6 @@ import {
   FiCheckCircle,
   FiFileText,
   FiSearch,
-  FiRefreshCw,
   FiArrowRight,
   FiExternalLink,
   FiVideo,
@@ -16,7 +15,6 @@ import {
   FiInbox,
   FiMessageSquare,
 } from "react-icons/fi";
-import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { fetchInternshipApplications } from "../../services/platformService";
 import { RouteLoader } from "../../components/ui/LoadingStates";
@@ -45,7 +43,6 @@ const formatDate = (dateStr, language) => {
 };
 
 export default function StudentApplicationTracker() {
-  const { user } = useGlobleContext();
   const { language, t } = useLanguage();
   const isKm = language === "km";
 
@@ -69,7 +66,7 @@ export default function StudentApplicationTracker() {
   }, []);
 
   useEffect(() => {
-    loadApplications();
+    Promise.resolve().then(loadApplications).catch(() => undefined);
   }, [loadApplications]);
 
   // Statistics
@@ -244,7 +241,6 @@ export default function StudentApplicationTracker() {
               const hasInterview = Boolean(app.interviewScheduledAt);
 
               // Timeline Stage Calculation
-              const isStage1Done = true; // Submitted
               const isStage2Done = ["reviewed", "shortlisted", "approved", "rejected"].includes(status);
               const isStage2Active = status === "pending";
               const isStage3Done = ["approved", "rejected"].includes(status);

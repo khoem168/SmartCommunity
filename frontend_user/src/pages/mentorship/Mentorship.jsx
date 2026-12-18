@@ -55,7 +55,7 @@ const Mentorship = () => {
 
   useEffect(() => {
     if (searchParams.get("apply") === "1" && user && user.role !== "mentor" && user.role !== "admin") {
-      setShowApplication(true);
+      Promise.resolve().then(() => setShowApplication(true));
     }
   }, [searchParams, user]);
   const [applicationForm, setApplicationForm] = useState({

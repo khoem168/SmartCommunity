@@ -159,7 +159,7 @@ const CourseDetail = () => {
   const { courseId: courseSlug } = useParams();
   const navigate = useNavigate();
   const { user } = useGlobleContext();
-  const { t, language } = useLanguage();
+  const { language } = useLanguage();
   const isKm = language === "km";
   const [course, setCourse] = useState(null);
   const [lesson, setLesson] = useState(null);
@@ -309,10 +309,6 @@ const CourseDetail = () => {
     };
   }, [loadCourse, selectLesson, user]);
 
-  const selectedMeta = useMemo(
-    () => course?.lessons?.find((item) => item.id === selectedLessonId),
-    [course, selectedLessonId],
-  );
   const embedUrl = youtubeEmbed(lesson?.videoUrl);
   const paymentId = payment?.id || null;
 

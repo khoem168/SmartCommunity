@@ -1,6 +1,5 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useGlobleContext } from "../../context/GlobleContext";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { Link } from "react-router-dom";
 import { useLanguage } from "../../context/LanguageContext";
 import { fetchCalendarEvents } from "../../services/calendarService";
 import {
@@ -19,7 +18,6 @@ import {
   FiArrowRight,
   FiRefreshCw,
   FiX,
-  FiMapPin,
 } from "react-icons/fi";
 import "./CalendarPage.css";
 
@@ -54,7 +52,7 @@ const EVENT_TYPE_CONFIG = {
   },
 };
 
-const formatTimeRange = (startIso, endIso, isKm) => {
+const formatTimeRange = (startIso, endIso) => {
   if (!startIso) return "";
   const start = new Date(startIso);
   const end = endIso ? new Date(endIso) : null;
@@ -80,10 +78,8 @@ const formatDateFull = (isoString, isKm) => {
 };
 
 export default function CalendarPage() {
-  const { user } = useGlobleContext();
   const { language } = useLanguage();
   const isKm = language === "km";
-  const navigate = useNavigate();
 
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -94,7 +90,7 @@ export default function CalendarPage() {
   const [selectedEvent, setSelectedEvent] = useState(null);
 
   // Load calendar events
-  const loadEvents = async () => {
+  const loadEvents = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -106,11 +102,11 @@ export default function CalendarPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [isKm]);
 
   useEffect(() => {
-    loadEvents();
-  }, []);
+    Promise.resolve().then(loadEvents).catch(() => undefined);
+  }, [loadEvents]);
 
   // Filtered events
   const filteredEvents = useMemo(() => {
