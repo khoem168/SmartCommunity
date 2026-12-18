@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import {
+  IoChatbubbleEllipsesOutline,
   IoLocationOutline,
   IoPeopleOutline,
   IoStar,
@@ -10,6 +11,7 @@ import {
   createMentorshipRequest,
   fetchMentorDetail,
 } from "../../services/platformService";
+import { createConversation } from "../../services/messageService";
 import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { ButtonLoader, CardSkeleton } from "../../components/ui/LoadingStates";
@@ -24,6 +26,12 @@ import "./MentorDetail.css";
 const tomorrow = () => {
   const date = new Date(Date.now() + 24 * 60 * 60 * 1000);
   date.setMinutes(Math.ceil(date.getMinutes() / 15) * 15, 0, 0);
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 16);
+};
+
+const minBookingTime = () => {
+  const date = new Date(Date.now() + 15 * 60 * 1000);
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
   return local.toISOString().slice(0, 16);
 };
@@ -46,6 +54,7 @@ const MentorDetail = () => {
   const [showBooking, setShowBooking] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isMessaging, setIsMessaging] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -143,6 +152,39 @@ const MentorDetail = () => {
     }
   };
 
+  const handleMessage = async () => {
+    if (!user) {
+      navigate(`/login?redirect=${encodeURIComponent(`/mentorship/${mentorId}`)}`);
+      return;
+    }
+    const numericId = Number(mentor?.id);
+    if (!Number.isInteger(numericId) || numericId <= 0) {
+      setSuccess(
+        isKm
+          ? `${mentor.name} ជាអ្នកណែនាំគំរូប្រចាំវេទិកា។ អ្នកអាចផ្ញើសំណើកក់ម៉ោង ឬសួរសំណួរនៅក្នុងសហគមន៍បាន។`
+          : `${mentor.name} is a featured showcase mentor. You can send a booking inquiry or connect in Community Forum.`,
+      );
+      return;
+    }
+    try {
+      setIsMessaging(true);
+      setError("");
+      const conv = await createConversation(numericId);
+      if (conv?.conversationId) {
+        navigate(`/messages/${conv.conversationId}`);
+      } else {
+        navigate("/messages");
+      }
+    } catch (err) {
+      setError(
+        err.message ||
+          (isKm ? "មិនអាចបើកការសន្ទនាបានទេ។" : "Unable to start a conversation."),
+      );
+    } finally {
+      setIsMessaging(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <main className="mentor-detail-page">
@@ -208,20 +250,43 @@ const MentorDetail = () => {
               </span>
             </div>
             <div className="mentor-actions">
-              {user?.id !== mentor.id && (
-                <button
-                  className="btn primary"
-                  type="button"
-                  onClick={() => setShowBooking((current) => !current)}
-                >
-                  {showBooking
-                    ? isKm
-                      ? "បិទទម្រង់កក់ម៉ោង"
-                      : "Close booking"
-                    : isKm
-                      ? "ស្នើសុំកក់ម៉ោងណែនាំ"
-                      : "Request a session"}
-                </button>
+              {Number(user?.id) !== Number(mentor.id) && (
+                <>
+                  <button
+                    className="btn primary"
+                    type="button"
+                    onClick={() => setShowBooking((current) => !current)}
+                  >
+                    {showBooking
+                      ? isKm
+                        ? "បិទទម្រង់កក់ម៉ោង"
+                        : "Close booking"
+                      : user?.role === "mentor"
+                        ? isKm
+                          ? "ស្នើសុំផ្លាស់ប្តូរជំនាញ Mentor 1:1"
+                          : "Request Peer Mentor Exchange"
+                        : isKm
+                          ? "ស្នើសុំកក់ម៉ោងណែនាំ"
+                          : "Request a session"}
+                  </button>
+                  {Number.isInteger(Number(mentor.id)) && Number(mentor.id) > 0 && (
+                    <button
+                      className="btn outline"
+                      type="button"
+                      disabled={isMessaging}
+                      onClick={handleMessage}
+                    >
+                      <IoChatbubbleEllipsesOutline />{" "}
+                      {isMessaging
+                        ? isKm
+                          ? "កំពុងបើកសារ..."
+                          : "Opening..."
+                        : isKm
+                          ? "ផ្ញើសារផ្ទាល់"
+                          : "Message"}
+                    </button>
+                  )}
+                </>
               )}
               <Link to="/mentorship" className="btn outline">
                 {isKm ? "ត្រឡប់ទៅបញ្ជីអ្នកណែនាំ" : "Back to mentors"}
@@ -267,7 +332,7 @@ const MentorDetail = () => {
                     <input
                       required
                       type="datetime-local"
-                      min={tomorrow()}
+                      min={minBookingTime()}
                       value={booking.requestedTime}
                       onChange={(event) =>
                         setBooking((current) => ({

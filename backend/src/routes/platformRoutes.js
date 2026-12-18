@@ -262,7 +262,7 @@ router.get("/mentorships", requireAuth, getMentorships);
 router.post(
   "/mentorships",
   requireAuth,
-  requireRole("student", "user", "admin"),
+  requireRole("student", "user", "mentor", "admin"),
   createMentorship,
 );
 router.patch(

@@ -126,7 +126,7 @@ export const getHybridNav = (user) => {
       directLinks: [
         { path: "/", labelEn: "Home", labelKm: "ទំព័រដើម", icon: FiHome },
         { path: "/sessions", labelEn: "My Sessions", labelKm: "ថ្នាក់បង្រៀន Live", icon: FiVideo },
-        { path: "/mentorship", labelEn: "Bookings", labelKm: "ការកក់ម៉ោង", icon: FiAward },
+        { path: "/mentorship", labelEn: "Mentors", labelKm: "អ្នកណែនាំ 1:1", icon: FiAward },
         { path: "/community", labelEn: "Mentees", labelKm: "សិស្ស/Mentees", icon: FiUsers },
         { path: "/forum", labelEn: "Community", labelKm: "សហគមន៍", icon: FiMessageSquare },
       ],

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   IoCalendarOutline,
+  IoChatbubbleEllipsesOutline,
   IoCheckmarkCircleOutline,
   IoPeopleOutline,
   IoSearchOutline,
@@ -19,6 +20,7 @@ import {
   submitMentorReviewRequest,
   updateMentorshipStatusRequest,
 } from "../../services/platformService";
+import { createConversation } from "../../services/messageService";
 import { getSocket } from "../../services/realtimeService";
 import { ButtonLoader, SkeletonGrid } from "../../components/ui/LoadingStates";
 import { useLanguage } from "../../context/LanguageContext";
@@ -43,6 +45,7 @@ const Mentorship = () => {
   const { user } = useGlobleContext();
   const { t, language } = useLanguage();
   const isKm = language === "km";
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [mentors, setMentors] = useState([]);
   const [bookings, setBookings] = useState([]);
@@ -81,12 +84,64 @@ const Mentorship = () => {
     try {
       const mentorRows = await fetchMentors();
       const dbList = mentorRows || [];
+      let myApp = null;
+      if (user) {
+        const [bookingRows, applicationData] = await Promise.all([
+          fetchMentorships(),
+          fetchMyMentorApplication(),
+        ]);
+        setBookings(bookingRows);
+        myApp = applicationData.application;
+        setApplication(myApp);
+        if (user.role === "admin") {
+          setAdminApplications(await fetchMentorApplications("pending"));
+        }
+      } else {
+        setBookings([]);
+        setApplication(null);
+      }
+
+      // Ensure a logged-in Mentor immediately sees their own profile card on the Mentors hub
+      // (even while pending admin verification), mirroring Students on Skill Swap.
+      let selfMentorCard = null;
+      if (user?.role === "mentor") {
+        const existingSelf = dbList.find((m) => Number(m.id) === Number(user.id));
+        const userTeachSkills = [
+          ...(Array.isArray(user.skills?.teach) ? user.skills.teach : []),
+          ...(Array.isArray(myApp?.expertise) ? myApp.expertise : []),
+        ].filter((item, idx, arr) => item && arr.indexOf(item) === idx);
+        selfMentorCard = existingSelf
+          ? { ...existingSelf, isCurrentUser: true, verificationStatus: myApp?.status || "approved" }
+          : {
+              id: user.id,
+              name: user.fullName || user.name || "You",
+              title: myApp?.professionalTitle || user.profession || "Community Mentor",
+              company: myApp?.company || user.company || "",
+              bio: user.bio || myApp?.motivation || "Mentor profile on Smart Community.",
+              avatarUrl: user.avatarUrl || "",
+              skills: userTeachSkills.length ? userTeachSkills : ["Mentorship"],
+              experienceYears: Number(myApp?.experienceYears || user.experienceYears || 0),
+              location: user.location || "Phnom Penh, Cambodia",
+              availability: myApp?.availability || user.skills?.availability || "Flexible schedule",
+              rating: 0,
+              reviewCount: 0,
+              sessions: 0,
+              isCurrentUser: true,
+              verificationStatus: myApp?.status || "pending",
+            };
+      }
+
+      const otherDbMentors = selfMentorCard
+        ? dbList.filter((m) => Number(m.id) !== Number(user.id))
+        : dbList;
+
       const normalizeMentorName = (val) =>
         String(val || "")
           .replace(/\s+/g, "")
           .toUpperCase();
       const merged = [
-        ...dbList,
+        ...(selfMentorCard ? [selfMentorCard] : []),
+        ...otherDbMentors,
         ...FEATURED_MENTORS_ROSTER.filter(
           (f) =>
             !dbList.some(
@@ -98,20 +153,6 @@ const Mentorship = () => {
         ),
       ];
       setMentors(merged);
-      if (user) {
-        const [bookingRows, applicationData] = await Promise.all([
-          fetchMentorships(),
-          fetchMyMentorApplication(),
-        ]);
-        setBookings(bookingRows);
-        setApplication(applicationData.application);
-        if (user.role === "admin") {
-          setAdminApplications(await fetchMentorApplications("pending"));
-        }
-      } else {
-        setBookings([]);
-        setApplication(null);
-      }
     } catch (err) {
       setError(err.message || "Unable to load mentorship information.");
     } finally {
@@ -209,6 +250,35 @@ const Mentorship = () => {
       await loadPage();
     } catch (err) {
       setError(err.message || "Unable to submit your mentor application.");
+    } finally {
+      setBusyId("");
+    }
+  };
+
+  const handleMessageMentor = async (mentor) => {
+    if (!user) {
+      navigate(`/login?redirect=${encodeURIComponent("/mentorship")}`);
+      return;
+    }
+    const numericId = Number(mentor?.id);
+    if (!Number.isInteger(numericId) || numericId <= 0) {
+      navigate("/messages");
+      return;
+    }
+    try {
+      setBusyId(`msg-${mentor.id}`);
+      setError("");
+      const conv = await createConversation(numericId);
+      if (conv?.conversationId) {
+        navigate(`/messages/${conv.conversationId}`);
+      } else {
+        navigate("/messages");
+      }
+    } catch (err) {
+      setError(
+        err.message ||
+          (isKm ? "មិនអាចបើកការសន្ទនាបានទេ។" : "Unable to start a conversation."),
+      );
     } finally {
       setBusyId("");
     }
@@ -594,9 +664,13 @@ const Mentorship = () => {
                       <h3>{topicDisplay}</h3>
                       <p>
                         {booking.currentUserRole === "mentor"
-                          ? t("mentorshipPage.studentName", {
-                              name: booking.studentName,
-                            })
+                          ? booking.requesterRole === "mentor"
+                            ? isKm
+                              ? `អ្នកណែនាំដៃគូ៖ ${booking.studentName}`
+                              : `Peer Mentor: ${booking.studentName}`
+                            : t("mentorshipPage.studentName", {
+                                name: booking.studentName,
+                              })
                           : t("mentorshipPage.mentorName", {
                               name: booking.mentorName,
                             })}
@@ -842,12 +916,28 @@ const Mentorship = () => {
             <div className="mentor-grid">
               {filteredMentors.map((rawMentor) => {
                 const mentor = localizeMentorRecord(rawMentor, isKm);
+                const isSelf = Boolean(rawMentor.isCurrentUser || (user && Number(user.id) === Number(mentor.id)));
+                const isLiveMentor = Number.isInteger(Number(mentor.id)) && Number(mentor.id) > 0;
+                const isMentorViewer = user?.role === "mentor";
                 return (
-                  <article className="mentor-card" key={mentor.id}>
+                  <article className={`mentor-card ${isSelf ? "is-self" : ""}`} key={mentor.id}>
                     <div className="mentor-card-person">
                       <UserAvatar user={mentor} />
-                      <div>
-                        <h3>{mentor.name}</h3>
+                      <div style={{ minWidth: 0 }}>
+                        <div className="mentor-name-row">
+                          <h3>{mentor.name}</h3>
+                          {isSelf && (
+                            <span className={`mentor-self-pill ${rawMentor.verificationStatus === "pending" ? "is-pending" : ""}`}>
+                              {rawMentor.verificationStatus === "pending"
+                                ? isKm
+                                  ? "គណនីអ្នក · រង់ចាំ"
+                                  : "You · Pending"
+                                : isKm
+                                  ? "គណនីអ្នក"
+                                  : "You"}
+                            </span>
+                          )}
+                        </div>
                         <p className="mentor-title">{mentor.displayTitle}</p>
                       </div>
                     </div>
@@ -869,12 +959,38 @@ const Mentorship = () => {
                         <IoPeopleOutline /> {mentor.displaySessions}
                       </span>
                     </div>
-                    <Link
-                      to={`/mentorship/${mentor.id}`}
-                      className="ck-card-cta-full"
-                    >
-                      {isKm ? "មើល និងកក់ការណែនាំ" : "View & Book Session"}
-                    </Link>
+                    {isSelf ? (
+                      <Link to="/profile" className="ck-card-cta-full">
+                        {isKm ? "កែសម្រួលប្រវត្តិរូប Mentor" : "Edit My Mentor Profile"}
+                      </Link>
+                    ) : (
+                      <div className="mentor-card-footer-actions">
+                        <Link
+                          to={`/mentorship/${mentor.id}`}
+                          className="ck-card-cta-full"
+                        >
+                          {isMentorViewer
+                            ? isKm
+                              ? "ផ្លាស់ប្តូរជំនាញ 1:1"
+                              : "Peer Exchange 1:1"
+                            : isKm
+                              ? "មើល និងកក់ការណែនាំ"
+                              : "View & Book Session"}
+                        </Link>
+                        {isLiveMentor && (
+                          <button
+                            type="button"
+                            className="btn outline small mentor-msg-btn"
+                            disabled={busyId === `msg-${mentor.id}`}
+                            onClick={() => handleMessageMentor(mentor)}
+                            title={isKm ? "ផ្ញើសារផ្ទាល់" : "Direct Message"}
+                          >
+                            <IoChatbubbleEllipsesOutline />
+                            <span>{isKm ? "ផ្ញើសារ" : "Message"}</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </article>
                 );
               })}

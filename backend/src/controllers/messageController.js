@@ -297,7 +297,7 @@ const createConversation = async (req, res, next) => {
         : JSON.stringify(req.body.contextData)
       : null;
 
-    if (!otherUserId || otherUserId === req.user.id) {
+    if (!Number.isInteger(otherUserId) || otherUserId <= 0 || otherUserId === req.user.id) {
       return res.status(400).json({ error: "Choose another user to message." });
     }
 

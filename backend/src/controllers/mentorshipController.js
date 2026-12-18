@@ -115,8 +115,12 @@ const getMentors = async (req, res, next) => {
 
 const getMentorDetail = async (req, res, next) => {
   try {
+    const mentorId = Number(req.params.mentorId);
+    if (!Number.isInteger(mentorId) || mentorId <= 0) {
+      return res.status(404).json({ error: "Mentor not found." });
+    }
     const [rows] = await db.query(`${mentorSelect} HAVING u.id = ?`, [
-      req.params.mentorId,
+      mentorId,
     ]);
     if (!rows.length) return res.status(404).json({ error: "Mentor not found." });
 
@@ -127,7 +131,7 @@ const getMentorDetail = async (req, res, next) => {
        JOIN users u ON u.id = mr.student_id
        WHERE mr.mentor_id = ?
        ORDER BY mr.created_at DESC`,
-      [req.params.mentorId],
+      [mentorId],
     );
     return res.json({ mentor: formatMentor(rows[0]), reviews });
   } catch (err) {
@@ -275,6 +279,10 @@ const getMentorApplications = async (req, res, next) => {
 };
 
 const reviewMentorApplication = async (req, res, next) => {
+  const applicationId = Number(req.params.applicationId);
+  if (!Number.isInteger(applicationId) || applicationId <= 0) {
+    return res.status(404).json({ error: "Mentor application not found." });
+  }
   const connection = await db.getConnection();
   try {
     const status = String(req.body.status || "");
@@ -288,7 +296,7 @@ const reviewMentorApplication = async (req, res, next) => {
     await connection.beginTransaction();
     const [rows] = await connection.query(
       "SELECT * FROM mentor_applications WHERE id = ? FOR UPDATE",
-      [req.params.applicationId],
+      [applicationId],
     );
     const application = rows[0];
     if (!application) {
@@ -342,6 +350,7 @@ const formatMentorship = (row, userId) => ({
   mentorName: row.mentor_name,
   studentId: row.student_id,
   studentName: row.student_name,
+  requesterRole: row.requester_role || "student",
   topic: row.topic,
   description: row.description,
   requestedTime: row.requested_time,
@@ -361,6 +370,7 @@ const formatMentorship = (row, userId) => ({
 
 const mentorshipSelect = `
   SELECT m.*, mentor.full_name AS mentor_name, student.full_name AS student_name,
+         student.role AS requester_role,
          ms.id AS session_id, ms.meeting_link,
          mr.id AS review_id, mr.rating AS review_rating, mr.review AS review_text
   FROM mentorships m
@@ -389,16 +399,24 @@ const createMentorship = async (req, res, next) => {
     const mentorId = Number(req.body.mentorId);
     const topic = String(req.body.topic || "").trim();
     const description = String(req.body.description || "").trim();
-    const requestedTime = toMysqlDateTime(req.body.requestedTime);
+    const rawRequestedTime = String(req.body.requestedTime || "").trim();
+    const requestedTime = toMysqlDateTime(rawRequestedTime);
     const durationMinutes = Number(req.body.durationMinutes || 60);
     const meetingFrequency = String(req.body.meetingFrequency || "weekly");
-    if (!mentorId || !topic || !requestedTime) {
+    if (!Number.isInteger(mentorId) || mentorId <= 0 || !topic || !requestedTime) {
       return res.status(400).json({ error: "Mentor, topic, and requested time are required." });
     }
     if (mentorId === req.user.id) {
       return res.status(400).json({ error: "You cannot book yourself." });
     }
-    if (new Date(requestedTime.replace(" ", "T")).getTime() <= Date.now()) {
+    // Browsers send naive datetime-local strings in user local time (e.g. UTC+7 Cambodia) while
+    // serverless hosts run in UTC. Allow TZ offset slack for naive strings so same-day bookings work.
+    const hasExplicitTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(rawRequestedTime);
+    const parsedTimeMs = new Date(
+      hasExplicitTz ? rawRequestedTime : requestedTime.replace(" ", "T") + "Z",
+    ).getTime();
+    const graceMs = hasExplicitTz ? 15 * 60 * 1000 : 15 * 60 * 60 * 1000;
+    if (Number.isNaN(parsedTimeMs) || parsedTimeMs <= Date.now() - graceMs) {
       return res.status(400).json({ error: "Choose a future appointment time." });
     }
     if (![30, 45, 60, 90, 120].includes(durationMinutes)) {
@@ -442,16 +460,21 @@ const createMentorship = async (req, res, next) => {
         meetingFrequency,
       ],
     );
+    const isPeerMentor = req.user.role === "mentor";
     await createNotification(req, {
       userId: mentorId,
       type: "mentorship",
-      title: "New mentorship booking",
-      message: `${req.user.fullName} requested a session about ${topic}.`,
+      title: isPeerMentor ? "New peer mentor exchange" : "New mentorship booking",
+      message: isPeerMentor
+        ? `${req.user.fullName} (Mentor) requested a 1:1 peer exchange about ${topic}.`
+        : `${req.user.fullName} requested a session about ${topic}.`,
       link: "/mentorship",
       metadata: { mentorshipId: result.insertId },
     });
     return res.status(201).json({
-      message: "Mentorship booking sent for mentor approval.",
+      message: isPeerMentor
+        ? "Peer mentor exchange request sent for approval."
+        : "Mentorship booking sent for mentor approval.",
       mentorship: { id: result.insertId, mentorId, status: "pending" },
     });
   } catch (err) {
@@ -460,6 +483,10 @@ const createMentorship = async (req, res, next) => {
 };
 
 const updateMentorshipStatus = async (req, res, next) => {
+  const mentorshipId = Number(req.params.mentorshipId);
+  if (!Number.isInteger(mentorshipId) || mentorshipId <= 0) {
+    return res.status(404).json({ error: "Mentorship booking not found." });
+  }
   const connection = await db.getConnection();
   try {
     const status = String(req.body.status || "");
@@ -470,7 +497,7 @@ const updateMentorshipStatus = async (req, res, next) => {
     await connection.beginTransaction();
     const [rows] = await connection.query(
       "SELECT * FROM mentorships WHERE id = ? FOR UPDATE",
-      [req.params.mentorshipId],
+      [mentorshipId],
     );
     const mentorship = rows[0];
     if (!mentorship) {
@@ -562,6 +589,10 @@ const updateMentorshipStatus = async (req, res, next) => {
 
 const submitMentorReview = async (req, res, next) => {
   try {
+    const mentorshipId = Number(req.params.mentorshipId);
+    if (!Number.isInteger(mentorshipId) || mentorshipId <= 0) {
+      return res.status(404).json({ error: "Mentorship booking not found." });
+    }
     const rating = Number(req.body.rating);
     const review = String(req.body.review || "").trim();
     if (!Number.isInteger(rating) || rating < 1 || rating > 5 || !review) {
@@ -569,7 +600,7 @@ const submitMentorReview = async (req, res, next) => {
     }
     const [rows] = await db.query(
       "SELECT * FROM mentorships WHERE id = ? AND student_id = ? AND status = 'completed'",
-      [req.params.mentorshipId, req.user.id],
+      [mentorshipId, req.user.id],
     );
     const mentorship = rows[0];
     if (!mentorship) {

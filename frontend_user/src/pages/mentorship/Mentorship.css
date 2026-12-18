@@ -479,6 +479,63 @@
   letter-spacing: -0.02em;
 }
 
+.mentor-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mentor-self-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.mentor-self-pill.is-pending {
+  background: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+[data-theme="dark"] .mentor-self-pill {
+  color: #34d399;
+}
+
+[data-theme="dark"] .mentor-self-pill.is-pending {
+  color: #fbbf24;
+}
+
+.mentorship-page .mentor-card.is-self {
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.mentor-card-footer-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.mentor-card-footer-actions .ck-card-cta-full {
+  flex: 1 1 auto;
+}
+
+.mentor-card-footer-actions .mentor-msg-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 0;
+  white-space: nowrap;
+}
+
 .mentor-skills,
 .mentor-meta,
 .booking-meta {

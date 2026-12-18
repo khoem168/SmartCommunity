@@ -108,6 +108,8 @@ const getSkillMatches = async (req, res, next) => {
 };
 
 const getExchangeById = async (exchangeId) => {
+  const numericId = Number(exchangeId);
+  if (!Number.isInteger(numericId) || numericId <= 0) return null;
   const [rows] = await db.query(
     `SELECT se.*, requester.full_name AS requester_name,
             provider.full_name AS provider_name, c.id AS conversation_id
@@ -119,7 +121,7 @@ const getExchangeById = async (exchangeId) => {
       AND c.participant2_id = GREATEST(se.requester_id, se.provider_id)
      WHERE se.id = ?
      LIMIT 1`,
-    [exchangeId],
+    [numericId],
   );
   return rows[0];
 };

@@ -680,7 +680,17 @@ const createInternship = async (req, res, next) => {
 
 const applyInternship = async (req, res, next) => {
   try {
-    const { internshipId } = req.params;
+    const internshipId = Number(req.params.internshipId);
+    if (!Number.isInteger(internshipId) || internshipId <= 0) {
+      return res.status(404).json({ error: "Opportunity not found." });
+    }
+    const [internships] = await db.query(
+      "SELECT id FROM internships WHERE id = ? LIMIT 1",
+      [internshipId],
+    );
+    if (!internships.length) {
+      return res.status(404).json({ error: "Opportunity not found." });
+    }
     const { coverLetter, resumeUrl, portfolioUrl } = req.body;
 
     await db.query(
@@ -815,6 +825,12 @@ const createSkillExchange = async (req, res, next) => {
     const { skillOffered, skillRequested, message, providerId, scheduledDate } =
       req.body;
 
+    if (req.user.role === "recruiter") {
+      return res.status(403).json({
+        error: "Recruiters connect with candidates directly via Messages.",
+      });
+    }
+
     const normalizedScheduledDate = normalizeMysqlDateTime(scheduledDate);
     if (normalizedScheduledDate === undefined) {
       return res.status(400).json({ error: "Choose a valid schedule date and time." });
@@ -826,40 +842,51 @@ const createSkillExchange = async (req, res, next) => {
         .json({ error: "Please add a skill to teach and learn." });
     }
 
-    if (!providerId) {
-      return res.status(400).json({ error: "Choose a community member for this request." });
+    const numericProviderId = Number(providerId);
+    if (!Number.isInteger(numericProviderId) || numericProviderId <= 0) {
+      return res
+        .status(400)
+        .json({ error: "Choose a registered student for this skill swap request." });
     }
 
-    if (providerId && Number(providerId) === req.user.id) {
+    if (numericProviderId === req.user.id) {
       return res
         .status(400)
         .json({ error: "Choose another member for this skill exchange." });
     }
 
-    if (providerId) {
-      const [providers] = await db.query(
-        "SELECT id, full_name FROM users WHERE id = ? AND is_active = 1 AND is_verified = 1",
-        [providerId],
-      );
-      if (!providers.length) {
-        return res.status(404).json({ error: "The selected community member was not found." });
-      }
+    const [providers] = await db.query(
+      "SELECT id, full_name, role FROM users WHERE id = ? AND is_active = 1 AND is_verified = 1",
+      [numericProviderId],
+    );
+    if (!providers.length) {
+      return res.status(404).json({ error: "The selected community member was not found." });
+    }
+    if (providers[0].role === "mentor") {
+      return res.status(400).json({
+        error: "Mentors accept 1:1 bookings on the Mentors page instead of Student Skill Swap.",
+      });
+    }
+    if (!["student", "user"].includes(providers[0].role)) {
+      return res.status(400).json({
+        error: "Skill Swap is for peer-to-peer student learning. Use Messages to connect directly.",
+      });
+    }
 
-      const [existing] = await db.query(
-        `SELECT id, status
-         FROM skill_exchanges
-         WHERE requester_id = ?
-           AND provider_id = ?
-           AND status IN ('pending', 'accepted')
-         LIMIT 1`,
-        [req.user.id, providerId],
-      );
+    const [existing] = await db.query(
+      `SELECT id, status
+       FROM skill_exchanges
+       WHERE requester_id = ?
+         AND provider_id = ?
+         AND status IN ('pending', 'accepted')
+       LIMIT 1`,
+      [req.user.id, numericProviderId],
+    );
 
-      if (existing.length) {
-        return res.status(409).json({
-          error: "You already have an active skill request with this member.",
-        });
-      }
+    if (existing.length) {
+      return res.status(409).json({
+        error: "You already have an active skill request with this member.",
+      });
     }
 
     const [result] = await db.query(
@@ -868,7 +895,7 @@ const createSkillExchange = async (req, res, next) => {
        VALUES (?, ?, ?, ?, ?, ?)`,
       [
         req.user.id,
-        providerId || null,
+        numericProviderId,
         String(skillOffered).trim().slice(0, 100),
         String(skillRequested).trim().slice(0, 100),
         String(message || "").trim().slice(0, 1000) || null,
@@ -877,7 +904,7 @@ const createSkillExchange = async (req, res, next) => {
     );
 
     await createNotification(req, {
-      userId: providerId,
+      userId: numericProviderId,
       type: "skill_exchange",
       title: "New skill exchange request",
       message: `${req.user.fullName} offered ${skillOffered} to learn ${skillRequested}.`,
@@ -889,7 +916,7 @@ const createSkillExchange = async (req, res, next) => {
       exchange: {
         id: result.insertId,
         requesterId: req.user.id,
-        providerId: providerId || null,
+        providerId: numericProviderId,
         skillOffered: String(skillOffered).trim().slice(0, 100),
         skillRequested: String(skillRequested).trim().slice(0, 100),
         status: "pending",
@@ -902,7 +929,12 @@ const createSkillExchange = async (req, res, next) => {
 
 const bookSkillExchange = async (req, res, next) => {
   try {
-    const { exchangeId } = req.params;
+    const exchangeId = Number(req.params.exchangeId);
+    if (!Number.isInteger(exchangeId) || exchangeId <= 0) {
+      return res
+        .status(404)
+        .json({ error: "Skill exchange request not found." });
+    }
     const { scheduledDate } = req.body;
 
     const [rows] = await db.query(
@@ -972,7 +1004,12 @@ const bookSkillExchange = async (req, res, next) => {
 
 const updateSkillExchangeStatus = async (req, res, next) => {
   try {
-    const { exchangeId } = req.params;
+    const exchangeId = Number(req.params.exchangeId);
+    if (!Number.isInteger(exchangeId) || exchangeId <= 0) {
+      return res
+        .status(404)
+        .json({ error: "Skill exchange request not found." });
+    }
     const { status, scheduledDate, rejectionReason } = req.body;
     const allowedStatuses = ["accepted", "rejected", "cancelled"];
 
@@ -1014,7 +1051,9 @@ const updateSkillExchangeStatus = async (req, res, next) => {
     }
 
     const scheduledDateTime =
-      status === "accepted" ? toMysqlDateTime(scheduledDate) : null;
+      status === "accepted"
+        ? toMysqlDateTime(scheduledDate) || toMysqlDateTime(exchange.scheduled_date)
+        : null;
 
     if (status === "accepted" && !scheduledDateTime) {
       return res
@@ -1138,9 +1177,13 @@ const getNotifications = async (req, res, next) => {
 
 const markNotificationRead = async (req, res, next) => {
   try {
+    const notificationId = Number(req.params.notificationId);
+    if (!Number.isInteger(notificationId) || notificationId <= 0) {
+      return res.status(404).json({ error: "Notification not found." });
+    }
     await db.query(
       "UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?",
-      [req.params.notificationId, req.user.id],
+      [notificationId, req.user.id],
     );
 
     return res.json({ message: "Notification marked as read." });

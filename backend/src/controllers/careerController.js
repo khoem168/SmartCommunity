@@ -176,9 +176,12 @@ const getCareerOverview = async (req, res, next) => {
 };
 
 const startCareerRoadmap = async (req, res, next) => {
+  const pathId = Number(req.body.pathId);
+  if (!Number.isInteger(pathId) || pathId <= 0) {
+    return res.status(400).json({ error: "Choose a valid career roadmap." });
+  }
   const connection = await db.getConnection();
   try {
-    const pathId = Number(req.body.pathId);
     const [paths] = await connection.query(
       "SELECT id, title FROM career_paths WHERE id = ? AND is_active = 1",
       [pathId],
@@ -213,6 +216,9 @@ const updateRoadmapStep = async (req, res, next) => {
   try {
     const roadmapId = Number(req.params.roadmapId);
     const stepId = Number(req.params.stepId);
+    if (!Number.isInteger(roadmapId) || roadmapId <= 0 || !Number.isInteger(stepId) || stepId <= 0) {
+      return res.status(404).json({ error: "Roadmap step not found." });
+    }
     const completed = Boolean(req.body.completed);
     const [rows] = await db.query(
       `SELECT ucr.id, ucr.path_id
@@ -315,9 +321,13 @@ const getCareerAssessments = async (req, res, next) => {
 
 const getCareerAssessment = async (req, res, next) => {
   try {
+    const assessmentId = Number(req.params.assessmentId);
+    if (!Number.isInteger(assessmentId) || assessmentId <= 0) {
+      return res.status(404).json({ error: "Assessment not found." });
+    }
     const [assessments] = await db.query(
       "SELECT id, slug, title, description FROM career_assessments WHERE id = ? AND is_active = 1",
-      [req.params.assessmentId],
+      [assessmentId],
     );
     if (!assessments.length) return res.status(404).json({ error: "Assessment not found." });
     const [questions] = await db.query(
@@ -346,9 +356,13 @@ const recommendationByCompetency = {
 
 const submitCareerAssessment = async (req, res, next) => {
   try {
+    const assessmentId = Number(req.params.assessmentId);
+    if (!Number.isInteger(assessmentId) || assessmentId <= 0) {
+      return res.status(404).json({ error: "Assessment not found." });
+    }
     const [assessments] = await db.query(
       "SELECT id, title FROM career_assessments WHERE id = ? AND is_active = 1",
-      [req.params.assessmentId],
+      [assessmentId],
     );
     if (!assessments.length) return res.status(404).json({ error: "Assessment not found." });
     const [questions] = await db.query(
@@ -356,6 +370,9 @@ const submitCareerAssessment = async (req, res, next) => {
        WHERE assessment_id = ? ORDER BY position`,
       [assessments[0].id],
     );
+    if (!questions.length) {
+      return res.status(400).json({ error: "This assessment has no questions configured." });
+    }
     const submittedAnswers = req.body.answers || {};
     const scored = [];
     for (const question of questions) {

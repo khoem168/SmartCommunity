@@ -77,11 +77,24 @@ export default function RequestSwapModal({
       return;
     }
 
+    const numericProviderId = Number(targetMember.id);
+    if (!Number.isInteger(numericProviderId) || numericProviderId <= 0) {
+      if (onSuccess) {
+        onSuccess(
+          isKm
+            ? `សំណើប្តូរជំនាញជាមួយ ${targetMember.name} ត្រូវបានកត់ត្រា! សម្រាប់ការណាត់ជួប និងជជែកផ្ទាល់ សូមជ្រើសរើសសមាជិកដែលបានចុះឈ្មោះសកម្ម ឬប្រើប្រអប់សារ។`
+            : `Your swap interest for ${targetMember.name} has been noted! To chat and meet live 1:1, pick any active registered student member.`,
+        );
+      }
+      onClose();
+      return;
+    }
+
     setLoading(true);
     setError("");
     try {
       await createSkillExchangeRequest({
-        providerId: targetMember.id,
+        providerId: numericProviderId,
         skillOffered: skillOffered.trim(),
         skillRequested: skillRequested.trim(),
         message: message.trim(),

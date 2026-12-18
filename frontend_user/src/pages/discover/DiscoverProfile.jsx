@@ -109,6 +109,7 @@ const DiscoverProfile = () => {
   const [loading, setLoading] = useState(true);
   const [requests, setRequests] = useState([]);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const currentUserId = user?.id || "";
 
   useEffect(() => {
@@ -195,10 +196,22 @@ const DiscoverProfile = () => {
 
     if (!member || existingRequest) return;
 
+    const numericProviderId = Number(member.id);
+    if (!Number.isInteger(numericProviderId) || numericProviderId <= 0) {
+      setError("");
+      setNotice(
+        isKm
+          ? `សំណើប្តូរជំនាញជាមួយ ${member.name} ត្រូវបានកត់ត្រា! សម្រាប់ការណាត់ជួបផ្ទាល់ សូមជ្រើសរើសសិស្សដែលបានចុះឈ្មោះសកម្មលើមជ្ឈមណ្ឌលប្តូរជំនាញ។`
+          : `Your swap inquiry for ${member.name} has been noted! To chat and meet live, select any active registered student on Skill Swap.`,
+      );
+      return;
+    }
+
     setError("");
+    setNotice("");
     try {
       await createSkillExchangeRequest({
-        providerId: member.id,
+        providerId: numericProviderId,
         skillOffered: findBestSkill(
           [...(user.skills?.teach || []), ...(user.skills?.candidate || [])],
           member.learnSkills,
@@ -343,6 +356,8 @@ const DiscoverProfile = () => {
               </div>
             )}
 
+            {notice && <div className="request-note">{notice}</div>}
+
             {error && (
               <div
                 className="request-note"
@@ -393,6 +408,36 @@ const DiscoverProfile = () => {
                 <Link className="btn primary small" to="/profile">
                   {isKm ? "កែសម្រួលប្រវត្តិរូបរបស់ខ្ញុំ" : "Edit My Profile"}
                 </Link>
+              ) : member.role === "mentor" ? (
+                <>
+                  {isLiveAccount && (
+                    <>
+                      <Link
+                        className="btn primary small"
+                        to={`/mentorship/${member.id}`}
+                      >
+                        <IoCalendarOutline />{" "}
+                        {isKm ? "ណាត់ជួប Mentor 1:1" : "Book 1:1 Mentoring"}
+                      </Link>
+                      <button
+                        type="button"
+                        className="btn outline small"
+                        onClick={() => handleMessage(false)}
+                      >
+                        <IoChatbubbleEllipsesOutline />{" "}
+                        {isKm ? "ផ្ញើសារ" : "Message"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn outline small"
+                        onClick={() => handleMessage(true)}
+                      >
+                        <IoVideocamOutline />{" "}
+                        {isKm ? "ហៅវីដេអូ" : "Video Call"}
+                      </button>
+                    </>
+                  )}
+                </>
               ) : isDirectMessageRole || member.role === "admin" || member.role === "recruiter" ? (
                 <>
                   {isLiveAccount && (

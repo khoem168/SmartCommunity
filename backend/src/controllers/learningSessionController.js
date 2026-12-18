@@ -212,12 +212,13 @@ const createLearningSession = async (req, res, next) => {
     if (title.length < 3 || title.length > 200) {
       return res.status(400).json({ error: "Title must be 3 to 200 characters." });
     }
-    const rawScheduledDate = new Date(String(req.body.scheduledTime || ""));
-    const scheduledMs = Number.isNaN(rawScheduledDate.getTime())
-      ? new Date(`${String(scheduledTime || "").replace(" ", "T")}Z`).getTime()
-      : rawScheduledDate.getTime();
-    // Allow scheduling up to 15 minutes ago (handles Cambodia UTC+7 / instant demo sessions cleanly)
-    if (!scheduledTime || Number.isNaN(scheduledMs) || scheduledMs < Date.now() - 15 * 60 * 1000) {
+    const rawScheduledStr = String(req.body.scheduledTime || "").trim();
+    const hasExplicitTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(rawScheduledStr);
+    const scheduledMs = new Date(
+      hasExplicitTz ? rawScheduledStr : `${String(scheduledTime || "").replace(" ", "T")}Z`,
+    ).getTime();
+    const graceMs = hasExplicitTz ? 15 * 60 * 1000 : 15 * 60 * 60 * 1000;
+    if (!scheduledTime || Number.isNaN(scheduledMs) || scheduledMs < Date.now() - graceMs) {
       return res.status(400).json({ error: "Choose a current or future session date and time." });
     }
     if (!allowedLevels.has(level)) {
