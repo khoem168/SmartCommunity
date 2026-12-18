@@ -283,6 +283,14 @@ const Jobs = () => {
       setError(isKm ? "ឯកសារ CV ត្រូវតែជាប្រភេទ PDF។" : "Your CV must be a PDF file.");
       return;
     }
+    if (applicationForm.resume.size > 4 * 1024 * 1024) {
+      setError(
+        isKm
+          ? "ឯកសារ CV PDF ធំពេក (លើស 4MB)។ សូមបង្រួមទំហំឱ្យតូចជាង 4MB ហើយសាកល្បងម្តងទៀត។"
+          : "Your PDF CV exceeds 4 MB. Please compress it under 4 MB and try again.",
+      );
+      return;
+    }
     try {
       setIsSubmitting(true);
       setError("");

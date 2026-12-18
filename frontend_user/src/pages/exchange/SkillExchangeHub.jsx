@@ -37,6 +37,7 @@ import { createConversation } from "../../services/messageService";
 import { getSocket } from "../../services/realtimeService";
 import RequestSwapModal from "./RequestSwapModal";
 import PostOfferModal from "./PostOfferModal";
+import { extractMeetingRoomId } from "../../utils/meetingRoom";
 import "./SkillExchangeHub.css";
 
 const formatScheduledDate = (value) => {
@@ -1485,15 +1486,13 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
                       {/* Session Action Buttons */}
                       <div className="hub-session-actions">
                         {session.meetingLink && (
-                          <a
-                            href={session.meetingLink}
-                            target="_blank"
-                            rel="noreferrer"
+                          <Link
+                            to={`/meet/${encodeURIComponent(extractMeetingRoomId(session.meetingLink))}?title=${encodeURIComponent(`${session.offeredSkill || "Skill"} ⇄ ${session.requestedSkill || "Swap"}`)}&back=${encodeURIComponent("/skill-exchange?tab=sessions")}`}
                             className="btn primary small"
                           >
                             <IoVideocamOutline />
                             {isKm ? "ចូលបន្ទប់រៀន (Video)" : "Join Meeting"}
-                          </a>
+                          </Link>
                         )}
 
                         {session.conversationId && (

@@ -17,6 +17,7 @@ import {
   uploadCompanyLogoRequest,
 } from "../../services/platformService";
 import { getSocket } from "../../services/realtimeService";
+import { resolveMediaUrl } from "../../utils/userPresentation";
 import "./InternshipDashboard.css";
 
 const emptyCompany = {
@@ -540,7 +541,7 @@ const InternshipDashboard = () => {
                   )}
                   <div className="application-links">
                     {item.resumeUrl && (
-                      <a href={item.resumeUrl} target="_blank" rel="noreferrer">
+                      <a href={resolveMediaUrl(item.resumeUrl)} target="_blank" rel="noreferrer">
                         {isKm ? "មើល CV៖ " : "View CV: "}
                         {item.resumeOriginalName || "resume.pdf"}
                       </a>

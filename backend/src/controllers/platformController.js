@@ -122,35 +122,41 @@ const getDashboard = async (req, res, next) => {
                   i.application_deadline, i.created_at,
                   COUNT(ia.id) AS applicants_count
            FROM internships i
+           LEFT JOIN company_profiles cp ON cp.id = i.company_profile_id
            LEFT JOIN internship_applications ia ON ia.internship_id = i.id
-           WHERE i.posted_by = ?
+           WHERE i.posted_by = ? OR cp.owner_id = ?
            GROUP BY i.id
            ORDER BY i.created_at DESC LIMIT 5`,
-          [userId],
+          [userId, userId],
         ),
         db.query(
-          "SELECT COUNT(*) AS total FROM internships WHERE posted_by = ? AND status = 'open'",
-          [userId],
+          `SELECT COUNT(*) AS total
+           FROM internships i
+           LEFT JOIN company_profiles cp ON cp.id = i.company_profile_id
+           WHERE (i.posted_by = ? OR cp.owner_id = ?) AND i.status = 'open'`,
+          [userId, userId],
         ),
         db.query(
           `SELECT ia.status, COUNT(*) AS count
            FROM internship_applications ia
            JOIN internships i ON i.id = ia.internship_id
-           WHERE i.posted_by = ?
+           LEFT JOIN company_profiles cp ON cp.id = i.company_profile_id
+           WHERE i.posted_by = ? OR cp.owner_id = ?
            GROUP BY ia.status`,
-          [userId],
+          [userId, userId],
         ),
         db.query(
-          `SELECT ia.id, ia.status, ia.applied_at, ia.resume_url,
+          `SELECT ia.id, ia.internship_id, ia.student_id, ia.status, ia.applied_at, ia.resume_url,
                   i.title AS internship_title,
                   student.full_name AS student_name, student.email AS student_email,
                   student.avatar_url AS student_avatar
            FROM internship_applications ia
            JOIN internships i ON i.id = ia.internship_id
+           LEFT JOIN company_profiles cp ON cp.id = i.company_profile_id
            JOIN users student ON student.id = ia.student_id
-           WHERE i.posted_by = ?
+           WHERE i.posted_by = ? OR cp.owner_id = ?
            ORDER BY ia.applied_at DESC LIMIT 6`,
-          [userId],
+          [userId, userId],
         ),
         db.query(
           `SELECT id, type, title, message, link, is_read, created_at

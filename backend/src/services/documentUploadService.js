@@ -1,7 +1,7 @@
 const crypto = require("crypto");
-const fs = require("fs/promises");
-const path = require("path");
 const { v2: cloudinary } = require("cloudinary");
+const db = require("../config/db");
+const { ensureMediaTable } = require("./imageUploadService");
 const { assertValidFileSignature } = require("../utils/fileSignature");
 
 const cloudinaryConfigured = () =>
@@ -36,26 +36,46 @@ const uploadToCloudinary = (file, folder, publicId) => {
   });
 };
 
-const uploadLocally = async (file, folder, publicId) => {
-  const relativeDirectory = path.join("uploads", folder);
-  const absoluteDirectory = path.join(__dirname, "..", "..", relativeDirectory);
-  await fs.mkdir(absoluteDirectory, { recursive: true });
-  const fileName = `${publicId}-${crypto.randomBytes(5).toString("hex")}.pdf`;
-  await fs.writeFile(path.join(absoluteDirectory, fileName), file.buffer);
-  const baseUrl = (
-    process.env.API_PUBLIC_URL ||
-    process.env.RENDER_EXTERNAL_URL ||
-    "http://localhost:4000"
-  ).replace(/\/$/, "");
-  const relativeUrl = `${relativeDirectory.replace(/\\/g, "/")}/${fileName}`;
-  return { url: `${baseUrl}/${relativeUrl}`, provider: "local" };
+// Persistent serverless-safe PDF storage inside TiDB / MySQL (works on Vercel & local — never EROFS).
+const uploadToDatabase = async (file, folder, publicId) => {
+  await ensureMediaTable();
+  const safePrefix = String(publicId || "cv")
+    .replace(/[^a-zA-Z0-9_-]/g, "")
+    .slice(0, 38) || "cv";
+  const mediaId = `${safePrefix}-${crypto.randomBytes(6).toString("hex")}.pdf`;
+  const safeFolder = String(folder || "internship-cvs")
+    .replace(/[^a-zA-Z0-9_-]/g, "")
+    .slice(0, 40) || "internship-cvs";
+
+  await db.query(
+    `INSERT INTO uploaded_media (id, folder, mime_type, byte_size, data)
+     VALUES (?, ?, 'application/pdf', ?, ?)`,
+    [mediaId, safeFolder, file.buffer.length, file.buffer],
+  );
+
+  return {
+    url: `/api/media/${mediaId}`,
+    provider: "database",
+    mediaId,
+  };
 };
 
 const uploadDocument = (file, { folder, publicId }) => {
-  assertValidFileSignature(file, "Only valid PDF files are allowed for CV uploads.");
+  // Normalize browsers that upload PDFs with generic octet-stream MIME so signature check validates %PDF-
+  const normalizedFile =
+    file &&
+    file.mimetype !== "application/pdf" &&
+    String(file.originalname || "").toLowerCase().endsWith(".pdf")
+      ? { ...file, mimetype: "application/pdf" }
+      : file;
+
+  assertValidFileSignature(
+    normalizedFile,
+    "Only valid PDF files are allowed for CV uploads.",
+  );
   return cloudinaryConfigured()
-    ? uploadToCloudinary(file, folder, publicId)
-    : uploadLocally(file, folder, publicId);
+    ? uploadToCloudinary(normalizedFile, folder, publicId)
+    : uploadToDatabase(normalizedFile, folder, publicId);
 };
 
 module.exports = { uploadDocument };

@@ -12,6 +12,7 @@ import {
   updateSkillExchangeProgressRequest,
 } from "../../services/platformService";
 import { useLanguage } from "../../context/LanguageContext";
+import { extractMeetingRoomId } from "../../utils/meetingRoom";
 import { getSocket } from "../../services/realtimeService";
 import "./Community.css";
 
@@ -197,14 +198,12 @@ const SkillExchangeDetail = () => {
               </Link>
             )}
             {exchange.meetingLink && (
-              <a
+              <Link
                 className="btn outline"
-                href={exchange.meetingLink}
-                target="_blank"
-                rel="noreferrer"
+                to={`/meet/${encodeURIComponent(extractMeetingRoomId(exchange.meetingLink))}?title=${encodeURIComponent(`${exchange.offeredSkill || "Skill"} ⇄ ${exchange.requestedSkill || "Swap"}`)}&back=${encodeURIComponent(`/community/skill-exchange/${exchange.id}`)}`}
               >
                 <IoVideocamOutline /> {isKm ? "ចូលបន្ទប់ប្រជុំ" : "Meeting"}
-              </a>
+              </Link>
             )}
           </div>
         </div>

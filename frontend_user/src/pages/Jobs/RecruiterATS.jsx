@@ -13,6 +13,8 @@ import {
   FiRefreshCw,
   FiFilter,
   FiMessageSquare,
+  FiUser,
+  FiDownload,
 } from "react-icons/fi";
 import { useLanguage } from "../../context/LanguageContext";
 import {
@@ -25,6 +27,8 @@ import {
 import { RouteLoader } from "../../components/ui/LoadingStates";
 import AntigravityField from "../../components/ui/AntigravityField";
 import UserAvatar from "../../components/ui/UserAvatar";
+import { resolveMediaUrl } from "../../utils/userPresentation";
+import { extractMeetingRoomId } from "../../utils/meetingRoom";
 import "./RecruiterATS.css";
 
 const formatDate = (dateStr, language) => {
@@ -59,8 +63,12 @@ export default function RecruiterATS({ initialView = "candidates" }) {
         setFilterJobId(urlJobId);
         setActiveView("candidates");
       });
+    } else {
+      Promise.resolve().then(() => {
+        setActiveView(initialView);
+      });
     }
-  }, [urlJobId]);
+  }, [urlJobId, initialView]);
 
   // Candidate Review Modal State
   const [selectedCandidate, setSelectedCandidate] = useState(null);
@@ -274,6 +282,49 @@ export default function RecruiterATS({ initialView = "candidates" }) {
 
         {/* VIEW 1: CANDIDATE PIPELINE (KANBAN BOARD) */}
         {activeView === "candidates" && (
+          <>
+            {filteredApps.length === 0 && (
+              <div
+                style={{
+                  margin: "18px 0 4px",
+                  padding: "20px 24px",
+                  borderRadius: "16px",
+                  border: "1px dashed rgba(148, 163, 184, 0.4)",
+                  background: "rgba(37, 99, 235, 0.04)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: "12px",
+                }}
+              >
+                <div>
+                  <strong style={{ display: "block", marginBottom: "4px" }}>
+                    {isKm
+                      ? "មិនទាន់មានបេក្ខជនដាក់ពាក្យសម្រាប់តម្រងនេះនៅឡើយទេ"
+                      : "No candidate applications yet for this selection"}
+                  </strong>
+                  <span style={{ fontSize: "0.88rem", color: "var(--soft)" }}>
+                    {isKm
+                      ? "ពេលសិស្សដាក់ពាក្យ និងភ្ជាប់ CV PDF លើការងាររបស់អ្នក បេក្ខជននឹងបង្ហាញនៅទីនេះដោយស្វ័យប្រវត្តិ។"
+                      : "As soon as students apply with their PDF CV on your job postings, they will appear here automatically."}
+                  </span>
+                </div>
+                {filterJobId !== "all" ? (
+                  <button
+                    type="button"
+                    className="btn outline small"
+                    onClick={() => setFilterJobId("all")}
+                  >
+                    {isKm ? "បង្ហាញការងារទាំងអស់" : "Show All Jobs"}
+                  </button>
+                ) : (
+                  <Link to="/jobs" className="btn outline small">
+                    {isKm ? "មើលការងារសាធារណៈ" : "View Public Jobs"}
+                  </Link>
+                )}
+              </div>
+            )}
           <section className="sc-kanban-board">
             {/* Col 1: Pending */}
             <div className="sc-kanban-col sc-col-pending">
@@ -309,9 +360,22 @@ export default function RecruiterATS({ initialView = "candidates" }) {
                     )}
                     <div className="sc-candidate-card-footer">
                       <span>{formatDate(candidate.appliedAt, language)}</span>
-                      <span className="sc-card-action-blue">
-                        {isKm ? "ពិនិត្យ CV →" : "Review CV →"}
-                      </span>
+                      <div style={{ display: "inline-flex", alignItems: "center", gap: "10px" }}>
+                        {candidate.resumeUrl && (
+                          <a
+                            href={resolveMediaUrl(candidate.resumeUrl)}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            style={{ fontSize: "0.78rem", fontWeight: 700, color: "#10b981", textDecoration: "none" }}
+                          >
+                            📄 CV
+                          </a>
+                        )}
+                        <span className="sc-card-action-blue">
+                          {isKm ? "ពិនិត្យ CV →" : "Review CV →"}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -465,6 +529,7 @@ export default function RecruiterATS({ initialView = "candidates" }) {
               </div>
             </div>
           </section>
+          </>
         )}
 
         {/* VIEW 2: JOB POSTINGS MANAGER */}
@@ -574,17 +639,27 @@ export default function RecruiterATS({ initialView = "candidates" }) {
             </div>
 
             {/* Candidate Attachments */}
-            <div className="sc-modal-section" style={{ display: "flex", gap: "12px", alignItems: "center" }}>
+            <div className="sc-modal-section" style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
               {selectedCandidate.resumeUrl && (
-                <a
-                  href={selectedCandidate.resumeUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn primary"
-                  style={{ display: "inline-flex", gap: "6px", alignItems: "center", fontSize: "0.86rem" }}
-                >
-                  <FiFileText /> {isKm ? "ទាញយក / មើល CV (PDF)" : "View Candidate CV (PDF)"}
-                </a>
+                <>
+                  <a
+                    href={resolveMediaUrl(selectedCandidate.resumeUrl)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn primary"
+                    style={{ display: "inline-flex", gap: "6px", alignItems: "center", fontSize: "0.86rem" }}
+                  >
+                    <FiFileText /> {isKm ? "បើកមើល CV (PDF)" : "View Candidate CV (PDF)"}
+                  </a>
+                  <a
+                    href={resolveMediaUrl(selectedCandidate.resumeUrl)}
+                    download={selectedCandidate.resumeOriginalName || "candidate-cv.pdf"}
+                    className="btn outline"
+                    style={{ display: "inline-flex", gap: "6px", alignItems: "center", fontSize: "0.86rem" }}
+                  >
+                    <FiDownload /> {isKm ? "ទាញយក PDF" : "Download CV"}
+                  </a>
+                </>
               )}
               {selectedCandidate.portfolioUrl && (
                 <a
@@ -598,20 +673,45 @@ export default function RecruiterATS({ initialView = "candidates" }) {
                 </a>
               )}
               {selectedCandidate.studentId && (
+                <>
+                  <Link
+                    to={`/discover/${selectedCandidate.studentId}`}
+                    className="btn outline"
+                    style={{ display: "inline-flex", gap: "6px", alignItems: "center", fontSize: "0.86rem" }}
+                  >
+                    <FiUser /> {isKm ? "មើល Profile" : "Profile"}
+                  </Link>
+                  <Link
+                    to={`/messages?userId=${selectedCandidate.studentId}&category=job_application&contextId=${selectedCandidate.id}`}
+                    className="btn outline"
+                    style={{
+                      display: "inline-flex",
+                      gap: "6px",
+                      alignItems: "center",
+                      fontSize: "0.86rem",
+                      color: "#2563eb",
+                      borderColor: "rgba(37, 99, 235, 0.35)",
+                      background: "rgba(37, 99, 235, 0.05)",
+                    }}
+                  >
+                    <FiMessageSquare /> {isKm ? "ផ្ញើសារទៅកាន់បេក្ខជន" : "Message Candidate"}
+                  </Link>
+                </>
+              )}
+              {selectedCandidate.interviewMeetingLink && (
                 <Link
-                  to={`/messages?userId=${selectedCandidate.studentId}&category=job_application&contextId=${selectedCandidate.id}`}
-                  className="btn outline"
+                  to={`/meet/${encodeURIComponent(extractMeetingRoomId(selectedCandidate.interviewMeetingLink))}?title=${encodeURIComponent(`${selectedCandidate.internshipTitle} — ${selectedCandidate.studentName}`)}&back=${encodeURIComponent("/recruiter/candidates")}`}
+                  className="btn primary"
                   style={{
                     display: "inline-flex",
                     gap: "6px",
                     alignItems: "center",
                     fontSize: "0.86rem",
-                    color: "#2563eb",
-                    borderColor: "rgba(37, 99, 235, 0.35)",
-                    background: "rgba(37, 99, 235, 0.05)",
+                    background: "#059669",
+                    borderColor: "#059669",
                   }}
                 >
-                  <FiMessageSquare /> {isKm ? "ផ្ញើសារទៅកាន់បេក្ខជន" : "Message Candidate"}
+                  <FiVideo /> {isKm ? "ចូលបន្ទប់សម្ភាសន៍" : "Join Video Interview"}
                 </Link>
               )}
             </div>
@@ -673,7 +773,7 @@ export default function RecruiterATS({ initialView = "candidates" }) {
                     type="url"
                     value={modalInterviewLink}
                     onChange={(e) => setModalInterviewLink(e.target.value)}
-                    placeholder="https://meet.jit.si/..."
+                    placeholder="https://jitsi.riot.im/..."
                     style={{ width: "100%", padding: "8px 12px", borderRadius: "10px", border: "1px solid rgba(0,0,0,0.15)" }}
                   />
                 </div>

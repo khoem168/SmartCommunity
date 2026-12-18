@@ -28,6 +28,7 @@ import {
   localizeMentorRecord,
   FEATURED_MENTORS_ROSTER,
 } from "../../utils/bilingualCatalog";
+import { extractMeetingRoomId } from "../../utils/meetingRoom";
 import "./Mentorship.css";
 
 const formatDate = (value) =>
@@ -625,14 +626,12 @@ const Mentorship = () => {
                     </p>
                   )}
                   {booking.meetingLink && booking.status === "active" && (
-                    <a
+                    <Link
                       className="btn primary small"
-                      href={booking.meetingLink}
-                      target="_blank"
-                      rel="noreferrer"
+                      to={`/meet/${encodeURIComponent(extractMeetingRoomId(booking.meetingLink))}?title=${encodeURIComponent(topicDisplay || "1:1 Mentorship")}&back=${encodeURIComponent("/mentorship")}`}
                     >
                       <IoVideocamOutline /> {t("mentorshipPage.joinMeeting")}
-                    </a>
+                    </Link>
                   )}
                   {booking.currentUserRole === "mentor" &&
                     booking.status === "pending" && (

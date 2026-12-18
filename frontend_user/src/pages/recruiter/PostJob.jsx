@@ -79,7 +79,7 @@ const PostJob = () => {
           .filter(Boolean),
       });
       setSuccess(response.message);
-      window.setTimeout(() => navigate("/applications"), 900);
+      window.setTimeout(() => navigate("/recruiter/jobs"), 900);
     } catch (err) {
       setError(err.message || "Unable to publish the internship.");
     } finally {

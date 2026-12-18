@@ -18,6 +18,8 @@ import {
 import { useLanguage } from "../../context/LanguageContext";
 import { fetchInternshipApplications } from "../../services/platformService";
 import { RouteLoader } from "../../components/ui/LoadingStates";
+import { resolveMediaUrl } from "../../utils/userPresentation";
+import { extractMeetingRoomId } from "../../utils/meetingRoom";
 import "./StudentApplicationTracker.css";
 
 const statusLabel = (t, status, isKm) => {
@@ -253,7 +255,7 @@ export default function StudentApplicationTracker() {
                     <div className="sc-app-company-wrap">
                       {app.companyLogo ? (
                         <img
-                          src={app.companyLogo}
+                          src={resolveMediaUrl(app.companyLogo)}
                           alt={app.company}
                           className="sc-app-company-logo"
                         />
@@ -351,14 +353,12 @@ export default function StudentApplicationTracker() {
                         </p>
                       </div>
                       {app.interviewMeetingLink && (
-                        <a
-                          href={app.interviewMeetingLink}
-                          target="_blank"
-                          rel="noreferrer"
+                        <Link
+                          to={`/meet/${encodeURIComponent(extractMeetingRoomId(app.interviewMeetingLink))}?title=${encodeURIComponent(`${app.internshipTitle} — ${app.company}`)}&back=${encodeURIComponent("/my-applications")}`}
                           className="sc-interview-join-btn"
                         >
                           <FiVideo /> {isKm ? "ចូលជួបសម្ភាសន៍" : "Join Interview Room"}
-                        </a>
+                        </Link>
                       )}
                     </div>
                   )}
@@ -373,7 +373,7 @@ export default function StudentApplicationTracker() {
                     <div style={{ display: "flex", gap: "14px", alignItems: "center" }}>
                       {app.resumeUrl && (
                         <a
-                          href={app.resumeUrl}
+                          href={resolveMediaUrl(app.resumeUrl)}
                           target="_blank"
                           rel="noreferrer"
                           className="sc-app-cv-link"

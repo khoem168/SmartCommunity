@@ -10,6 +10,7 @@ const {
   createNotification,
   createNotifications,
 } = require("../services/notificationDeliveryService");
+const { normalizeMeetingLink } = require("../utils/meetingLinks");
 
 const cleanUrl = (value) => {
   if (!value) return null;
@@ -401,10 +402,10 @@ const getRecruiterInternships = async (req, res, next) => {
   try {
     const [rows] = await db.query(
       `${internshipSelect}
-       WHERE i.posted_by = ?
+       WHERE i.posted_by = ? OR cp.owner_id = ? OR ? = 'admin'
        GROUP BY i.id, cp.description
        ORDER BY i.created_at DESC`,
-      [req.user.id],
+      [req.user.id, req.user.id, req.user.role],
     );
     return res.json({ internships: rows.map(formatInternship) });
   } catch (err) {
@@ -419,9 +420,11 @@ const updateInternshipStatus = async (req, res, next) => {
       return res.status(400).json({ error: "Choose open, closed, or filled." });
     }
     const [result] = await db.query(
-      `UPDATE internships SET status = ?
-       WHERE id = ? AND (posted_by = ? OR ? = 'admin')`,
-      [status, req.params.internshipId, req.user.id, req.user.role],
+      `UPDATE internships i
+       LEFT JOIN company_profiles cp ON cp.id = i.company_profile_id
+       SET i.status = ?
+       WHERE i.id = ? AND (i.posted_by = ? OR cp.owner_id = ? OR ? = 'admin')`,
+      [status, req.params.internshipId, req.user.id, req.user.id, req.user.role],
     );
     if (!result.affectedRows) return res.status(404).json({ error: "Internship not found." });
     return res.json({ message: `Internship marked ${status}.`, status });
@@ -484,7 +487,8 @@ const applyInternship = async (req, res, next) => {
         type: "internship",
         title: "New internship application",
         message: `${req.user.fullName} applied for ${internship.title}.`,
-        link: "/applications",
+        link: `/recruiter/candidates?jobId=${internship.id}`,
+        metadata: { internshipId: internship.id, applicationId: result.insertId },
       });
     }
     return res.status(201).json({
@@ -513,7 +517,7 @@ const formatStudentApplication = (row) => ({
   appliedAt: row.applied_at,
   statusUpdatedAt: row.status_updated_at || row.reviewed_at,
   interviewScheduledAt: row.interview_scheduled_at,
-  interviewMeetingLink: row.interview_meeting_link,
+  interviewMeetingLink: normalizeMeetingLink(row.interview_meeting_link) || null,
   interviewNote: row.interview_note,
   recruiterId: row.recruiter_id,
   // Note: recruiterNotes / admin_notes are STRICTLY excluded for student privacy
@@ -528,6 +532,8 @@ const formatRecruiterApplication = (row) => ({
   studentName: row.student_name,
   studentEmail: row.student_email,
   studentAvatar: row.student_avatar,
+  studentProfession: row.student_profession || null,
+  studentLocation: row.student_location || null,
   coverLetter: row.cover_letter,
   resumeUrl: row.resume_url,
   resumeOriginalName: row.resume_original_name,
@@ -537,7 +543,7 @@ const formatRecruiterApplication = (row) => ({
   appliedAt: row.applied_at,
   statusUpdatedAt: row.status_updated_at || row.reviewed_at,
   interviewScheduledAt: row.interview_scheduled_at,
-  interviewMeetingLink: row.interview_meeting_link,
+  interviewMeetingLink: normalizeMeetingLink(row.interview_meeting_link) || null,
   interviewNote: row.interview_note,
 });
 
@@ -550,13 +556,16 @@ const getInternshipApplications = async (req, res, next) => {
       const [rows] = await db.query(
         `SELECT ia.*, i.title AS internship_title, i.company,
                 student.full_name AS student_name, student.email AS student_email,
-                student.avatar_url AS student_avatar
+                student.avatar_url AS student_avatar,
+                student.profession AS student_profession,
+                student.location AS student_location
          FROM internship_applications ia
          JOIN internships i ON i.id = ia.internship_id
+         LEFT JOIN company_profiles cp ON cp.id = i.company_profile_id
          JOIN users student ON student.id = ia.student_id
-         WHERE i.posted_by = ? OR ? = 'admin'
+         WHERE i.posted_by = ? OR cp.owner_id = ? OR ? = 'admin'
          ORDER BY ia.applied_at DESC`,
-        [req.user.id, req.user.role],
+        [req.user.id, req.user.id, req.user.role],
       );
       return res.json({
         applications: rows.map(formatRecruiterApplication),
@@ -604,13 +613,14 @@ const updateApplicationStatus = async (req, res, next) => {
       return res.status(400).json({ error: "Invalid application status." });
     }
 
-    // Object-level authorization: Ensure recruiter owns the internship
+    // Object-level authorization: Ensure recruiter owns the internship or its company
     const [rows] = await db.query(
       `SELECT ia.id, ia.student_id, ia.status AS previous_status, i.title, i.company
        FROM internship_applications ia
        JOIN internships i ON i.id = ia.internship_id
-       WHERE ia.id = ? AND (i.posted_by = ? OR ? = 'admin')`,
-      [req.params.applicationId, req.user.id, req.user.role],
+       LEFT JOIN company_profiles cp ON cp.id = i.company_profile_id
+       WHERE ia.id = ? AND (i.posted_by = ? OR cp.owner_id = ? OR ? = 'admin')`,
+      [req.params.applicationId, req.user.id, req.user.id, req.user.role],
     );
     const application = rows[0];
     if (!application) {
