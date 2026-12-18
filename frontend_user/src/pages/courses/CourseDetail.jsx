@@ -30,7 +30,7 @@ import { enrichCourseRecord } from "../../utils/bilingualCatalog";
 import BakongKhqrModal from "./BakongKhqrModal";
 import "./CourseDetail.css";
 
-const PAYMENT_POLL_MS = 3000;
+const PAYMENT_POLL_MS = 4000;
 
 const LESSON_KM_MAP = {
   "Welcome and course roadmap": {

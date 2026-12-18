@@ -86,23 +86,56 @@ const checkBakongTransaction = async (qrMd5) => {
   const endpoint = baseUrl.endsWith("/v1")
     ? `${baseUrl}/check_transaction_by_md5`
     : `${baseUrl}/v1/check_transaction_by_md5`;
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${config.accessToken}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ md5: qrMd5 }),
-    signal: AbortSignal.timeout(12000),
-  });
-  const payload = await response.json().catch(() => ({}));
+
+  let response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${config.accessToken}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "User-Agent": "SmartCommunity-KHQR/1.0",
+      },
+      body: JSON.stringify({ md5: qrMd5 }),
+      signal: AbortSignal.timeout(12000),
+    });
+  } catch (err) {
+    if (err?.name === "TimeoutError" || err?.name === "AbortError") {
+      throw err;
+    }
+    const error = new Error(
+      `Unable to reach Bakong verification service (${err?.cause?.code || err?.message || "network error"}).`,
+    );
+    error.code = "BAKONG_NETWORK_ERROR";
+    throw error;
+  }
+
+  const rawText = await response.text().catch(() => "");
+  let payload = {};
+  try {
+    payload = rawText ? JSON.parse(rawText) : {};
+  } catch {
+    payload = {};
+  }
 
   if (!response.ok) {
     if (response.status === 404) return null;
+    const upstreamMsg = payload.responseMessage || payload.message || "";
     const error = new Error(
-      payload.responseMessage || payload.message || "Bakong verification failed.",
+      upstreamMsg
+        ? `Bakong verification failed (HTTP ${response.status}): ${upstreamMsg}`
+        : `Bakong verification service returned HTTP ${response.status}.`,
     );
     error.status = response.status;
+    error.code =
+      response.status === 403
+        ? "BAKONG_WAF_BLOCKED"
+        : response.status === 401
+          ? "BAKONG_UNAUTHORIZED"
+          : response.status === 429
+            ? "BAKONG_RATE_LIMITED"
+            : "BAKONG_API_ERROR";
     throw error;
   }
   if (payload.responseCode !== 0 || !payload.data?.hash) return null;

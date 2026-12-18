@@ -400,7 +400,7 @@ const verifyCoursePayment = async (req, res, next) => {
       ),
     });
   } catch (error) {
-    if (error.name === "TimeoutError") {
+    if (error.name === "TimeoutError" || error.name === "AbortError") {
       return res.status(504).json({
         error: "Bakong verification timed out. We will try again.",
       });
