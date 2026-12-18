@@ -168,6 +168,7 @@ const CourseDetail = () => {
   const [progressBusy, setProgressBusy] = useState(false);
   const [justCertified, setJustCertified] = useState(false);
   const pollRef = useRef(null);
+  const pollFailCountRef = useRef(0);
 
   useEffect(() => {
     if (!user) return undefined;
@@ -308,6 +309,7 @@ const CourseDetail = () => {
       window.clearInterval(pollRef.current);
       pollRef.current = null;
     }
+    pollFailCountRef.current = 0;
   }, []);
 
   const closePayment = () => {
@@ -362,6 +364,7 @@ const CourseDetail = () => {
         if (firstUnlocked) await selectLesson(firstUnlocked);
         return;
       }
+      pollFailCountRef.current = 0;
       setPaymentError("");
     } catch (err) {
       if (err.code === "KHQR_EXPIRED" || err.response?.status === 410) {
@@ -370,9 +373,17 @@ const CourseDetail = () => {
         setPaymentError(err.message);
         return;
       }
-      setPaymentError("Checking payment… " + err.message);
+      pollFailCountRef.current += 1;
+      // Ignore brief 1-2 poll network/WAF hiccups; only surface after 3 consecutive failures
+      if (pollFailCountRef.current >= 3) {
+        setPaymentError(
+          isKm
+            ? `កំពុងព្យាយាមផ្ទៀងផ្ទាត់ការទូទាត់ម្តងទៀត… ${err.message}`
+            : `Checking payment… ${err.message}`,
+        );
+      }
     }
-  }, [clearPolling, loadCourse, paymentId, selectLesson, selectedLessonId]);
+  }, [clearPolling, isKm, loadCourse, paymentId, selectLesson, selectedLessonId]);
 
   useEffect(() => {
     if (paymentState !== "pending" || !paymentId) return undefined;
