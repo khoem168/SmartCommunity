@@ -700,6 +700,95 @@ const notifyPaymentSuccess = (payload) =>
     })(),
   );
 
+const notifyPendingMentorApproval = async (payload = {}) => {
+  if (!telegram.isConfigured()) return { sent: 0 };
+  const {
+    applicationId,
+    fullName,
+    email,
+    professionalTitle,
+    company,
+    expertise = [],
+    req,
+  } = payload;
+  if (!applicationId) return { sent: 0 };
+  const ip = extractClientIp(req);
+  const skillsText = Array.isArray(expertise) && expertise.length
+    ? expertise.slice(0, 6).join(", ")
+    : "Mentorship";
+  const text = [
+    `🟡 <b>សំណើគណនីអ្នកណែនាំ 1:1 ថ្មី (Pending Mentor #${telegram.escapeHtml(applicationId)})</b>`,
+    ``,
+    `• ឈ្មោះ: <b>${telegram.escapeHtml(fullName || "Mentor")}</b>`,
+    `• Email: <code>${telegram.escapeHtml(email || "-")}</code>`,
+    `• មុខតំណែង: ${telegram.escapeHtml(professionalTitle || "Community Mentor")}${company ? ` @ ${telegram.escapeHtml(company)}` : ""}`,
+    `• ជំនាញ: ${telegram.escapeHtml(skillsText)}`,
+    `• IP: <code>${telegram.escapeHtml(ip)}</code> · ${formatPhnomPenhTime()}`,
+    ``,
+    `ចុចប៊ូតុងខាងក្រោមដើម្បីអនុម័តភ្លាមៗ៖`,
+  ].join("\n");
+
+  const task = sendToAllAdmins(text, {
+    reply_markup: {
+      inline_keyboard: [
+        [
+          { text: `✓ អនុម័ត Mentor #${applicationId}`, callback_data: `approve_mentor:${applicationId}` },
+          { text: `✕ បដិសេធ`, callback_data: `reject_mentor:${applicationId}` },
+        ],
+        [{ text: "🛡 បើកផ្ទាំង Admin", url: `${telegram.getPublicAppUrl()}/admin` }],
+      ],
+    },
+  }).catch(() => ({ sent: 0 }));
+
+  return Promise.race([
+    task,
+    new Promise((resolve) => setTimeout(() => resolve({ sent: 0, timedOut: true }), 3500)),
+  ]);
+};
+
+const notifyPendingCompanyApproval = async (payload = {}) => {
+  if (!telegram.isConfigured()) return { sent: 0 };
+  const {
+    companyId,
+    fullName,
+    email,
+    companyName,
+    industry,
+    location,
+    req,
+  } = payload;
+  if (!companyId) return { sent: 0 };
+  const ip = extractClientIp(req);
+  const text = [
+    `🟡 <b>សំណើគណនីក្រុមហ៊ុនថ្មី (Pending Recruiter #${telegram.escapeHtml(companyId)})</b>`,
+    ``,
+    `• ក្រុមហ៊ុន: <b>${telegram.escapeHtml(companyName || "Partner Company")}</b>`,
+    `• អ្នកតំណាង: ${telegram.escapeHtml(fullName || "Recruiter")}`,
+    `• Email: <code>${telegram.escapeHtml(email || "-")}</code>`,
+    `• វិស័យ: ${telegram.escapeHtml(industry || "Technology")} · ${telegram.escapeHtml(location || "Phnom Penh")}`,
+    `• IP: <code>${telegram.escapeHtml(ip)}</code> · ${formatPhnomPenhTime()}`,
+    ``,
+    `ចុចប៊ូតុងខាងក្រោមដើម្បីផ្ទៀងផ្ទាត់ភ្លាមៗ៖`,
+  ].join("\n");
+
+  const task = sendToAllAdmins(text, {
+    reply_markup: {
+      inline_keyboard: [
+        [
+          { text: `✓ អនុម័តក្រុមហ៊ុន #${companyId}`, callback_data: `approve_company:${companyId}` },
+          { text: `✕ បដិសេធ`, callback_data: `reject_company:${companyId}` },
+        ],
+        [{ text: "🛡 បើកផ្ទាំង Admin", url: `${telegram.getPublicAppUrl()}/admin` }],
+      ],
+    },
+  }).catch(() => ({ sent: 0 }));
+
+  return Promise.race([
+    task,
+    new Promise((resolve) => setTimeout(() => resolve({ sent: 0, timedOut: true }), 3500)),
+  ]);
+};
+
 const notifyNewUserSignup = (payload) =>
   runInBackground(
     (async () => {
@@ -900,6 +989,8 @@ module.exports = {
   pollAdminLoginApproval,
   decideAdminLoginApproval,
   notifyPaymentSuccess,
+  notifyPendingMentorApproval,
+  notifyPendingCompanyApproval,
   notifyNewUserSignup,
   createUserLinkToken,
   consumeUserLinkToken,

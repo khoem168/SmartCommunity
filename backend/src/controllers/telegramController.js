@@ -1,6 +1,7 @@
 const db = require("../config/db");
 const telegram = require("../services/telegramService");
 const security = require("../services/securityAlertService");
+const { invalidateUserCache } = require("../middleware/auth");
 
 const PUBLIC_BOT_COMMANDS = [
   { command: "start", description: "បើកផ្ទាំង Smart Community" },
@@ -1108,7 +1109,13 @@ const handleCallbackQuery = async (callbackQuery) => {
   if (action === "approve_mentor" || action === "reject_mentor") {
     const appId = Number(param);
     const approve = action === "approve_mentor";
-    const [rows] = await db.query("SELECT id, user_id, status FROM mentor_applications WHERE id = ?", [appId]);
+    const [rows] = await db.query(
+      `SELECT ma.id, ma.user_id, ma.status, ma.professional_title, u.full_name, u.email
+       FROM mentor_applications ma
+       JOIN users u ON u.id = ma.user_id
+       WHERE ma.id = ?`,
+      [appId],
+    );
     const appRow = rows[0];
     if (!appRow || appRow.status !== "pending") {
       await telegram.answerCallbackQuery(cbId, "សំណើនេះត្រូវបានពិនិត្យរួចហើយ។", true);
@@ -1119,11 +1126,14 @@ const handleCallbackQuery = async (callbackQuery) => {
       appId,
     ]);
     if (approve) {
-      await db.query("UPDATE users SET role = 'mentor' WHERE id = ? AND role != 'admin'", [appRow.user_id]);
+      await db.query("UPDATE users SET role = 'mentor', is_verified = 1 WHERE id = ? AND role != 'admin'", [
+        appRow.user_id,
+      ]);
     }
+    invalidateUserCache(appRow.user_id);
     await db.query(
       `INSERT INTO notifications (user_id, type, title, message, link)
-       VALUES (?, 'mentorship', ?, ?, '/dashboard')`,
+       VALUES (?, 'mentorship', ?, ?, '/mentorship')`,
       [
         appRow.user_id,
         approve ? "Mentor application approved" : "Mentor application update",
@@ -1132,9 +1142,42 @@ const handleCallbackQuery = async (callbackQuery) => {
           : "Your mentor application was not approved. Please update your credentials and resubmit.",
       ],
     ).catch(() => {});
-    await telegram.answerCallbackQuery(cbId, approve ? "បានអនុម័ត Mentor!" : "បានបដិសេធសំណើ Mentor");
-    const payload = await buildPendingMentorsPayload();
-    await telegram.editMessageText(chatId, messageId, payload.text, { reply_markup: payload.reply_markup });
+    security.notifyLinkedUser({
+      userId: appRow.user_id,
+      type: "mentorship",
+      title: approve ? "គណនីអ្នកណែនាំត្រូវបានអនុម័ត!" : "សំណើអ្នកណែនាំមិនត្រូវបានអនុម័ត",
+      message: approve
+        ? "គណនី Mentor របស់អ្នកបានបើកដំណើរការជាផ្លូវការលើទំព័រ Mentors ហើយ។"
+        : "សូមពិនិត្យ និងកែសម្រួលព័ត៌មានអ្នកណែនាំរបស់អ្នកម្តងទៀត។",
+      link: "/mentorship",
+    });
+    await telegram.answerCallbackQuery(
+      cbId,
+      approve ? `បានអនុម័ត Mentor ${appRow.full_name}!` : "បានបដិសេធសំណើ Mentor",
+    );
+    const decisionText = [
+      approve
+        ? `🟢 <b>បានអនុម័តអ្នកណែនាំ 1:1 (Approved Mentor #${appRow.id})</b>`
+        : `🔴 <b>បានបដិសេធសំណើអ្នកណែនាំ (Rejected Mentor #${appRow.id})</b>`,
+      ``,
+      `• ឈ្មោះ: <b>${telegram.escapeHtml(appRow.full_name)}</b>`,
+      `• Email: <code>${telegram.escapeHtml(appRow.email)}</code>`,
+      `• មុខតំណែង: ${telegram.escapeHtml(appRow.professional_title || "Community Mentor")}`,
+      `• សម្រេចដោយ: ${telegram.escapeHtml(actorLabel)}`,
+      approve ? `• ស្ថានភាព: បង្ហាញលើទំព័រ /mentorship ភ្លាមៗ` : ``,
+    ]
+      .filter(Boolean)
+      .join("\n");
+    await telegram.editMessageText(chatId, messageId, decisionText, {
+      reply_markup: {
+        inline_keyboard: [
+          [
+            { text: "📋 សំណើរង់ចាំផ្សេងទៀត", callback_data: "cmd:pending" },
+            { text: "🌐 បើក Mentors", url: appUrl("/mentorship") },
+          ],
+        ],
+      },
+    });
     return;
   }
 
@@ -1142,7 +1185,11 @@ const handleCallbackQuery = async (callbackQuery) => {
     const companyId = Number(param);
     const approve = action === "approve_company";
     const [rows] = await db.query(
-      "SELECT id, owner_id, name, verification_status FROM company_profiles WHERE id = ?",
+      `SELECT cp.id, cp.owner_id, cp.name, cp.industry, cp.verification_status,
+              u.full_name AS owner_name, u.email AS owner_email
+       FROM company_profiles cp
+       JOIN users u ON u.id = cp.owner_id
+       WHERE cp.id = ?`,
       [companyId],
     );
     const companyRow = rows[0];
@@ -1156,6 +1203,7 @@ const handleCallbackQuery = async (callbackQuery) => {
        WHERE id = ?`,
       [approve ? 1 : 0, approve ? "verified" : "rejected", companyId],
     );
+    invalidateUserCache(companyRow.owner_id);
     await db.query(
       `INSERT INTO notifications (user_id, type, title, message, link)
        VALUES (?, 'internship', ?, ?, '/dashboard')`,
@@ -1167,9 +1215,42 @@ const handleCallbackQuery = async (callbackQuery) => {
           : `${companyRow.name} was not verified yet. Please update your company details in your profile.`,
       ],
     ).catch(() => {});
-    await telegram.answerCallbackQuery(cbId, approve ? "បានផ្ទៀងផ្ទាត់ក្រុមហ៊ុន!" : "បានបដិសេធក្រុមហ៊ុន");
-    const payload = await buildPendingMentorsPayload();
-    await telegram.editMessageText(chatId, messageId, payload.text, { reply_markup: payload.reply_markup });
+    security.notifyLinkedUser({
+      userId: companyRow.owner_id,
+      type: "internship",
+      title: approve ? "គណនីក្រុមហ៊ុនត្រូវបានផ្ទៀងផ្ទាត់!" : "សំណើផ្ទៀងផ្ទាត់ក្រុមហ៊ុនមិនទាន់អនុម័ត",
+      message: approve
+        ? `${companyRow.name} ត្រូវបានអនុម័តហើយ! អ្នកអាចបង្ហោះការងារថ្មីបានភ្លាមៗ។`
+        : "សូមពិនិត្យព័ត៌មានក្រុមហ៊ុនរបស់អ្នកម្តងទៀត។",
+      link: "/post-job",
+    });
+    await telegram.answerCallbackQuery(
+      cbId,
+      approve ? `បានផ្ទៀងផ្ទាត់ ${companyRow.name}!` : "បានបដិសេធក្រុមហ៊ុន",
+    );
+    const decisionText = [
+      approve
+        ? `🟢 <b>បានផ្ទៀងផ្ទាត់ក្រុមហ៊ុន (Verified Recruiter #${companyRow.id})</b>`
+        : `🔴 <b>បានបដិសេធក្រុមហ៊ុន (Rejected Recruiter #${companyRow.id})</b>`,
+      ``,
+      `• ក្រុមហ៊ុន: <b>${telegram.escapeHtml(companyRow.name)}</b>`,
+      `• អ្នកតំណាង: ${telegram.escapeHtml(companyRow.owner_name || "-")}`,
+      `• Email: <code>${telegram.escapeHtml(companyRow.owner_email || "-")}</code>`,
+      `• សម្រេចដោយ: ${telegram.escapeHtml(actorLabel)}`,
+      approve ? `• ស្ថានភាព: អាចបង្ហោះការងារលើ /post-job បានភ្លាមៗ` : ``,
+    ]
+      .filter(Boolean)
+      .join("\n");
+    await telegram.editMessageText(chatId, messageId, decisionText, {
+      reply_markup: {
+        inline_keyboard: [
+          [
+            { text: "📋 សំណើរង់ចាំផ្សេងទៀត", callback_data: "cmd:pending" },
+            { text: "🛡 បើក Admin", url: appUrl("/admin") },
+          ],
+        ],
+      },
+    });
     return;
   }
 

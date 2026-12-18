@@ -30,10 +30,7 @@ import { useGlobleContext } from "../../context/GlobleContext";
 import AntigravityField from "../../components/ui/AntigravityField";
 import { ButtonLoader, SkeletonGrid } from "../../components/ui/LoadingStates";
 import { useLanguage } from "../../context/LanguageContext";
-import {
-  enrichInternshipRecord,
-  FEATURED_INTERNSHIPS_ROSTER,
-} from "../../utils/bilingualCatalog";
+import { enrichInternshipRecord } from "../../utils/bilingualCatalog";
 import "./Jobs.css";
 
 const formatType = (type = "") =>
@@ -120,7 +117,7 @@ const Jobs = () => {
     setError("");
     try {
       const rows = await fetchInternships();
-      setInternships(Array.isArray(rows) && rows.length > 0 ? rows : FEATURED_INTERNSHIPS_ROSTER);
+      setInternships(Array.isArray(rows) ? rows : []);
       if (user?.role === "student") {
         const response = await fetchInternshipApplications();
         setApplications(response.applications || []);

@@ -23,7 +23,7 @@ import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
 import AntigravityField from "../../components/ui/AntigravityField";
 import UserAvatar from "../../components/ui/UserAvatar";
-import { CMU_SKILL_SWAP_TEAM, localizePeerHeadline } from "../../utils/bilingualCatalog";
+import { localizePeerHeadline } from "../../utils/bilingualCatalog";
 import { ButtonLoader, SkeletonGrid } from "../../components/ui/LoadingStates";
 import {
   fetchSkillMatches,
@@ -271,11 +271,6 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
       realById.delete(currentUserId);
     }
 
-    const teamPool = CMU_SKILL_SWAP_TEAM.map((teamMember) => ({
-      ...teamMember,
-      role: "student",
-    }));
-
     const otherRealMembers = Array.from(realById.values()).map((m, idx) => ({
       ...m,
       role: "student",
@@ -285,7 +280,6 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
     return [
       ...(selfCard ? [selfCard] : []),
       ...otherRealMembers,
-      ...teamPool,
     ];
   }, [matches, allMembers, user]);
 
@@ -953,20 +947,41 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
             ) : (
               <div className="hub-empty-card glass">
                 <IoSparklesOutline className="hub-empty-icon" />
-                <h3>{isKm ? "រកមិនឃើញដៃគូដែលត្រូវគ្នានៅឡើយទេ" : "No Matching Partners Found"}</h3>
+                <h3>
+                  {effectiveMatches.length === 0
+                    ? isKm
+                      ? "មិនទាន់មានសិស្សចុះឈ្មោះប្តូរជំនាញនៅឡើយទេ"
+                      : "No Students Listed Yet"
+                    : isKm
+                      ? "រកមិនឃើញដៃគូដែលត្រូវគ្នានៅឡើយទេ"
+                      : "No Matching Partners Found"}
+                </h3>
                 <p>
-                  {isKm
-                    ? "ព្យាយាមកែសម្រួលពាក្យស្វែងរក ឬចុចប៊ូតុងខាងក្រោមដើម្បីប្រកាស ឬកែសម្រួលជំនាញរបស់អ្នកបន្ថែម។"
-                    : "Try adjusting your search filters or update your skill offer to expand compatibility."}
+                  {effectiveMatches.length === 0
+                    ? isKm
+                      ? "បង្កើតគណនីសិស្សដើម្បីបង្ហាញប្រវត្តិរូបរបស់អ្នកនៅទីនេះ និងចាប់ផ្តើមដោះដូរជំនាញជាមួយមិត្តភក្តិដោយឥតគិតថ្លៃ។"
+                      : "Create a Student account to appear on Skill Swap and start exchanging skills with peers for free."
+                    : isKm
+                      ? "ព្យាយាមកែសម្រួលពាក្យស្វែងរក ឬចុចប៊ូតុងខាងក្រោមដើម្បីប្រកាស ឬកែសម្រួលជំនាញរបស់អ្នកបន្ថែម។"
+                      : "Try adjusting your search filters or update your skill offer to expand compatibility."}
                 </p>
-                <button
-                  type="button"
-                  className="btn primary"
-                  onClick={() => setPostOfferOpen(true)}
-                >
-                  <IoAddOutline />
-                  {isKm ? "កែសម្រួលជំនាញចេះ / ចង់រៀន" : "Update Your Skills"}
-                </button>
+                {user ? (
+                  !isDirectMessageRole && (
+                    <button
+                      type="button"
+                      className="btn primary"
+                      onClick={() => setPostOfferOpen(true)}
+                    >
+                      <IoAddOutline />
+                      {isKm ? "កែសម្រួលជំនាញចេះ / ចង់រៀន" : "Update Your Skills"}
+                    </button>
+                  )
+                ) : (
+                  <Link to="/register?role=student" className="btn primary">
+                    <IoAddOutline />
+                    {isKm ? "ចុះឈ្មោះជាសិស្ស" : "Register as Student"}
+                  </Link>
+                )}
               </div>
             )}
           </section>

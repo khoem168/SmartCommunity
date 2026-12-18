@@ -17,10 +17,7 @@ import { useLanguage } from "../../context/LanguageContext";
 import { ButtonLoader, CardSkeleton } from "../../components/ui/LoadingStates";
 import AntigravityField from "../../components/ui/AntigravityField";
 import UserAvatar from "../../components/ui/UserAvatar";
-import {
-  FEATURED_MENTORS_ROSTER,
-  localizeMentorRecord,
-} from "../../utils/bilingualCatalog";
+import { localizeMentorRecord } from "../../utils/bilingualCatalog";
 import "./MentorDetail.css";
 
 const tomorrow = () => {
@@ -59,43 +56,11 @@ const MentorDetail = () => {
   const [success, setSuccess] = useState("");
 
   const loadMentor = useCallback(async () => {
-    const buildRosterFallback = (rosterMatch) => {
-      setRawMentor({
-        ...rosterMatch,
-        experienceYears: rosterMatch.experienceYears || 5,
-        availability: isKm
-          ? "ថ្ងៃចន្ទ - សុក្រ (6:00 PM - 9:00 PM ICT)"
-          : "Mon – Fri (6:00 PM – 9:00 PM ICT)",
-      });
-      setReviews([]);
-    };
-
-    // Curated roster mentors (slug IDs like "muy-kalin") resolve immediately with zero 404 console noise
-    const directRoster = FEATURED_MENTORS_ROSTER.find(
-      (m) => String(m.id).toLowerCase() === String(mentorId).toLowerCase(),
-    );
-    if (directRoster) {
-      buildRosterFallback(directRoster);
-      return;
-    }
-
-    try {
-      const response = await fetchMentorDetail(mentorId);
-      setRawMentor(response.mentor);
-      const dbReviews = Array.isArray(response.reviews) ? response.reviews : [];
-      setReviews(dbReviews);
-    } catch (err) {
-      const rosterMatch =
-        FEATURED_MENTORS_ROSTER[
-          Math.abs(Number(mentorId) || 0) % FEATURED_MENTORS_ROSTER.length
-        ];
-      if (rosterMatch) {
-        buildRosterFallback(rosterMatch);
-      } else {
-        throw err;
-      }
-    }
-  }, [isKm, mentorId]);
+    const response = await fetchMentorDetail(mentorId);
+    setRawMentor(response.mentor);
+    const dbReviews = Array.isArray(response.reviews) ? response.reviews : [];
+    setReviews(dbReviews);
+  }, [mentorId]);
 
   useEffect(() => {
     let active = true;

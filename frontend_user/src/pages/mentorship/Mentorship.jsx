@@ -26,10 +26,7 @@ import { ButtonLoader, SkeletonGrid } from "../../components/ui/LoadingStates";
 import { useLanguage } from "../../context/LanguageContext";
 import AntigravityField from "../../components/ui/AntigravityField";
 import UserAvatar from "../../components/ui/UserAvatar";
-import {
-  localizeMentorRecord,
-  FEATURED_MENTORS_ROSTER,
-} from "../../utils/bilingualCatalog";
+import { localizeMentorRecord } from "../../utils/bilingualCatalog";
 import { extractMeetingRoomId } from "../../utils/meetingRoom";
 import "./Mentorship.css";
 
@@ -135,24 +132,10 @@ const Mentorship = () => {
         ? dbList.filter((m) => Number(m.id) !== Number(user.id))
         : dbList;
 
-      const normalizeMentorName = (val) =>
-        String(val || "")
-          .replace(/\s+/g, "")
-          .toUpperCase();
-      const merged = [
+      setMentors([
         ...(selfMentorCard ? [selfMentorCard] : []),
         ...otherDbMentors,
-        ...FEATURED_MENTORS_ROSTER.filter(
-          (f) =>
-            !dbList.some(
-              (m) =>
-                String(m.id) === String(f.id) ||
-                normalizeMentorName(m.name || m.full_name) ===
-                  normalizeMentorName(f.name),
-            ),
-        ),
-      ];
-      setMentors(merged);
+      ]);
     } catch (err) {
       setError(err.message || "Unable to load mentorship information.");
     } finally {

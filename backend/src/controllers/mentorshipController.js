@@ -1,5 +1,6 @@
 const db = require("../config/db");
 const { createNotification } = require("../services/notificationDeliveryService");
+const securityAlerts = require("../services/securityAlertService");
 const {
   mentorshipMeetingLink,
   normalizeMeetingLink,
@@ -174,13 +175,14 @@ const submitMentorApplication = async (req, res, next) => {
       return res.status(409).json({ error: "Your account is already a verified mentor." });
     }
 
-    await db.query(
+    const [appResult] = await db.query(
       `INSERT INTO mentor_applications
        (user_id, professional_title, company, expertise, experience_years,
         motivation, linkedin_url, availability, status, rejection_reason,
         reviewed_by, reviewed_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', NULL, NULL, NULL)
-       ON DUPLICATE KEY UPDATE professional_title = VALUES(professional_title),
+       ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id),
+         professional_title = VALUES(professional_title),
          company = VALUES(company), expertise = VALUES(expertise),
          experience_years = VALUES(experience_years), motivation = VALUES(motivation),
          linkedin_url = VALUES(linkedin_url), availability = VALUES(availability),
@@ -218,6 +220,16 @@ const submitMentorApplication = async (req, res, next) => {
        FROM users WHERE role = 'admin' AND is_active = 1`,
       [`${req.user.fullName} submitted a mentor application.`],
     );
+    await securityAlerts.notifyPendingMentorApproval({
+      applicationId: appResult.insertId,
+      userId: req.user.id,
+      fullName: req.user.fullName,
+      email: req.user.email,
+      professionalTitle: professionalTitle.slice(0, 150),
+      company: String(req.body.company || "").trim().slice(0, 150) || null,
+      expertise,
+      req,
+    });
     return res.status(201).json({
       message: "Mentor application submitted for administrator review.",
       status: "pending",

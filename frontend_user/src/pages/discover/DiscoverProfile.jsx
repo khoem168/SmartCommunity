@@ -16,11 +16,7 @@ import {
   fetchSkillExchanges,
 } from "../../services/platformService";
 import { createConversation } from "../../services/messageService";
-import {
-  CMU_SKILL_SWAP_TEAM,
-  FEATURED_MENTORS_ROSTER,
-  localizePeerHeadline,
-} from "../../utils/bilingualCatalog";
+import { localizePeerHeadline } from "../../utils/bilingualCatalog";
 import MemberAvatar from "./MemberAvatar";
 import { presentMember } from "./memberPresentation";
 import "./Discover.css";
@@ -154,12 +150,6 @@ const DiscoverProfile = () => {
     const found =
       directMember ||
       rawMembers.find((item) => String(item.id) === String(memberId)) ||
-      CMU_SKILL_SWAP_TEAM.find(
-        (item) => String(item.id) === String(memberId),
-      ) ||
-      FEATURED_MENTORS_ROSTER.find(
-        (item) => String(item.id) === String(memberId),
-      ) ||
       null;
     return found ? normalizeMember(found, isKm) : null;
   }, [directMember, isKm, memberId, rawMembers]);

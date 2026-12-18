@@ -350,44 +350,54 @@ const register = async (req, res, next) => {
       ],
     );
 
+    let mentorApplicationId = null;
+    let mentorAppTitle = null;
+    let mentorAppExpertise = [];
     if (requestedRole === "mentor") {
       const expertise = Array.from(
         new Set([...mentorExpertiseList, ...teachList, ...candidateList]),
       );
-      await db.query(
+      mentorAppExpertise = expertise.length ? expertise : ["Mentorship"];
+      mentorAppTitle = String(mentorTitle || jobTitle || experienceLevel || "Community Mentor").slice(0, 150);
+      const [mentorAppResult] = await db.query(
         `INSERT INTO mentor_applications
          (user_id, professional_title, company, expertise, experience_years,
           motivation, availability, status)
          VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')`,
         [
           result.insertId,
-          String(mentorTitle || jobTitle || experienceLevel || "Community Mentor").slice(0, 150),
+          mentorAppTitle,
           recruiterCompany || null,
-          JSON.stringify(expertise.length ? expertise : ["Mentorship"]),
+          JSON.stringify(mentorAppExpertise),
           parsedExpYears,
           String(bio || "I would like to support community learners.").slice(0, 2000),
           String(availability || "Flexible schedule").slice(0, 150),
         ],
       );
+      mentorApplicationId = mentorAppResult.insertId;
     }
 
+    let companyId = null;
+    let resolvedCompanyName = null;
+    let resolvedCompanyIndustry = null;
     if (requestedRole === "recruiter") {
-      const companyName = String(recruiterCompany || `${fullName}'s Company`).trim().slice(0, 150);
-      const companyIndustry = String(req.body.companyIndustry || req.body.industry || "Technology").trim().slice(0, 120) || "Technology";
-      await db.query(
+      resolvedCompanyName = String(recruiterCompany || `${fullName}'s Company`).trim().slice(0, 150);
+      resolvedCompanyIndustry = String(req.body.companyIndustry || req.body.industry || "Technology").trim().slice(0, 120) || "Technology";
+      const [companyResult] = await db.query(
         `INSERT INTO company_profiles
          (owner_id, name, description, industry, contact_email, location, is_verified, verification_status)
          VALUES (?, ?, ?, ?, ?, ?, 0, 'pending')
-         ON DUPLICATE KEY UPDATE name = VALUES(name)`,
+         ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id), name = VALUES(name)`,
         [
           result.insertId,
-          companyName,
+          resolvedCompanyName,
           bio || "Partner company offering internship and career opportunities.",
-          companyIndustry,
+          resolvedCompanyIndustry,
           email,
           location || "Phnom Penh, Cambodia",
         ],
       );
+      companyId = companyResult.insertId;
     }
 
     const onboardingStatus =
@@ -395,12 +405,36 @@ const register = async (req, res, next) => {
         ? "pending_verification"
         : "active";
 
-    securityAlerts.notifyNewUserSignup({
-      fullName: String(fullName).trim(),
-      email,
-      role: requestedRole,
-      req,
-    });
+    if (requestedRole === "mentor" && mentorApplicationId) {
+      await securityAlerts.notifyPendingMentorApproval({
+        applicationId: mentorApplicationId,
+        userId: result.insertId,
+        fullName: String(fullName).trim(),
+        email,
+        professionalTitle: mentorAppTitle,
+        company: recruiterCompany || null,
+        expertise: mentorAppExpertise,
+        req,
+      });
+    } else if (requestedRole === "recruiter" && companyId) {
+      await securityAlerts.notifyPendingCompanyApproval({
+        companyId,
+        userId: result.insertId,
+        fullName: String(fullName).trim(),
+        email,
+        companyName: resolvedCompanyName,
+        industry: resolvedCompanyIndustry,
+        location: location || "Phnom Penh, Cambodia",
+        req,
+      });
+    } else {
+      securityAlerts.notifyNewUserSignup({
+        fullName: String(fullName).trim(),
+        email,
+        role: requestedRole,
+        req,
+      });
+    }
 
     if (!verificationRequired) {
       const [createdRows] = await db.query(
