@@ -45,7 +45,7 @@ const SETTING_META = {
 };
 
 const APPROVAL_TTL_SECONDS = 300; // 5 minutes
-const CACHE_TTL_MS = 5000;
+const CACHE_TTL_MS = 60_000; // 60s in-memory cache (invalidated immediately on mutations)
 
 let tablesReadyPromise = null;
 let settingsCache = { data: null, expiresAt: 0 };
@@ -85,112 +85,109 @@ const formatPhnomPenhTime = (date = new Date()) => {
 const ensureSecurityTables = async () => {
   if (!tablesReadyPromise) {
     tablesReadyPromise = (async () => {
-      await db.query(`
-        CREATE TABLE IF NOT EXISTS security_events (
-          id bigint NOT NULL AUTO_INCREMENT,
-          event_type varchar(64) NOT NULL,
-          severity enum('info','warning','critical') NOT NULL DEFAULT 'warning',
-          ip_address varchar(64) DEFAULT NULL,
-          user_id int(11) DEFAULT NULL,
-          email varchar(255) DEFAULT NULL,
-          request_path varchar(255) DEFAULT NULL,
-          user_agent varchar(255) DEFAULT NULL,
-          details_json text DEFAULT NULL,
-          telegram_sent tinyint(1) NOT NULL DEFAULT 0,
-          created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          PRIMARY KEY (id),
-          KEY idx_sec_created (created_at),
-          KEY idx_sec_type_ip (event_type, ip_address)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
-      `);
+      await Promise.all([
+        db.query(`
+          CREATE TABLE IF NOT EXISTS security_events (
+            id bigint NOT NULL AUTO_INCREMENT,
+            event_type varchar(64) NOT NULL,
+            severity enum('info','warning','critical') NOT NULL DEFAULT 'warning',
+            ip_address varchar(64) DEFAULT NULL,
+            user_id int(11) DEFAULT NULL,
+            email varchar(255) DEFAULT NULL,
+            request_path varchar(255) DEFAULT NULL,
+            user_agent varchar(255) DEFAULT NULL,
+            details_json text DEFAULT NULL,
+            telegram_sent tinyint(1) NOT NULL DEFAULT 0,
+            created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            KEY idx_sec_created (created_at),
+            KEY idx_sec_type_ip (event_type, ip_address)
+          ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+        `),
+        db.query(`
+          CREATE TABLE IF NOT EXISTS blocked_ips (
+            ip_address varchar(64) NOT NULL,
+            reason varchar(255) DEFAULT NULL,
+            blocked_by varchar(120) DEFAULT 'telegram-admin',
+            expires_at datetime DEFAULT NULL,
+            created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (ip_address),
+            KEY idx_blocked_expires (expires_at)
+          ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+        `),
+        db.query(`
+          CREATE TABLE IF NOT EXISTS telegram_alert_settings (
+            setting_key varchar(64) NOT NULL,
+            enabled tinyint(1) NOT NULL DEFAULT 1,
+            updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (setting_key)
+          ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+        `),
+        db.query(`
+          CREATE TABLE IF NOT EXISTS telegram_admin_chats (
+            chat_id varchar(64) NOT NULL,
+            username varchar(120) DEFAULT NULL,
+            first_name varchar(120) DEFAULT NULL,
+            is_active tinyint(1) NOT NULL DEFAULT 1,
+            created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (chat_id)
+          ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+        `),
+        db.query(`
+          CREATE TABLE IF NOT EXISTS admin_login_approvals (
+            id bigint NOT NULL AUTO_INCREMENT,
+            token_hash char(64) NOT NULL,
+            user_id int(11) NOT NULL,
+            email varchar(255) NOT NULL,
+            ip_address varchar(64) DEFAULT NULL,
+            user_agent varchar(255) DEFAULT NULL,
+            device_label varchar(120) DEFAULT NULL,
+            device_id varchar(120) DEFAULT NULL,
+            remember_me tinyint(1) NOT NULL DEFAULT 0,
+            status enum('pending','approved','denied','consumed','expired') NOT NULL DEFAULT 'pending',
+            telegram_message_id bigint DEFAULT NULL,
+            decided_by varchar(120) DEFAULT NULL,
+            expires_at datetime NOT NULL,
+            decided_at datetime DEFAULT NULL,
+            created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY uq_admin_approval_hash (token_hash),
+            KEY idx_admin_approval_status (status, expires_at)
+          ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+        `),
+        db.query(`
+          CREATE TABLE IF NOT EXISTS telegram_user_links (
+            user_id int(11) NOT NULL,
+            chat_id varchar(64) NOT NULL,
+            username varchar(120) DEFAULT NULL,
+            first_name varchar(120) DEFAULT NULL,
+            notifications_enabled tinyint(1) NOT NULL DEFAULT 1,
+            linked_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (user_id),
+            UNIQUE KEY uq_tg_user_chat (chat_id)
+          ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+        `),
+        db.query(`
+          CREATE TABLE IF NOT EXISTS telegram_link_tokens (
+            token_hash char(64) NOT NULL,
+            user_id int(11) NOT NULL,
+            expires_at datetime NOT NULL,
+            created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (token_hash),
+            KEY idx_tg_link_user (user_id),
+            KEY idx_tg_link_exp (expires_at)
+          ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+        `),
+      ]);
 
-      await db.query(`
-        CREATE TABLE IF NOT EXISTS blocked_ips (
-          ip_address varchar(64) NOT NULL,
-          reason varchar(255) DEFAULT NULL,
-          blocked_by varchar(120) DEFAULT 'telegram-admin',
-          expires_at datetime DEFAULT NULL,
-          created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          PRIMARY KEY (ip_address),
-          KEY idx_blocked_expires (expires_at)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
-      `);
-
-      await db.query(`
-        CREATE TABLE IF NOT EXISTS telegram_alert_settings (
-          setting_key varchar(64) NOT NULL,
-          enabled tinyint(1) NOT NULL DEFAULT 1,
-          updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-          PRIMARY KEY (setting_key)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
-      `);
-
-      await db.query(`
-        CREATE TABLE IF NOT EXISTS telegram_admin_chats (
-          chat_id varchar(64) NOT NULL,
-          username varchar(120) DEFAULT NULL,
-          first_name varchar(120) DEFAULT NULL,
-          is_active tinyint(1) NOT NULL DEFAULT 1,
-          created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          PRIMARY KEY (chat_id)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
-      `);
-
-      await db.query(`
-        CREATE TABLE IF NOT EXISTS admin_login_approvals (
-          id bigint NOT NULL AUTO_INCREMENT,
-          token_hash char(64) NOT NULL,
-          user_id int(11) NOT NULL,
-          email varchar(255) NOT NULL,
-          ip_address varchar(64) DEFAULT NULL,
-          user_agent varchar(255) DEFAULT NULL,
-          device_label varchar(120) DEFAULT NULL,
-          device_id varchar(120) DEFAULT NULL,
-          remember_me tinyint(1) NOT NULL DEFAULT 0,
-          status enum('pending','approved','denied','consumed','expired') NOT NULL DEFAULT 'pending',
-          telegram_message_id bigint DEFAULT NULL,
-          decided_by varchar(120) DEFAULT NULL,
-          expires_at datetime NOT NULL,
-          decided_at datetime DEFAULT NULL,
-          created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          PRIMARY KEY (id),
-          UNIQUE KEY uq_admin_approval_hash (token_hash),
-          KEY idx_admin_approval_status (status, expires_at)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
-      `);
-
-      await db.query(`
-        CREATE TABLE IF NOT EXISTS telegram_user_links (
-          user_id int(11) NOT NULL,
-          chat_id varchar(64) NOT NULL,
-          username varchar(120) DEFAULT NULL,
-          first_name varchar(120) DEFAULT NULL,
-          notifications_enabled tinyint(1) NOT NULL DEFAULT 1,
-          linked_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-          PRIMARY KEY (user_id),
-          UNIQUE KEY uq_tg_user_chat (chat_id)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
-      `);
-
-      await db.query(`
-        CREATE TABLE IF NOT EXISTS telegram_link_tokens (
-          token_hash char(64) NOT NULL,
-          user_id int(11) NOT NULL,
-          expires_at datetime NOT NULL,
-          created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          PRIMARY KEY (token_hash),
-          KEY idx_tg_link_user (user_id),
-          KEY idx_tg_link_exp (expires_at)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
-      `);
-
-      for (const [key, enabled] of Object.entries(DEFAULT_SETTINGS)) {
-        await db.query(
-          `INSERT IGNORE INTO telegram_alert_settings (setting_key, enabled) VALUES (?, ?)`,
-          [key, enabled ? 1 : 0],
-        );
-      }
+      const entries = Object.entries(DEFAULT_SETTINGS);
+      const placeholders = entries.map(() => "(?, ?)").join(", ");
+      const values = entries.flatMap(([key, enabled]) => [key, enabled ? 1 : 0]);
+      await db.query(
+        `INSERT IGNORE INTO telegram_alert_settings (setting_key, enabled) VALUES ${placeholders}`,
+        values,
+      );
     })().catch((err) => {
       tablesReadyPromise = null;
       throw err;
@@ -205,10 +202,21 @@ const getSettings = async () => {
     return settingsCache.data;
   }
   try {
-    await ensureSecurityTables();
-    const [rows] = await db.query(
-      "SELECT setting_key, enabled FROM telegram_alert_settings",
-    );
+    let rows;
+    try {
+      [rows] = await db.query(
+        "SELECT setting_key, enabled FROM telegram_alert_settings",
+      );
+    } catch (queryErr) {
+      if (queryErr?.code === "ER_NO_SUCH_TABLE" || queryErr?.errno === 1146) {
+        await ensureSecurityTables();
+        [rows] = await db.query(
+          "SELECT setting_key, enabled FROM telegram_alert_settings",
+        );
+      } else {
+        throw queryErr;
+      }
+    }
     const merged = { ...DEFAULT_SETTINGS };
     for (const row of rows) {
       if (row.setting_key in DEFAULT_SETTINGS) {
@@ -297,10 +305,21 @@ const isIpBlocked = async (ip) => {
   const now = Date.now();
   if (!blockedIpsCache.set || now >= blockedIpsCache.expiresAt) {
     try {
-      await ensureSecurityTables();
-      const [rows] = await db.query(
-        "SELECT ip_address FROM blocked_ips WHERE expires_at IS NULL OR expires_at > NOW()",
-      );
+      let rows;
+      try {
+        [rows] = await db.query(
+          "SELECT ip_address FROM blocked_ips WHERE expires_at IS NULL OR expires_at > NOW()",
+        );
+      } catch (queryErr) {
+        if (queryErr?.code === "ER_NO_SUCH_TABLE" || queryErr?.errno === 1146) {
+          await ensureSecurityTables();
+          [rows] = await db.query(
+            "SELECT ip_address FROM blocked_ips WHERE expires_at IS NULL OR expires_at > NOW()",
+          );
+        } else {
+          throw queryErr;
+        }
+      }
       blockedIpsCache = {
         set: new Set(rows.map((r) => String(r.ip_address))),
         expiresAt: now + CACHE_TTL_MS,

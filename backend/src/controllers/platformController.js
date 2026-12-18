@@ -65,26 +65,37 @@ const toMysqlDateTime = (value) => {
   return date.toISOString().slice(0, 19).replace("T", " ");
 };
 
+let statsCache = { data: null, expiresAt: 0 };
+
 const getStats = async (req, res, next) => {
   try {
-    const [users, mentors, courses, internships, exchanges] = await Promise.all([
-      countTable("users", "is_active = 1"),
-      countTable(
-        "users",
-        "role = 'mentor' AND is_active = 1 AND NOT EXISTS (SELECT 1 FROM mentor_applications ma_unv WHERE ma_unv.user_id = users.id AND ma_unv.status <> 'approved')",
-      ),
-      countTable("courses", "is_published = 1"),
-      countTable("internships", "status = 'open'"),
-      countTable("skill_exchanges", "status IN ('pending', 'accepted')"),
-    ]);
+    const now = Date.now();
+    if (statsCache.data && now < statsCache.expiresAt) {
+      res.setHeader("Cache-Control", "public, max-age=20, stale-while-revalidate=60");
+      return res.json(statsCache.data);
+    }
 
-    return res.json({
-      users,
-      mentors,
-      courses,
-      jobs: internships,
-      skillExchanges: exchanges,
-    });
+    const [[row]] = await db.query(
+      `SELECT
+        (SELECT COUNT(*) FROM users WHERE is_active = 1) AS users,
+        (SELECT COUNT(*) FROM users
+         WHERE role = 'mentor' AND is_active = 1
+           AND NOT EXISTS (SELECT 1 FROM mentor_applications ma_unv WHERE ma_unv.user_id = users.id AND ma_unv.status <> 'approved')) AS mentors,
+        (SELECT COUNT(*) FROM courses WHERE is_published = 1) AS courses,
+        (SELECT COUNT(*) FROM internships WHERE status = 'open') AS jobs,
+        (SELECT COUNT(*) FROM skill_exchanges WHERE status IN ('pending', 'accepted')) AS skillExchanges`,
+    );
+
+    const payload = {
+      users: Number(row?.users || 0),
+      mentors: Number(row?.mentors || 0),
+      courses: Number(row?.courses || 0),
+      jobs: Number(row?.jobs || 0),
+      skillExchanges: Number(row?.skillExchanges || 0),
+    };
+    statsCache = { data: payload, expiresAt: now + 30_000 };
+    res.setHeader("Cache-Control", "public, max-age=20, stale-while-revalidate=60");
+    return res.json(payload);
   } catch (err) {
     return next(err);
   }

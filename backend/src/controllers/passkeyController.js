@@ -18,15 +18,102 @@ const JWT_ISSUER = process.env.JWT_ISSUER || "smart-community-api";
 const CHALLENGE_AUDIENCE = `${process.env.JWT_AUDIENCE || "smart-community-web"}:passkey`;
 const RP_NAME = "Smart Community";
 
-// The site's own address decides where passkeys work. APP_URL is the public
-// site; PASSKEY_RP_ID / PASSKEY_ORIGINS override it when needed.
-const relyingParty = () => {
-  const appUrl = new URL(process.env.APP_URL || "http://localhost:5173");
-  const origins = (process.env.PASSKEY_ORIGINS || appUrl.origin)
+// Resolve WebAuthn relying-party ID and allowed origins dynamically so passkeys
+// work cleanly on custom domains (www.smartcommunity.dev / smartcommunity.dev),
+// Vercel preview/production URLs, and localhost without hardcoding one hostname.
+const TRUSTED_PASSKEY_APEX_DOMAINS = [
+  "smartcommunity.dev",
+  "smartcommunity-one.vercel.app",
+];
+
+const parseSafeUrl = (raw) => {
+  if (!raw) return null;
+  try {
+    return new URL(String(raw).trim());
+  } catch {
+    return null;
+  }
+};
+
+const relyingParty = (req = null) => {
+  const configuredOrigins = (
+    process.env.PASSKEY_ORIGINS ||
+    process.env.CLIENT_URL ||
+    process.env.APP_URL ||
+    "http://localhost:5173"
+  )
     .split(",")
-    .map((value) => value.trim())
+    .map((value) => parseSafeUrl(value)?.origin)
     .filter(Boolean);
-  return { rpID: process.env.PASSKEY_RP_ID || appUrl.hostname, origins };
+
+  if (process.env.APP_URL) {
+    const appOrigin = parseSafeUrl(process.env.APP_URL)?.origin;
+    if (appOrigin) configuredOrigins.push(appOrigin);
+  }
+  if (process.env.VERCEL_URL) {
+    configuredOrigins.push(`https://${process.env.VERCEL_URL}`);
+  }
+  configuredOrigins.push(
+    "https://www.smartcommunity.dev",
+    "https://smartcommunity.dev",
+    "https://smartcommunity-one.vercel.app",
+  );
+
+  const uniqueOrigins = [...new Set(configuredOrigins)];
+
+  // Determine the browser's actual request origin / hostname
+  const headerOrigin = parseSafeUrl(req?.headers?.origin);
+  const forwardedHost = String(
+    req?.headers?.["x-forwarded-host"] || req?.headers?.host || "",
+  )
+    .split(",")[0]
+    .trim()
+    .toLowerCase()
+    .replace(/:\d+$/, "");
+  const requestHost = (headerOrigin?.hostname || forwardedHost || "").toLowerCase();
+
+  // Pick a valid RP ID matching the browser's current domain
+  const envRpId = String(process.env.PASSKEY_RP_ID || "").trim().toLowerCase();
+  let rpID = "";
+
+  if (requestHost) {
+    // 1. If explicit PASSKEY_RP_ID matches the active host (exact or parent domain), honor it
+    if (envRpId && (requestHost === envRpId || requestHost.endsWith(`.${envRpId}`))) {
+      rpID = envRpId;
+    } else if (requestHost === "localhost" || requestHost === "127.0.0.1") {
+      rpID = "localhost";
+      if (headerOrigin?.origin) uniqueOrigins.push(headerOrigin.origin);
+    } else {
+      // 2. Match trusted apex domain (so www.smartcommunity.dev -> rpID "smartcommunity.dev")
+      const matchedApex = TRUSTED_PASSKEY_APEX_DOMAINS.find(
+        (apex) => requestHost === apex || requestHost.endsWith(`.${apex}`),
+      );
+      if (matchedApex) {
+        rpID = matchedApex;
+        if (headerOrigin?.origin) uniqueOrigins.push(headerOrigin.origin);
+      } else {
+        // 3. Match any configured origin host (e.g., custom preview domain in CLIENT_URL / PASSKEY_ORIGINS)
+        const matchedConfigured = uniqueOrigins.find((origin) => {
+          const h = parseSafeUrl(origin)?.hostname?.toLowerCase();
+          return h && (requestHost === h || requestHost.endsWith(`.${h}`));
+        });
+        if (matchedConfigured) {
+          rpID = parseSafeUrl(matchedConfigured).hostname.toLowerCase();
+          if (headerOrigin?.origin) uniqueOrigins.push(headerOrigin.origin);
+        }
+      }
+    }
+  }
+
+  if (!rpID) {
+    const fallbackUrl = parseSafeUrl(process.env.APP_URL) || parseSafeUrl("https://www.smartcommunity.dev");
+    rpID = envRpId || fallbackUrl.hostname;
+  }
+
+  return {
+    rpID,
+    origins: [...new Set(uniqueOrigins)],
+  };
 };
 
 const toBase64Url = (bytes) => Buffer.from(bytes).toString("base64url");
@@ -64,7 +151,7 @@ const listCredentials = async (userId) => {
 
 const registrationOptions = async (req, res, next) => {
   try {
-    const { rpID } = relyingParty();
+    const { rpID } = relyingParty(req);
     const existing = await listCredentials(req.user.id);
     const options = await generateRegistrationOptions({
       rpName: RP_NAME,
@@ -91,7 +178,7 @@ const registrationVerify = async (req, res, next) => {
     if (!challenge || challenge.sub !== String(req.user.id)) {
       return res.status(400).json({ error: "This step expired. Try adding the passkey again.", code: "PASSKEY_CHALLENGE_EXPIRED" });
     }
-    const { rpID, origins } = relyingParty();
+    const { rpID, origins } = relyingParty(req);
     let verification;
     try {
       verification = await verifyRegistrationResponse({
@@ -163,7 +250,7 @@ const remove = async (req, res, next) => {
 // does not even type an email.
 const loginOptions = async (req, res, next) => {
   try {
-    const { rpID } = relyingParty();
+    const { rpID } = relyingParty(req);
     const options = await generateAuthenticationOptions({ rpID, userVerification: "required" });
     return res.json({
       options,
@@ -185,7 +272,7 @@ const makeLoginVerify = ({ buildAuthResponse, userColumns }) => async (req, res,
     if (!stored) {
       return res.status(401).json({ error: "This passkey is not registered on Smart Community.", code: "PASSKEY_UNKNOWN" });
     }
-    const { rpID, origins } = relyingParty();
+    const { rpID, origins } = relyingParty(req);
     let verification;
     try {
       verification = await verifyAuthenticationResponse({

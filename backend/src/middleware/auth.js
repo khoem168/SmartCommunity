@@ -11,6 +11,35 @@ const selectUser = `
   WHERE id = ? AND is_active = 1
 `;
 
+const USER_CACHE_TTL_MS = 12_000;
+const userCache = new Map();
+
+const loadAuthUser = async (userId) => {
+  const key = String(userId);
+  const now = Date.now();
+  const cached = userCache.get(key);
+  if (cached && now < cached.expiresAt) {
+    return cached.user;
+  }
+  const [rows] = await db.query(selectUser, [userId]);
+  const user = sanitizeUser(rows[0]);
+  if (user) {
+    if (userCache.size > 400) userCache.clear();
+    userCache.set(key, { user, expiresAt: now + USER_CACHE_TTL_MS });
+  } else {
+    userCache.delete(key);
+  }
+  return user;
+};
+
+const invalidateUserCache = (userId) => {
+  if (userId === undefined || userId === null) {
+    userCache.clear();
+  } else {
+    userCache.delete(String(userId));
+  }
+};
+
 const requireAuth = async (req, res, next) => {
   try {
     const header = req.headers.authorization || "";
@@ -21,8 +50,7 @@ const requireAuth = async (req, res, next) => {
       return res.status(401).json({ error: "Please login to continue." });
     }
 
-    const [rows] = await db.query(selectUser, [payload.sub]);
-    const user = sanitizeUser(rows[0]);
+    const user = await loadAuthUser(payload.sub);
 
     if (!user) {
       return res.status(401).json({ error: "Your account could not be found." });
@@ -42,8 +70,7 @@ const optionalAuth = async (req, res, next) => {
     if (!token) return next();
     const payload = verifyToken(token);
     if (!payload?.sub) return next();
-    const [rows] = await db.query(selectUser, [payload.sub]);
-    req.user = sanitizeUser(rows[0]) || null;
+    req.user = (await loadAuthUser(payload.sub)) || null;
     return next();
   } catch {
     return next();
@@ -120,6 +147,7 @@ const requireVerifiedMentor = async (req, res, next) => {
 };
 
 module.exports = {
+  invalidateUserCache,
   optionalAuth,
   requireAuth,
   requireRole,

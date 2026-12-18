@@ -49,19 +49,18 @@ const getCourses = async (req, res, next) => {
     const userId = req.user?.id || 0;
     const [rows] = await db.query(
       `SELECT c.*,
-              COUNT(DISTINCT l.id) AS lesson_count,
-              SUM(CASE WHEN l.is_preview = 1 THEN 1 ELSE 0 END) AS preview_count,
-              MAX(CASE WHEN e.id IS NOT NULL THEN 1 ELSE 0 END) AS is_enrolled,
-              COALESCE(MAX(e.progress_percent), 0) AS progress_percent
+              (SELECT COUNT(*) FROM course_lessons l WHERE l.course_id = c.id) AS lesson_count,
+              (SELECT COUNT(*) FROM course_lessons l2 WHERE l2.course_id = c.id AND l2.is_preview = 1) AS preview_count,
+              EXISTS(SELECT 1 FROM course_enrollments e WHERE e.course_id = c.id AND e.user_id = ?) AS is_enrolled,
+              COALESCE((SELECT MAX(e2.progress_percent) FROM course_enrollments e2 WHERE e2.course_id = c.id AND e2.user_id = ?), 0) AS progress_percent
        FROM courses c
-       LEFT JOIN course_lessons l ON l.course_id = c.id
-       LEFT JOIN course_enrollments e
-         ON e.course_id = c.id AND e.user_id = ?
        WHERE c.is_published = 1
-       GROUP BY c.id
        ORDER BY c.sort_order, c.created_at DESC`,
-      [userId],
+      [userId, userId],
     );
+    if (!userId) {
+      res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=120");
+    }
     return res.json({ courses: rows.map(formatCourse) });
   } catch (error) {
     return next(error);

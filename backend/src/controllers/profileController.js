@@ -1,5 +1,6 @@
 const db = require("../config/db");
 const { sanitizeUser } = require("../utils/auth");
+const { invalidateUserCache } = require("../middleware/auth");
 const { uploadImage } = require("../services/imageUploadService");
 
 const userColumns = `
@@ -257,6 +258,7 @@ const uploadAvatar = async (req, res, next) => {
       upload.url,
       req.user.id,
     ]);
+    invalidateUserCache(req.user.id);
     return res.json({ avatarUrl: upload.url, provider: upload.provider });
   } catch (err) {
     return next(err);

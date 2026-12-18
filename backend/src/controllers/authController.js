@@ -744,6 +744,8 @@ const updateProfile = async (req, res, next) => {
       'UPDATE users SET ' + Object.keys(updates).map(column => column + ' = ?').join(', ') + ' WHERE id = ?',
       [...Object.values(updates), req.user.id],
     );
+    const { invalidateUserCache } = require("../middleware/auth");
+    invalidateUserCache(req.user.id);
     const [rows] = await db.query(`SELECT ${userColumns} FROM users WHERE id = ?`, [
       req.user.id,
     ]);

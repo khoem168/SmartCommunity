@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import {
   createBrowserRouter,
   createRoutesFromElements,
@@ -16,25 +16,38 @@ import {
 } from "./pages/errors/RouteErrorPage";
 import { useGlobleContext } from "./context/GlobleContext";
 
-const Home = lazy(() => import("./pages/home/Home"));
-const Dashboard = lazy(() => import("./pages/dashboard/Dashboard"));
-const Courses = lazy(() => import("./pages/courses/Courses"));
-const CourseDetail = lazy(() => import("./pages/courses/CourseDetail"));
+const loadHome = () => import("./pages/home/Home");
+const loadDashboard = () => import("./pages/dashboard/Dashboard");
+const loadCourses = () => import("./pages/courses/Courses");
+const loadCourseDetail = () => import("./pages/courses/CourseDetail");
+const loadLearningSessions = () => import("./pages/sessions/LearningSessions");
+const loadSkillExchangeHub = () => import("./pages/exchange/SkillExchangeHub");
+const loadJobs = () => import("./pages/Jobs/Jobs");
+const loadMentorship = () => import("./pages/mentorship/Mentorship");
+const loadForum = () => import("./pages/forum/Forum");
+const loadMessages = () => import("./pages/messages/Messages");
+const loadProfile = () => import("./pages/profile/Profile");
+const loadSettings = () => import("./pages/settings/Settings");
+
+const Home = lazy(loadHome);
+const Dashboard = lazy(loadDashboard);
+const Courses = lazy(loadCourses);
+const CourseDetail = lazy(loadCourseDetail);
 const CertificatePage = lazy(() => import("./pages/certificates/CertificatePage"));
-const LearningSessions = lazy(() => import("./pages/sessions/LearningSessions"));
+const LearningSessions = lazy(loadLearningSessions);
 const SessionRoom = lazy(() => import("./pages/sessions/SessionRoom"));
 const QuickMeetRoom = lazy(() => import("./pages/sessions/QuickMeetRoom"));
 const DiscoverProfile = lazy(() => import("./pages/discover/DiscoverProfile"));
-const SkillExchangeHub = lazy(() => import("./pages/exchange/SkillExchangeHub"));
-const Jobs = lazy(() => import("./pages/Jobs/Jobs"));
+const SkillExchangeHub = lazy(loadSkillExchangeHub);
+const Jobs = lazy(loadJobs);
 const StudentApplicationTracker = lazy(() => import("./pages/Jobs/StudentApplicationTracker"));
 const RecruiterATS = lazy(() => import("./pages/Jobs/RecruiterATS"));
 const InternshipDashboard = lazy(() => import("./pages/Jobs/InternshipDashboard"));
 const CareerDevelopment = lazy(() => import("./pages/career/CareerDevelopment"));
-const Mentorship = lazy(() => import("./pages/mentorship/Mentorship"));
+const Mentorship = lazy(loadMentorship);
 const MentorDetail = lazy(() => import("./pages/mentorship/MentorDetail"));
 const SkillExchangeDetail = lazy(() => import("./pages/community/SkillExchangeDetail"));
-const Forum = lazy(() => import("./pages/forum/Forum"));
+const Forum = lazy(loadForum);
 const ForumDetail = lazy(() => import("./pages/forum/ForumDetail"));
 const Login = lazy(() => import("./pages/auth/Login"));
 const Register = lazy(() => import("./pages/auth/Register"));
@@ -51,9 +64,9 @@ const ApplicationDispatcher = () => {
   }
   return <Navigate to="/my-applications" replace />;
 };
-const Profile = lazy(() => import("./pages/profile/Profile"));
-const Settings = lazy(() => import("./pages/settings/Settings"));
-const Messages = lazy(() => import("./pages/messages/Messages"));
+const Profile = lazy(loadProfile);
+const Settings = lazy(loadSettings);
+const Messages = lazy(loadMessages);
 const Notifications = lazy(() => import("./pages/notifications/Notifications"));
 const AdminPanel = lazy(() => import("./pages/admin/AdminPanel"));
 const CalendarPage = lazy(() => import("./pages/calendar/CalendarPage"));
@@ -182,6 +195,37 @@ const routes = createBrowserRouter(
   ),
 );
 
-const App = () => <RouterProvider router={routes} />;
+const App = () => {
+  // Warm the most visited lazy route chunks while browser is idle so clicking
+  // Dashboard, Courses, Skill Swap, Forum, Messages, Jobs, etc. opens instantly.
+  useEffect(() => {
+    const warm = () => {
+      [
+        loadDashboard,
+        loadCourses,
+        loadSkillExchangeHub,
+        loadForum,
+        loadMessages,
+        loadJobs,
+        loadMentorship,
+        loadLearningSessions,
+        loadProfile,
+        loadSettings,
+      ].forEach((loader) => {
+        loader().catch(() => {});
+      });
+    };
+
+    if (typeof window === "undefined") return undefined;
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(warm, { timeout: 2500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(warm, 1400);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  return <RouterProvider router={routes} />;
+};
 
 export default App;
