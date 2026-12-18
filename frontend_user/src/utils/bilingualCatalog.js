@@ -1113,7 +1113,7 @@ export const CMU_SKILL_SWAP_TEAM = FEATURED_MENTORS_ROSTER.map((member, idx) => 
   learnSkills: member.learnSkills || ["React.js", "Node.js & API"],
   skills: member.skills,
   matchScore: [98, 95, 93, 91, 96][idx % 5],
-  role: "mentor",
+  role: "student",
   isTeamShowcase: true,
 }));
 

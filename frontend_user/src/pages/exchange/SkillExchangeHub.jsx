@@ -220,41 +220,36 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
     };
   }, [loadHubData, user]);
 
-  // Tab 1: Show all real registered Students & Mentors (deduped strictly by ID, never dropping Khmer names or colliding with CMU team cards) + 5 CMU Team Showcase Mentors
+  // Tab 1: Show ONLY Students (all real registered Student accounts + 5 CMU Student Showcase cards) — never Mentors, Recruiters, or Admins
   const effectiveMatches = useMemo(() => {
-    const normalizeLatin = (val) =>
-      String(val || "")
-        .replace(/[^a-z0-9]/gi, "")
-        .toLowerCase();
-
     const realById = new Map();
     const ingestRecord = (record) => {
       if (!record || record.id == null) return;
       const role = record.role === "user" ? "student" : record.role || "student";
-      if (["admin", "recruiter"].includes(role)) return;
+      if (role !== "student") return;
       const key = String(record.id);
       if (realById.has(key)) return;
       const { teachSkills, learnSkills } = extractMemberSkills(record);
       realById.set(key, {
         ...record,
         name: record.name || record.full_name || record.fullName || "Community member",
-        role,
+        role: "student",
         teachSkills,
         learnSkills,
       });
     };
 
     // Prefer /api/skill-matches entries first (they include matchScore & activeRequest),
-    // then include any remaining active students/mentors from /api/members.
+    // then include any remaining active students from /api/members.
     (matches || []).forEach(ingestRecord);
     (allMembers || []).forEach(ingestRecord);
 
-    // Build the logged-in Student/Mentor's own live Skill Swap card so they immediately see
+    // Build the logged-in Student's own live Skill Swap card so they immediately see
     // their profile listed on Skill Swap after registering or signing in.
     let selfCard = null;
     const currentUserId = user?.id != null ? String(user.id) : "";
     const currentUserRole = user?.role === "user" ? "student" : user?.role || "";
-    if (user && currentUserId && !["admin", "recruiter"].includes(currentUserRole)) {
+    if (user && currentUserId && currentUserRole === "student") {
       const dbSelf = realById.get(currentUserId);
       const { teachSkills, learnSkills } = extractMemberSkills({
         ...dbSelf,
@@ -264,7 +259,7 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
         ...(dbSelf || {}),
         id: user.id,
         name: user.fullName || user.name || dbSelf?.name || "You",
-        role: currentUserRole || "student",
+        role: "student",
         profession: user.profession || dbSelf?.profession || "",
         location: user.location || dbSelf?.location || "Phnom Penh, Cambodia",
         avatarUrl: user.avatarUrl || dbSelf?.avatarUrl || "",
@@ -276,37 +271,16 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
       realById.delete(currentUserId);
     }
 
-    // Only link a real DB mentor record onto a static CMU Team Mentor card when role === "mentor"
-    // so registered Student accounts are NEVER hidden or swallowed by CMU team names.
-    const mergedTeamDbIds = new Set();
-    const teamPool = CMU_SKILL_SWAP_TEAM.map((teamMember) => {
-      const teamKey = normalizeLatin(teamMember.name);
-      const matchedMentor = Array.from(realById.values()).find(
-        (m) => m.role === "mentor" && normalizeLatin(m.name) === teamKey,
-      );
-      if (matchedMentor) {
-        mergedTeamDbIds.add(String(matchedMentor.id));
-      }
-      return {
-        ...teamMember,
-        ...(matchedMentor
-          ? {
-              id: matchedMentor.id,
-              activeRequest: matchedMentor.activeRequest,
-              matchScore: matchedMentor.matchScore || teamMember.matchScore,
-              avatarUrl: matchedMentor.avatarUrl || teamMember.avatarUrl,
-              avatar: matchedMentor.avatarUrl || teamMember.avatar,
-            }
-          : {}),
-      };
-    });
+    const teamPool = CMU_SKILL_SWAP_TEAM.map((teamMember) => ({
+      ...teamMember,
+      role: "student",
+    }));
 
-    const otherRealMembers = Array.from(realById.values())
-      .filter((m) => !mergedTeamDbIds.has(String(m.id)))
-      .map((m, idx) => ({
-        ...m,
-        matchScore: m.matchScore ?? [94, 91, 88, 85, 82, 79][idx % 6],
-      }));
+    const otherRealMembers = Array.from(realById.values()).map((m, idx) => ({
+      ...m,
+      role: "student",
+      matchScore: m.matchScore ?? [94, 91, 88, 85, 82, 79][idx % 6],
+    }));
 
     return [
       ...(selfCard ? [selfCard] : []),
