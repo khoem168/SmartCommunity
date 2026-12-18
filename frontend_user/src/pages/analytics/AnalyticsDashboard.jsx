@@ -69,7 +69,7 @@ const EmptyChart = ({ message = "No data is available yet." }) => (
   <div className="analytics-empty-chart">{message}</div>
 );
 
-const AnalyticsDashboard = () => {
+const AnalyticsDashboard = ({ embedded = false }) => {
   const { user } = useGlobleContext();
   const { language } = useLanguage();
   const isKm = language === "km";
@@ -225,25 +225,9 @@ const AnalyticsDashboard = () => {
   const rates = analytics?.rates || {};
 
   return (
-    <main className="analytics-page">
-      <section className="analytics-hero">
-        <AntigravityField variant="subtle" />
-        <div className="container analytics-hero-inner">
-          <div>
-            <p className="eyebrow">
-              {isKm ? "ទិន្នន័យវិភាគប្រព័ន្ធ" : "Administration analytics"}
-            </p>
-            <h1>
-              {isKm
-                ? "តាមដានការរីកចម្រើននៃសហគមន៍សិក្សា និងអាជីព"
-                : "Understand how the community is growing."}
-            </h1>
-            <p>
-              {isKm
-                ? "របាយការណ៍ទិន្នន័យផ្ទាល់អំពីអ្នកប្រើប្រាស់ ជំនាញ អ្នកណែនាំ ឱកាសកម្មសិក្សា ពាក្យស្នើសុំការងារ ការផ្លាស់ប្តូរជំនាញ និងថ្នាក់រៀនផ្ទាល់។"
-                : "Live reporting across users, skills, mentors, internships, applications, exchanges, and learning sessions."}
-            </p>
-          </div>
+    <div className={embedded ? "analytics-page analytics-embedded" : "analytics-page"}>
+      {embedded ? (
+        <div className="analytics-embedded-bar">
           <div className="analytics-controls">
             <label>
               {isKm ? "រយៈពេលរបាយការណ៍" : "Reporting range"}
@@ -267,9 +251,52 @@ const AnalyticsDashboard = () => {
             </button>
           </div>
         </div>
-      </section>
+      ) : (
+        <section className="analytics-hero">
+          <AntigravityField variant="subtle" />
+          <div className="container analytics-hero-inner">
+            <div>
+              <p className="eyebrow">
+                {isKm ? "ទិន្នន័យវិភាគប្រព័ន្ធ" : "Administration analytics"}
+              </p>
+              <h1>
+                {isKm
+                  ? "តាមដានការរីកចម្រើននៃសហគមន៍សិក្សា និងអាជីព"
+                  : "Understand how the community is growing."}
+              </h1>
+              <p>
+                {isKm
+                  ? "របាយការណ៍ទិន្នន័យផ្ទាល់អំពីអ្នកប្រើប្រាស់ ជំនាញ អ្នកណែនាំ ឱកាសកម្មសិក្សា ពាក្យស្នើសុំការងារ ការផ្លាស់ប្តូរជំនាញ និងថ្នាក់រៀនផ្ទាល់។"
+                  : "Live reporting across users, skills, mentors, internships, applications, exchanges, and learning sessions."}
+              </p>
+            </div>
+            <div className="analytics-controls">
+              <label>
+                {isKm ? "រយៈពេលរបាយការណ៍" : "Reporting range"}
+                <select
+                  value={range}
+                  onChange={(event) => setRange(event.target.value)}
+                >
+                  {ranges.map(([value, label, labelKm]) => (
+                    <option value={value} key={value}>
+                      {isKm ? labelKm || label : label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                className="btn outline"
+                type="button"
+                onClick={() => window.print()}
+              >
+                <IoDocumentTextOutline /> {isKm ? "បោះពុម្ពរបាយការណ៍" : "Print report"}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
-      <section className="section container analytics-content">
+      <section className={embedded ? "analytics-content analytics-content-embedded" : "section container analytics-content"}>
         {error && <div className="analytics-error">{error}</div>}
         {twoFactorRequired ? (
           <div className="analytics-2fa-gate">
@@ -750,7 +777,7 @@ const AnalyticsDashboard = () => {
           </>
         )}
       </section>
-    </main>
+    </div>
   );
 };
 

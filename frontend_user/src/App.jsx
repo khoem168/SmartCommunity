@@ -57,7 +57,6 @@ const Profile = lazy(() => import("./pages/profile/Profile"));
 const Settings = lazy(() => import("./pages/settings/Settings"));
 const Messages = lazy(() => import("./pages/messages/Messages"));
 const Notifications = lazy(() => import("./pages/notifications/Notifications"));
-const AnalyticsDashboard = lazy(() => import("./pages/analytics/AnalyticsDashboard"));
 const AdminPanel = lazy(() => import("./pages/admin/AdminPanel"));
 const CalendarPage = lazy(() => import("./pages/calendar/CalendarPage"));
 const SearchResultsPage = lazy(() => import("./pages/search/SearchResultsPage"));
@@ -151,18 +150,25 @@ const routes = createBrowserRouter(
         <Route path="messages/:conversationId" element={protectedPage(Messages, "Loading conversation...")} />
         <Route path="notifications" element={protectedPage(Notifications, "Loading notifications...")} />
         <Route path="calendar" element={protectedPage(CalendarPage, "Loading your calendar...")} />
-        <Route
-          path="analytics"
-          element={protectedPage(AnalyticsDashboard, "Loading analytics...", ["admin"])}
-        />
-        <Route
-          path="admin"
-          element={protectedPage(AdminPanel, "Loading administration...", ["admin"])}
-        />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 
-      {/* 2. Focused Distraction-Free Auth Layout (Minimal Header & Footer) */}
+      {/* 2. Dedicated Standalone Super Admin Dashboard (Own Left Sidebar & Topbar) */}
+      <Route
+        path="/admin"
+        element={protectedPage(AdminPanel, "Loading Super Admin dashboard...", ["admin"])}
+        errorElement={<RouteErrorBoundary />}
+      />
+      <Route
+        path="/admin/:section"
+        element={protectedPage(AdminPanel, "Loading Super Admin dashboard...", ["admin"])}
+        errorElement={<RouteErrorBoundary />}
+      />
+      <Route path="/analytics" element={<Navigate to="/admin/analytics" replace />} />
+      <Route path="/admin-console" element={<Navigate to="/admin" replace />} />
+      <Route path="/admin-console/*" element={<Navigate to="/admin" replace />} />
+
+      {/* 3. Focused Distraction-Free Auth Layout (Minimal Header & Footer) */}
       <Route
         element={<AuthLayout />}
         errorElement={<RouteErrorBoundary />}
