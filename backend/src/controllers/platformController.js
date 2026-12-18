@@ -429,17 +429,41 @@ const getMembers = async (req, res, next) => {
     );
 
     return res.json({
-      members: rows.map((row) => ({
-        id: row.id,
-        name: row.full_name,
-        role: row.role,
-        bio: row.bio,
-        title: row.profession || "Community member",
-        company: row.company,
-        location: row.location || "Online",
-        avatarUrl: row.avatar_url,
-        skills: parseSkills(row.skills) || {},
-      })),
+      members: rows.map((row) => {
+        const parsedSkills = parseSkills(row.skills);
+        const skillObj =
+          parsedSkills && typeof parsedSkills === "object" && !Array.isArray(parsedSkills)
+            ? parsedSkills
+            : {};
+        const teachSkills = [
+          ...new Set(
+            [
+              ...(Array.isArray(skillObj.teach) ? skillObj.teach : []),
+              ...(Array.isArray(skillObj.candidate) ? skillObj.candidate : []),
+            ].filter(Boolean),
+          ),
+        ];
+        const learnSkills = [
+          ...new Set(
+            (Array.isArray(skillObj.learn) ? skillObj.learn : []).filter(Boolean),
+          ),
+        ];
+
+        return {
+          id: row.id,
+          name: row.full_name,
+          role: row.role === "user" ? "student" : row.role,
+          bio: row.bio,
+          title: row.profession || (row.role === "mentor" ? "Mentor" : "Student"),
+          profession: row.profession,
+          company: row.company,
+          location: row.location || "Phnom Penh, Cambodia",
+          avatarUrl: row.avatar_url,
+          skills: skillObj,
+          teachSkills,
+          learnSkills,
+        };
+      }),
     });
   } catch (err) {
     return next(err);

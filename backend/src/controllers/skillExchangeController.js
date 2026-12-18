@@ -65,7 +65,6 @@ const getSkillMatches = async (req, res, next) => {
         const canLearn = intersect(theirTeach, myLearn);
         const canTeach = intersect(myTeach, theirLearn);
         const sharedInterests = intersect(myInterests, parseList(member.interested_skills));
-        const mutual = canLearn.length > 0 && canTeach.length > 0;
         const score = Math.min(
           100,
           10 +
@@ -96,7 +95,6 @@ const getSkillMatches = async (req, res, next) => {
             : null,
         };
       })
-      .filter((member) => member.teachSkills.length || member.learnSkills.length)
       .sort((left, right) => right.matchScore - left.matchScore || left.name.localeCompare(right.name));
 
     return res.json({

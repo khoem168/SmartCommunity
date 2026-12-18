@@ -50,6 +50,38 @@ const formatScheduledDate = (value) => {
   }).format(date);
 };
 
+const extractMemberSkills = (record) => {
+  if (!record) return { teachSkills: [], learnSkills: [] };
+  const rawSkills = record.skills;
+  const skillObj =
+    rawSkills && typeof rawSkills === "object" && !Array.isArray(rawSkills)
+      ? rawSkills
+      : {};
+  const teachSkills = [
+    ...new Set(
+      [
+        ...(Array.isArray(record.teachSkills) ? record.teachSkills : []),
+        ...(Array.isArray(skillObj.teach) ? skillObj.teach : []),
+        ...(Array.isArray(skillObj.candidate) ? skillObj.candidate : []),
+        ...(Array.isArray(rawSkills) ? rawSkills : []),
+      ]
+        .map((s) => String(s || "").trim())
+        .filter(Boolean),
+    ),
+  ];
+  const learnSkills = [
+    ...new Set(
+      [
+        ...(Array.isArray(record.learnSkills) ? record.learnSkills : []),
+        ...(Array.isArray(skillObj.learn) ? skillObj.learn : []),
+      ]
+        .map((s) => String(s || "").trim())
+        .filter(Boolean),
+    ),
+  ];
+  return { teachSkills, learnSkills };
+};
+
 export default function SkillExchangeHub({ initialTab = "match" }) {
   const { user } = useGlobleContext();
   const { language } = useLanguage();
@@ -187,59 +219,100 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
     };
   }, [loadHubData, user]);
 
-  // Tab 1: Show our 5 CMU Team Members + real registered DB members (zero fake demo peers)
+  // Tab 1: Show all real registered Students & Mentors (deduped strictly by ID, never dropping Khmer names or colliding with CMU team cards) + 5 CMU Team Showcase Mentors
   const effectiveMatches = useMemo(() => {
-    const rawDbList = matches && matches.length > 0 ? matches : allMembers || [];
-    const normalizeKey = (val) =>
+    const normalizeLatin = (val) =>
       String(val || "")
         .replace(/[^a-z0-9]/gi, "")
         .toLowerCase();
 
-    const dbByKey = new Map();
-    const otherRealMembers = [];
-    const teamKeys = new Set(CMU_SKILL_SWAP_TEAM.map((t) => normalizeKey(t.name)));
+    const realById = new Map();
+    const ingestRecord = (record) => {
+      if (!record || record.id == null) return;
+      const role = record.role === "user" ? "student" : record.role || "student";
+      if (["admin", "recruiter"].includes(role)) return;
+      const key = String(record.id);
+      if (realById.has(key)) return;
+      const { teachSkills, learnSkills } = extractMemberSkills(record);
+      realById.set(key, {
+        ...record,
+        name: record.name || record.full_name || record.fullName || "Community member",
+        role,
+        teachSkills,
+        learnSkills,
+      });
+    };
 
-    for (const m of rawDbList) {
-      const k = normalizeKey(m.name || m.full_name);
-      if (!k || dbByKey.has(k)) continue;
-      dbByKey.set(k, m);
-      if (!teamKeys.has(k)) {
-        otherRealMembers.push(m);
-      }
+    // Prefer /api/skill-matches entries first (they include matchScore & activeRequest),
+    // then include any remaining active students/mentors from /api/members.
+    (matches || []).forEach(ingestRecord);
+    (allMembers || []).forEach(ingestRecord);
+
+    // Build the logged-in Student/Mentor's own live Skill Swap card so they immediately see
+    // their profile listed on Skill Swap after registering or signing in.
+    let selfCard = null;
+    const currentUserId = user?.id != null ? String(user.id) : "";
+    const currentUserRole = user?.role === "user" ? "student" : user?.role || "";
+    if (user && currentUserId && !["admin", "recruiter"].includes(currentUserRole)) {
+      const dbSelf = realById.get(currentUserId);
+      const { teachSkills, learnSkills } = extractMemberSkills({
+        ...dbSelf,
+        skills: user.skills || dbSelf?.skills,
+      });
+      selfCard = {
+        ...(dbSelf || {}),
+        id: user.id,
+        name: user.fullName || user.name || dbSelf?.name || "You",
+        role: currentUserRole || "student",
+        profession: user.profession || dbSelf?.profession || "",
+        location: user.location || dbSelf?.location || "Phnom Penh, Cambodia",
+        avatarUrl: user.avatarUrl || dbSelf?.avatarUrl || "",
+        teachSkills,
+        learnSkills,
+        isCurrentUser: true,
+        matchScore: 100,
+      };
+      realById.delete(currentUserId);
     }
 
-    // 5 CMU Team Members (preserving real DB id/activeRequest when registered, and clean curated team profile)
+    // Only link a real DB mentor record onto a static CMU Team Mentor card when role === "mentor"
+    // so registered Student accounts are NEVER hidden or swallowed by CMU team names.
+    const mergedTeamDbIds = new Set();
     const teamPool = CMU_SKILL_SWAP_TEAM.map((teamMember) => {
-      const dbMatch = dbByKey.get(normalizeKey(teamMember.name));
+      const teamKey = normalizeLatin(teamMember.name);
+      const matchedMentor = Array.from(realById.values()).find(
+        (m) => m.role === "mentor" && normalizeLatin(m.name) === teamKey,
+      );
+      if (matchedMentor) {
+        mergedTeamDbIds.add(String(matchedMentor.id));
+      }
       return {
         ...teamMember,
-        ...(dbMatch
+        ...(matchedMentor
           ? {
-              id: dbMatch.id,
-              activeRequest: dbMatch.activeRequest,
-              matchScore: dbMatch.matchScore || teamMember.matchScore,
-              avatarUrl: dbMatch.avatarUrl || dbMatch.avatar_url || teamMember.avatarUrl,
-              avatar: dbMatch.avatarUrl || dbMatch.avatar_url || teamMember.avatar,
+              id: matchedMentor.id,
+              activeRequest: matchedMentor.activeRequest,
+              matchScore: matchedMentor.matchScore || teamMember.matchScore,
+              avatarUrl: matchedMentor.avatarUrl || teamMember.avatarUrl,
+              avatar: matchedMentor.avatarUrl || teamMember.avatar,
             }
           : {}),
       };
     });
 
-    // Real DB members beyond the 5 CMU team members keep strictly their own uploaded avatar (or clean initials)
-    const normalizedOthers = otherRealMembers.map((m, idx) => ({
-      ...m,
-      teachSkills:
-        m.teachSkills?.length > 0
-          ? m.teachSkills
-          : m.skills?.length > 0
-            ? m.skills
-            : [],
-      learnSkills: m.learnSkills?.length > 0 ? m.learnSkills : [],
-      matchScore: m.matchScore || [94, 91, 88, 85, 82, 79][idx % 6],
-    }));
+    const otherRealMembers = Array.from(realById.values())
+      .filter((m) => !mergedTeamDbIds.has(String(m.id)))
+      .map((m, idx) => ({
+        ...m,
+        matchScore: m.matchScore ?? [94, 91, 88, 85, 82, 79][idx % 6],
+      }));
 
-    return [...teamPool, ...normalizedOthers];
-  }, [matches, allMembers]);
+    return [
+      ...(selfCard ? [selfCard] : []),
+      ...otherRealMembers,
+      ...teamPool,
+    ];
+  }, [matches, allMembers, user]);
 
   const availableFilterSkills = useMemo(() => {
     const labelMap = {
@@ -574,7 +647,7 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
                 )}
                 <IoSparklesOutline />
                 <span>{isKm ? "ស្វែងរកដៃគូ" : "Find Match"}</span>
-                {matches.length > 0 && <span className="hub-tab-count">{matches.length}</span>}
+                {effectiveMatches.length > 0 && <span className="hub-tab-count">{effectiveMatches.length}</span>}
               </button>
 
               <button
@@ -703,13 +776,30 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
               <div className="hub-matches-grid">
                 {filteredMatches.map((match) => {
                   const hasActiveRequest = Boolean(match.activeRequest);
+                  const isSelf = Boolean(match.isCurrentUser);
+                  const roleTagLabel =
+                    match.role === "mentor"
+                      ? isKm
+                        ? "អ្នកណែនាំ"
+                        : "Mentor"
+                      : isKm
+                        ? "សិស្ស"
+                        : "Student";
 
                   return (
-                    <article className="hub-match-card glass" key={match.id}>
+                    <article
+                      className={`hub-match-card glass ${isSelf ? "is-self" : ""}`}
+                      key={`${match.isTeamShowcase ? "team" : "member"}-${match.id}`}
+                    >
                       <div className="hub-card-top">
                         <UserAvatar user={match} size={56} />
                         <div className="hub-card-bio">
-                          <h3>{match.name}</h3>
+                          <div className="hub-card-name-row">
+                            <h3>{match.name}</h3>
+                            <span className={`hub-role-pill ${match.role === "mentor" ? "is-mentor" : "is-student"}`}>
+                              {roleTagLabel}
+                            </span>
+                          </div>
                           <p>
                             {isKm && match.professionKm
                               ? match.professionKm
@@ -720,7 +810,12 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
                             <span>{isKm ? "ភ្នំពេញ, កម្ពុជា" : match.location || "Phnom Penh, Cambodia"}</span>
                           </small>
                         </div>
-                        {Number(match.matchScore) >= 40 ? (
+                        {isSelf ? (
+                          <div className="hub-card-score is-self-badge">
+                            <IoCheckmarkCircleOutline />
+                            <span>{isKm ? "គណនីអ្នក" : "You"}</span>
+                          </div>
+                        ) : Number(match.matchScore) >= 40 ? (
                           <div className="hub-card-score">
                             <IoSparklesOutline />
                             <strong>{match.matchScore}%</strong>
@@ -738,7 +833,14 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
                       <div className="hub-compatibility-box">
                         <div className="hub-compat-row">
                           <span className="hub-compat-badge teach">
-                            <IoSchoolOutline /> {isKm ? "អាចបង្រៀនអ្នក" : "Teaches"}
+                            <IoSchoolOutline />{" "}
+                            {isSelf
+                              ? isKm
+                                ? "ជំនាញអាចចែករំលែក"
+                                : "I Can Teach"
+                              : isKm
+                                ? "អាចបង្រៀនអ្នក"
+                                : "Teaches"}
                           </span>
                           <div className="hub-skill-pills">
                             {(match.canLearn?.length ? match.canLearn : match.teachSkills)?.length > 0 ? (
@@ -759,7 +861,14 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
 
                         <div className="hub-compat-row">
                           <span className="hub-compat-badge learn">
-                            <IoBookOutline /> {isKm ? "ចង់រៀនពីអ្នក" : "Wants"}
+                            <IoBookOutline />{" "}
+                            {isSelf
+                              ? isKm
+                                ? "ជំនាញចង់រៀន"
+                                : "I Want to Learn"
+                              : isKm
+                                ? "ចង់រៀនពីអ្នក"
+                                : "Wants"}
                           </span>
                           <div className="hub-skill-pills">
                             {(match.canTeach?.length ? match.canTeach : match.learnSkills)?.length > 0 ? (
@@ -782,13 +891,28 @@ export default function SkillExchangeHub({ initialTab = "match" }) {
                       {/* Card Actions */}
                       <div className="hub-card-actions">
                         <Link
-                          to={`/discover/${match.id}`}
+                          to={isSelf ? "/profile" : `/discover/${match.id}`}
                           className="btn outline small"
                         >
-                          {isKm ? "មើល Profile" : "View Profile"}
+                          {isSelf
+                            ? isKm
+                              ? "ប្រវត្តិរូបខ្ញុំ"
+                              : "My Profile"
+                            : isKm
+                              ? "មើល Profile"
+                              : "View Profile"}
                         </Link>
 
-                        {isDirectMessageRole ? (
+                        {isSelf ? (
+                          <button
+                            type="button"
+                            className="btn primary small"
+                            onClick={() => setPostOfferOpen(true)}
+                          >
+                            <IoAddOutline />
+                            {isKm ? "កែជំនាញរបស់ខ្ញុំ" : "Edit My Skills"}
+                          </button>
+                        ) : isDirectMessageRole ? (
                           <button
                             type="button"
                             className="btn primary small"
