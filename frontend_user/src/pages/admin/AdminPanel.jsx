@@ -59,6 +59,8 @@ import RealtimeToastHub from "../../components/ui/RealtimeToastHub";
 import { useGlobleContext } from "../../context/GlobleContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { useTheme } from "../../context/ThemeContext";
+import { apiFetch } from "../../services/api";
+import { resolveMediaUrl } from "../../utils/userPresentation";
 import {
   bulkAdminUsers,
   deleteAdminCompany,
@@ -139,6 +141,7 @@ const AdminPanel = () => {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const [twoFactorBlocked, setTwoFactorBlocked] = useState(false);
+  const [disablingLockdown, setDisablingLockdown] = useState(false);
   const [loading, setLoading] = useState(false);
   const [dashboard, setDashboard] = useState(null);
   const [users, setUsers] = useState(initialCollection);
@@ -324,6 +327,31 @@ const AdminPanel = () => {
   const handleSignOut = () => {
     logoutUser?.();
     navigate("/login", { replace: true });
+  };
+
+  const handleDisableLockdown = async () => {
+    setDisablingLockdown(true);
+    try {
+      await apiFetch("/telegram/settings", {
+        method: "PATCH",
+        body: JSON.stringify({ key: "maintenance_lockdown", enabled: false }),
+      });
+      setDashboard((prev) => (prev ? { ...prev, maintenanceLockdown: false } : prev));
+      messageApi.success(
+        isKm
+          ? "បានបិទរបៀបបិទបន្ទាន់ (Lockdown) ដោយជោគជ័យ! សមាជិកអាចបញ្ចូលរូបថត និងប្រើប្រាស់ធម្មតាវិញហើយ។"
+          : "Emergency Lockdown disabled! Members can now upload photos and save normally.",
+      );
+    } catch (error) {
+      messageApi.error(
+        error.message ||
+          (isKm
+            ? "មិនអាចបិទរបៀប Lockdown បានទេ។"
+            : "Unable to disable Lockdown Mode."),
+      );
+    } finally {
+      setDisablingLockdown(false);
+    }
   };
 
   const openUserEditor = (record) => {
@@ -2035,7 +2063,7 @@ const AdminPanel = () => {
               <div className="admin-profile-pill">
                 <Avatar
                   size={32}
-                  src={user.avatarUrl || undefined}
+                  src={resolveMediaUrl(user.avatarUrl) || undefined}
                   className="admin-user-avatar"
                 >
                   {initialsOf(user.fullName)}
@@ -2049,6 +2077,35 @@ const AdminPanel = () => {
           </header>
 
           <main className="admin-main-content">
+            {dashboard?.maintenanceLockdown && (
+              <Alert
+                type="error"
+                showIcon
+                style={{ marginBottom: 18 }}
+                title={
+                  isKm
+                    ? "របៀបបិទបន្ទាន់ (Emergency Lockdown Mode) កំពុងបើក!"
+                    : "Emergency Lockdown Mode is Currently Active!"
+                }
+                description={
+                  isKm
+                    ? "សមាជិកធម្មតា (Student / Mentor / Recruiter) មិនអាចបញ្ចូលរូបថត Profile កែប្រែព័ត៌មាន ឬដាក់ពាក្យបានទេ រហូតដល់បងបិទរបៀបនេះ។"
+                    : "Regular members (Student / Mentor / Recruiter) cannot upload profile photos, edit profiles, or submit requests until you turn this off."
+                }
+                action={
+                  <Button
+                    danger
+                    type="primary"
+                    size="small"
+                    loading={disablingLockdown}
+                    onClick={handleDisableLockdown}
+                  >
+                    {isKm ? "បិទ Lockdown ឥឡូវនេះ" : "Turn Off Lockdown"}
+                  </Button>
+                }
+              />
+            )}
+
             {twoFactorBlocked && (
               <Alert
                 type="warning"

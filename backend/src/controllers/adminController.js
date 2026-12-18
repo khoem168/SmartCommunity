@@ -95,6 +95,7 @@ const getAdminDashboard = async (req, res, next) => {
       [recentActions],
       [pendingMentorsList],
       [pendingCompaniesList],
+      maintenanceLockdown,
     ] = await Promise.all([
       db.query(
         `SELECT
@@ -138,6 +139,7 @@ const getAdminDashboard = async (req, res, next) => {
          WHERE cp.verification_status = 'pending'
          ORDER BY cp.created_at DESC LIMIT 5`,
       ),
+      securityAlerts.isLockdownActive(),
     ]);
 
     const roleBreakdown = { student: 0, mentor: 0, recruiter: 0, admin: 0, user: 0 };
@@ -149,6 +151,7 @@ const getAdminDashboard = async (req, res, next) => {
       summary: Object.fromEntries(
         Object.entries(summary[0] || {}).map(([key, value]) => [key, Number(value || 0)]),
       ),
+      maintenanceLockdown: Boolean(maintenanceLockdown),
       roleBreakdown,
       pendingQueue: {
         mentors: pendingMentorsList,

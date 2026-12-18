@@ -299,6 +299,13 @@ const TelegramSecuritySettings = () => {
                   >
                     <span>
                       <b>{isKm ? meta.labelKm : meta.labelEn}</b>
+                      {key === "maintenance_lockdown" && (
+                        <small>
+                          {isKm
+                            ? "ប្រយ័ត្ន៖ ពេលបើក នឹងរារាំងសមាជិកធម្មតាមិនឱ្យ Upload រូបថត ឬរក្សាទុកទិន្នន័យ"
+                            : "Caution: blocks regular members from uploading photos or saving changes"}
+                        </small>
+                      )}
                     </span>
                     <span className="settings-toggle-control">
                       <input
